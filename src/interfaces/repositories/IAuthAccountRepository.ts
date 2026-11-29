@@ -67,6 +67,11 @@ export interface VerifiedGoogleAccountData {
 export interface ResolvedGoogleAccount extends AuthenticatedUser {
   /** True only when this sign-in inserted the user document (first-ever Rinkuzu account). */
   isNewAccount: boolean;
+  /**
+   * True when linking Google removed the stored password of an unverified credentials account
+   * (account pre-hijacking guard, RIN-1912).
+   */
+  unverifiedPasswordCleared?: boolean;
 }
 
 export interface IAuthAccountRepository {

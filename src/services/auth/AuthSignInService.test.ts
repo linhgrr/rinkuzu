@@ -357,4 +357,32 @@ describe('AuthSignInService', () => {
       ),
     ).resolves.toEqual({ success: false, code: 'invalid_google_profile' });
   });
+
+  it('audits a Google link that cleared an unverified account password', async () => {
+    repository.resolveVerifiedGoogleAccount.mockResolvedValue({
+      id: account.id,
+      email: account.email,
+      role: account.role,
+      emailVerified: true,
+      passwordChangedAt: null,
+      authVersion: 4,
+      isNewAccount: false,
+      unverifiedPasswordCleared: true,
+    });
+
+    const result = await service.authenticateGoogle(
+      { subject: 'google-sub', email: account.email, emailVerified: true },
+      context,
+    );
+
+    expect(result).toMatchObject({ success: true, isNewAccount: false });
+    expect(result).not.toHaveProperty('user.unverifiedPasswordCleared');
+    await scheduler.runAll();
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'login_success',
+        metadata: { provider: 'google', reason: 'unverified_password_cleared' },
+      }),
+    );
+  });
 });

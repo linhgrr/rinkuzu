@@ -44,7 +44,9 @@ function isObviousSecretPlaceholder(value: string): boolean {
     lower.includes('your-token') ||
     lower.includes('placeholder') ||
     lower.includes('example-secret') ||
-    lower.includes('example-token')
+    lower.includes('example-token') ||
+    // Vercel masks a secret it will not reveal as this literal.
+    lower.includes('[sensitive]')
   ) {
     return true;
   }
@@ -81,6 +83,19 @@ const edgeSharedSecretSchema = z
     'EDGE_SHARED_SECRET must not use a placeholder or default value',
   )
   .optional();
+
+// Read straight from process.env by the billing services (billing-config.ts). Only the
+// placeholder is rejected here: format and length stay checked where the value is used.
+function placeholderFreeSecret(name: string) {
+  return z
+    .string()
+    .trim()
+    .refine(
+      (value) => !isObviousSecretPlaceholder(value),
+      `${name} must not use a placeholder or default value`,
+    )
+    .optional();
+}
 
 const envSchema = z
   .object({
@@ -141,6 +156,8 @@ const envSchema = z
     AUTH_GOOGLE_SECRET: z.string().optional(),
     SUBSCRIPTION_CRON_SECRET: subscriptionCronSecretSchema,
     EDGE_SHARED_SECRET: edgeSharedSecretSchema,
+    ABUSE_SIGNAL_HASH_SECRET: placeholderFreeSecret('ABUSE_SIGNAL_HASH_SECRET'),
+    BILLING_QUOTE_SIGNING_KEYS: placeholderFreeSecret('BILLING_QUOTE_SIGNING_KEYS'),
     // Public R2 bucket for user images, served on IMAGE_PUBLIC_BASE_URL (no trailing slash).
     IMAGE_STORAGE_BUCKET: z.string().min(1).optional(),
     IMAGE_PUBLIC_BASE_URL: z

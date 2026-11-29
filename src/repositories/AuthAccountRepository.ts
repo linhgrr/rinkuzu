@@ -29,6 +29,11 @@ import { AuthAccountPersistenceMapper } from '@/repositories/mappers/AuthAccount
 import { matchIndexedString } from '@/repositories/filters/indexed-string';
 import type { AuthAccountPersistenceRecord } from '@/repositories/types/AuthAccountPersistence';
 import { ACCOUNT_DISABLE_ACTIVE, ACTIVE_ACCOUNT_FILTER } from '@/shared/constants/account-disable';
+import {
+  UNVERIFIED_CREDENTIALS_FILTER,
+  buildGoogleProfileUpdates,
+  buildUnverifiedPasswordClearUpdate,
+} from '@/repositories/auth-google-updates';
 
 const SECURITY_FIELDS =
   'email role password authIdentities emailVerified emailVerificationTokenHash ' +
@@ -40,24 +45,6 @@ const LOGIN_FIELDS =
 
 const AUTHENTICATED_USER_FIELDS =
   'email role emailVerified avatar displayName passwordChangedAt authVersion';
-
-interface GoogleProfileUpdates {
-  emailVerified: Date;
-  lastLoginAt: Date;
-  lastLoginIp: string | null;
-  displayName?: string;
-  avatar?: string;
-}
-
-function buildGoogleProfileUpdates(data: VerifiedGoogleAccountData): GoogleProfileUpdates {
-  return {
-    emailVerified: data.now,
-    lastLoginAt: data.now,
-    lastLoginIp: data.ip,
-    ...(data.displayName ? { displayName: data.displayName } : {}),
-    ...(data.avatar ? { avatar: data.avatar } : {}),
-  };
-}
 
 export class AuthAccountRepository
   implements
@@ -379,6 +366,22 @@ export class AuthAccountRepository
         return {
           ...AuthAccountPersistenceMapper.toAuthenticatedUser(linkedRecord),
           isNewAccount: false,
+        };
+      }
+
+      // Pre-hijack guard (RIN-1912): drop an unverified account's password and tokens atomically.
+      const clearedRecord = await User.findOneAndUpdate(
+        { email: data.email, ...ACTIVE_ACCOUNT_FILTER, ...UNVERIFIED_CREDENTIALS_FILTER },
+        buildUnverifiedPasswordClearUpdate(data, identity),
+        { new: true },
+      )
+        .select(AUTHENTICATED_USER_FIELDS)
+        .lean<AuthAccountPersistenceRecord>();
+      if (clearedRecord) {
+        return {
+          ...AuthAccountPersistenceMapper.toAuthenticatedUser(clearedRecord),
+          isNewAccount: false,
+          unverifiedPasswordCleared: true,
         };
       }
 

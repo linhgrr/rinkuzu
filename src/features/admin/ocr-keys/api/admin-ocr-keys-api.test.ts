@@ -58,6 +58,18 @@ describe('admin-ocr-keys-api', () => {
     expect(fetchApiDataMock).toHaveBeenCalledWith('/api/admin/ocr-keys', { signal });
   });
 
+  it('parses ocr_primary and treats a missing field as landingai', async () => {
+    fetchApiDataMock.mockResolvedValueOnce({
+      fallback_env_configured: false,
+      ocr_primary: 'vision',
+      keys: [],
+    });
+    await expect(fetchAdminOcrKeysViewModel()).resolves.toMatchObject({ ocrPrimary: 'vision' });
+
+    fetchApiDataMock.mockResolvedValueOnce({ fallback_env_configured: false, keys: [] });
+    await expect(fetchAdminOcrKeysViewModel()).resolves.toMatchObject({ ocrPrimary: 'landingai' });
+  });
+
   it('creates and patches with snake_case transport payloads', async () => {
     fetchApiDataMock.mockResolvedValue({ key: keyDto });
 

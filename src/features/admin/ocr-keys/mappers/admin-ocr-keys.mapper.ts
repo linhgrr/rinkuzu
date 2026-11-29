@@ -4,6 +4,7 @@ import type {
   AdminOcrKeysViewModel,
   AdminOcrKeyViewModel,
 } from '@/features/admin/ocr-keys/types/admin-ocr-keys-view-model';
+import { DEFAULT_OCR_PRIMARY } from '@/features/admin/ocr-keys/ocr-primary';
 
 export function toAdminOcrKeyViewModel(dto: AdminOcrKeyDto): AdminOcrKeyViewModel {
   return {
@@ -31,6 +32,7 @@ export function toAdminOcrKeysViewModel(dto: AdminOcrKeysListDto): AdminOcrKeysV
   return {
     keys,
     fallbackEnvConfigured: dto.fallback_env_configured,
+    ocrPrimary: dto.ocr_primary || DEFAULT_OCR_PRIMARY,
     activeKeyCount: keys.filter((key) => key.enabled).length,
     failedKeyCount: keys.filter((key) => key.status === 'failed').length,
   };

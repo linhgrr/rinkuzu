@@ -39,6 +39,7 @@ const ALERT_MESSAGE = {
   encrypted: 'encrypted',
   corrupt: 'corrupt',
   too_little_text: 'tooLittleText',
+  service_unavailable: 'uploadError',
 } as const satisfies Record<UploadAlertKey, string>;
 
 /** Links under the message: sign up for a PDF over the limit, another way in for no text. */
@@ -101,7 +102,7 @@ function UploadForm({ flow, slides }: { flow: Flow; slides: boolean }) {
       >
         {state.alert === 'upload_error' ? t('tryAgain') : t('submit')}
       </Button>
-      <p className="text-xs text-neutral-500">{t('privacy')}</p>
+      <p className="text-xs leading-relaxed text-neutral-500">{t('privacy')}</p>
     </>
   );
 }

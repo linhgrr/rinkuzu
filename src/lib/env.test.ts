@@ -273,6 +273,34 @@ describe('EDGE_SHARED_SECRET validation', () => {
   });
 });
 
+describe('billing secrets reject the [SENSITIVE] placeholder', () => {
+  it.each(['ABUSE_SIGNAL_HASH_SECRET', 'BILLING_QUOTE_SIGNING_KEYS'])(
+    'rejects the Vercel placeholder for %s',
+    async (name) => {
+      replaceProcessEnv({ ...baseEnv, [name]: '[SENSITIVE]' });
+
+      await expect(import('@/lib/env')).rejects.toThrow(
+        new RegExp(`${name} must not use a placeholder or default value`),
+      );
+    },
+  );
+
+  it.each(['ABUSE_SIGNAL_HASH_SECRET', 'BILLING_QUOTE_SIGNING_KEYS'])(
+    'allows %s to be absent or a real value',
+    async (name) => {
+      replaceProcessEnv(baseEnv);
+      const absent = await import('@/lib/env');
+      expect(absent.env[name as 'ABUSE_SIGNAL_HASH_SECRET']).toBeUndefined();
+
+      vi.resetModules();
+      const real = 'a-real-looking-secret-value-0123456789abcdef';
+      replaceProcessEnv({ ...baseEnv, [name]: real });
+      const present = await import('@/lib/env');
+      expect(present.env[name as 'ABUSE_SIGNAL_HASH_SECRET']).toBe(real);
+    },
+  );
+});
+
 describe('SUBSCRIPTION_CRON_SECRET validation', () => {
   it('allows absent SUBSCRIPTION_CRON_SECRET', async () => {
     replaceProcessEnv(baseEnv);

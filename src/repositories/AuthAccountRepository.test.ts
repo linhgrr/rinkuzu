@@ -437,6 +437,7 @@ describe('AuthAccountRepository', () => {
         ),
       )
       .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(
         queryChain({
           value: identityRecord({
@@ -448,6 +449,7 @@ describe('AuthAccountRepository', () => {
           lastErrorObject: { updatedExisting: true },
         }),
       )
+      .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(queryChain(null));
     const repository = new AuthAccountRepository();
@@ -514,7 +516,7 @@ describe('AuthAccountRepository', () => {
       isNewAccount: false,
     });
     expect(mocks.findOneAndUpdate).toHaveBeenNthCalledWith(
-      5,
+      6,
       { email: 'user@example.com', disable: 0 },
       expect.objectContaining({
         $set: expect.objectContaining({
@@ -549,6 +551,7 @@ describe('AuthAccountRepository', () => {
     const googleRecord = identityRecord({ passwordChangedAt: null, authVersion: 1 });
     mocks.findOneAndUpdate
       .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(
         queryChain({ value: googleRecord, lastErrorObject: { updatedExisting: false } }),
       )
@@ -570,6 +573,7 @@ describe('AuthAccountRepository', () => {
   it('does not report a new account when the upsert result carries no write metadata', async () => {
     mocks.findOneAndUpdate
       .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(
         queryChain({ value: identityRecord({ passwordChangedAt: null, authVersion: 1 }) }),
       );
@@ -584,12 +588,81 @@ describe('AuthAccountRepository', () => {
     ).resolves.toMatchObject({ email: 'user@example.com', isNewAccount: false });
   });
 
+  it('clears the password and pending tokens when Google links into an unverified credentials account', async () => {
+    const clearedRecord = identityRecord({ passwordChangedAt: null, authVersion: 3 });
+    mocks.findOneAndUpdate
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(clearedRecord));
+
+    await expect(
+      new AuthAccountRepository().resolveVerifiedGoogleAccount({
+        subject: 'google-sub',
+        email: 'user@example.com',
+        now,
+        ip: '127.0.0.1',
+      }),
+    ).resolves.toMatchObject({
+      email: 'user@example.com',
+      authVersion: 3,
+      isNewAccount: false,
+      unverifiedPasswordCleared: true,
+    });
+    expect(mocks.findOneAndUpdate).toHaveBeenCalledTimes(2);
+    expect(mocks.findOneAndUpdate).toHaveBeenNthCalledWith(
+      2,
+      {
+        email: 'user@example.com',
+        disable: 0,
+        emailVerified: { $not: { $type: 'date' } },
+        password: { $type: 'string' },
+      },
+      {
+        $set: expect.objectContaining({
+          emailVerified: now,
+          emailVerificationTokenHash: null,
+          emailVerificationExpires: null,
+          passwordResetTokenHash: null,
+          passwordResetExpires: null,
+        }),
+        $unset: { password: 1 },
+        $addToSet: { authIdentities: { provider: 'google', subject: 'google-sub' } },
+        $inc: { authVersion: 1 },
+      },
+      { new: true },
+    );
+  });
+
+  it('keeps the password of an already verified account when Google links into it', async () => {
+    mocks.findOneAndUpdate
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(
+        queryChain({
+          value: identityRecord({ passwordChangedAt: null, authVersion: 1 }),
+          lastErrorObject: { updatedExisting: true },
+        }),
+      );
+
+    const resolved = await new AuthAccountRepository().resolveVerifiedGoogleAccount({
+      subject: 'google-sub',
+      email: 'user@example.com',
+      now,
+      ip: null,
+    });
+
+    expect(resolved).toMatchObject({ isNewAccount: false });
+    expect(resolved).not.toHaveProperty('unverifiedPasswordCleared');
+    const upsertUpdate = mocks.findOneAndUpdate.mock.calls[2]?.[1] as Record<string, unknown>;
+    expect(upsertUpdate).not.toHaveProperty('$unset');
+  });
+
   it('treats a concurrent Google sign-in that won the E11000 race as a returning account', async () => {
     const duplicateKeyError = Object.assign(new Error('E11000 duplicate key error'), {
       code: 11000,
       keyPattern: { email: 1 },
     });
     mocks.findOneAndUpdate
+      .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce({
         select: () => ({
@@ -615,6 +688,7 @@ describe('AuthAccountRepository', () => {
     });
     // Mongoose chain rejects at lean() when the upsert hits the unique email index.
     mocks.findOneAndUpdate
+      .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce(queryChain(null))
       .mockReturnValueOnce({
         select: () => ({

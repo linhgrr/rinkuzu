@@ -180,11 +180,14 @@ export class AuthSignInService {
     if (!resolved) {
       return { success: false, code: 'invalid_google_profile' };
     }
-    const { isNewAccount, ...user } = resolved;
+    const { isNewAccount, unverifiedPasswordCleared, ...user } = resolved;
     this.scheduleAudit('login_success', context, {
       userId: user.id,
       email: user.email,
-      metadata: { provider: 'google' },
+      metadata: {
+        provider: 'google',
+        ...(unverifiedPasswordCleared ? { reason: 'unverified_password_cleared' } : {}),
+      },
     });
     return { success: true, user, isNewAccount };
   }

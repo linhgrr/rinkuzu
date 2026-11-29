@@ -119,6 +119,8 @@ export default defineConfig({
               MONGODB_URI: e2eMongoUri,
               AUTH_URL: baseURL,
               AUTH_TRUST_HOST: 'true',
+              // Temporary (RIN-1902): off unless a run opts in for tests/e2e/unverified-signup.spec.ts.
+              AUTH_ALLOW_UNVERIFIED_LOGIN: process.env['AUTH_ALLOW_UNVERIFIED_LOGIN'] ?? 'false',
               NEXT_PUBLIC_SITE_URL: baseURL,
               INTERNAL_SERVICE_TOKEN: e2eServiceToken,
               // Next's standalone server reads this (ms). Node's 5 s default

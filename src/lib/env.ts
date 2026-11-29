@@ -106,6 +106,8 @@ const envSchema = z
     // origin to AUTH_URL, so a Preview must leave it unset to keep logins on its own host.
     AUTH_URL: z.url('AUTH_URL must be a valid URL').optional(),
     AUTH_TRUST_HOST: z.enum(['true', 'false']).default('false'),
+    // Temporary (RIN-1902): let unverified credentials accounts sign in while mail is down.
+    AUTH_ALLOW_UNVERIFIED_LOGIN: z.enum(['true', 'false']).default('false'),
     NEXT_PUBLIC_SITE_URL: z.url('NEXT_PUBLIC_SITE_URL must be a valid URL'),
     NEXT_PUBLIC_API_URL: z.url('NEXT_PUBLIC_API_URL must be a valid URL'),
 

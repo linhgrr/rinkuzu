@@ -2,6 +2,7 @@
 
 import { Link } from '@/i18n/navigation';
 import { Suspense, useState } from 'react';
+import { signIn } from 'next-auth/react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
@@ -34,12 +35,15 @@ import {
   resolveAuthCallback,
   withAuthCallback,
 } from '@/lib/routing/auth-callback';
+import { replaceBrowserLocation } from '@/lib/routing/browser-navigation';
 import { ROUTES } from '@/shared/constants/routes';
 import { captureAnalyticsEvent, markAnalyticsGoogleAuthPending } from '@/lib/analytics/client';
 
 interface RegisterFormProps {
   locale: string;
   googleEnabled?: boolean;
+  /** Temporary (RIN-1902): sign the learner in right after signup, without email verification. */
+  allowUnverifiedSignIn?: boolean;
   /** Called with the safe callback path (or null) so sign-in keeps it. */
   onSwitchMode?: (callbackUrl: string | null) => void;
 }
@@ -70,6 +74,33 @@ type PasswordCriterion = {
   label: string;
   met: boolean;
 };
+
+/**
+ * Temporary (RIN-1902): signs the new learner in with the password they just chose and
+ * navigates to the callback. Any failure (including a neutral register answer for an
+ * existing account with another password) returns false, so the caller shows "check your
+ * email" and nothing reveals whether the account existed.
+ */
+async function signInAfterSignup(
+  values: { email: string; password: string },
+  callbackUrl: string,
+  locale: string,
+): Promise<boolean> {
+  try {
+    const result = await signIn('credentials', {
+      email: values.email,
+      password: values.password,
+      redirect: false,
+      callbackUrl,
+      locale,
+    });
+    if (!result?.ok || result.error || result.code || !result.url) return false;
+    replaceBrowserLocation(result.url);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function RegisterSuccessState({ title, message }: { title: string; message: string }) {
   return (
@@ -111,12 +142,18 @@ function PasswordCriteriaCard({
   );
 }
 
-function RegisterFormContent({ locale, googleEnabled = false, onSwitchMode }: RegisterFormProps) {
+function RegisterFormContent({
+  locale,
+  googleEnabled = false,
+  allowUnverifiedSignIn = false,
+  onSwitchMode,
+}: RegisterFormProps) {
   const t = useTranslations('auth');
   const apiErrorMessage = useApiErrorMessage();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverSuccess, setServerSuccess] = useState<string | null>(null);
+  const [navigationPending, setNavigationPending] = useState(false);
   // Same guards as LoginForm: a guest who signs up from a quiz goes back to it.
   const searchParams = useSearchParams();
   const get = searchParams.get.bind(searchParams);
@@ -160,6 +197,10 @@ function RegisterFormContent({ locale, googleEnabled = false, onSwitchMode }: Re
         ...(guestDraftTokens.length > 0 ? { guestDraftTokens } : {}),
         locale,
       });
+      if (allowUnverifiedSignIn && (await signInAfterSignup(values, callbackUrl, locale))) {
+        setNavigationPending(true);
+        return;
+      }
       // Localized copy, not the server's English meta.message (RIN-756).
       setServerSuccess(t('checkEmailMessage'));
     } catch (error) {
@@ -205,7 +246,10 @@ function RegisterFormContent({ locale, googleEnabled = false, onSwitchMode }: Re
           </Card>
         )}
 
-        <fieldset disabled={isSubmitting} className="space-y-6 disabled:opacity-60">
+        <fieldset
+          disabled={isSubmitting || navigationPending}
+          className="space-y-6 disabled:opacity-60"
+        >
           <div>
             <Input
               label={t('emailAddress')}
@@ -316,13 +360,13 @@ function RegisterFormContent({ locale, googleEnabled = false, onSwitchMode }: Re
         <div className="pt-2">
           <Button
             type="submit"
-            loading={isSubmitting}
-            disabled={isSubmitting || !isValid}
-            aria-busy={isSubmitting}
+            loading={isSubmitting || navigationPending}
+            disabled={isSubmitting || navigationPending || !isValid}
+            aria-busy={isSubmitting || navigationPending}
             size="lg"
             className="w-full rounded-full border-0 bg-brand-trust text-white shadow-sm hover:bg-brand-trust-hover"
           >
-            {isSubmitting ? t('creatingAccount') : t('createAccountButton')}
+            {isSubmitting || navigationPending ? t('creatingAccount') : t('createAccountButton')}
           </Button>
         </div>
       </form>

@@ -202,6 +202,70 @@ describe('AuthSignInService', () => {
     expect(repository.recordSuccessfulLogin).not.toHaveBeenCalled();
   });
 
+  describe('with allowUnverifiedLogin on (RIN-1902)', () => {
+    const { emailVerified: _verified, ...unverified } = account;
+    void _verified;
+    let permissive: AuthSignInService;
+
+    beforeEach(() => {
+      permissive = new AuthSignInService(repository, rateLimiter, audit, scheduler, {
+        ...policy,
+        allowUnverifiedLogin: true,
+      });
+      repository.findLoginAccount.mockResolvedValue(unverified);
+    });
+
+    it('signs in a correct password on an unverified account and audits the reason', async () => {
+      repository.recordSuccessfulLogin.mockResolvedValue({
+        id: account.id,
+        email: account.email,
+        role: account.role,
+        emailVerified: false,
+        passwordChangedAt: null,
+        authVersion: 1,
+      });
+
+      await expect(
+        permissive.authenticateCredentials({ email: account.email, password: 'correct' }, context),
+      ).resolves.toMatchObject({ success: true });
+
+      await scheduler.runAll();
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: 'login_success',
+          metadata: { provider: 'credentials', reason: 'unverified_allowed' },
+        }),
+      );
+    });
+
+    it('still rejects a wrong password with invalid_credentials and counts the failure', async () => {
+      vi.mocked(verifyPassword).mockResolvedValue({
+        valid: false,
+        algorithm: 'argon2id',
+        needsRehash: false,
+      });
+      repository.recordFailedLogin.mockResolvedValue({ attempts: 1 });
+
+      await expect(
+        permissive.authenticateCredentials({ email: account.email, password: 'wrong' }, context),
+      ).resolves.toEqual({ success: false, code: 'invalid_credentials' });
+      expect(repository.recordFailedLogin).toHaveBeenCalled();
+      expect(repository.recordSuccessfulLogin).not.toHaveBeenCalled();
+    });
+
+    it('still reports a locked unverified account as locked', async () => {
+      repository.findLoginAccount.mockResolvedValue({
+        ...unverified,
+        lockedUntil: new Date(Date.now() + 60_000),
+      });
+
+      await expect(
+        permissive.authenticateCredentials({ email: account.email, password: 'correct' }, context),
+      ).resolves.toMatchObject({ success: false, code: 'account_locked' });
+      expect(repository.recordSuccessfulLogin).not.toHaveBeenCalled();
+    });
+  });
+
   it('checks verification before success telemetry or password rehash', async () => {
     const { emailVerified: _emailVerified, ...accountWithoutVerification } = account;
     void _emailVerified;

@@ -30,6 +30,8 @@ import {
   updateAdminOcrKey,
 } from '@/features/admin/ocr-keys/api/admin-ocr-keys-api';
 import { OcrModelPanel } from '@/features/admin/ocr-keys/components/OcrModelPanel';
+import { OcrPrimaryNotice } from '@/features/admin/ocr-keys/components/OcrPrimaryNotice';
+import { DEFAULT_OCR_PRIMARY, isLandingAiInUse } from '@/features/admin/ocr-keys/ocr-primary';
 import type {
   AdminOcrKeyHealthStatus,
   AdminOcrKeysViewModel,
@@ -41,6 +43,7 @@ import { DEFAULT_DATE_TIME_ZONE } from '@/lib/formatters';
 interface State {
   keys: AdminOcrKeyViewModel[];
   fallbackEnvConfigured: boolean;
+  ocrPrimary: string;
   loading: boolean;
   saving: boolean;
   refreshing: boolean;
@@ -70,6 +73,7 @@ type Action =
 const initialState: State = {
   keys: [],
   fallbackEnvConfigured: false,
+  ocrPrimary: DEFAULT_OCR_PRIMARY,
   loading: true,
   saving: false,
   refreshing: false,
@@ -92,6 +96,11 @@ const statusVariant: Record<AdminOcrKeyHealthStatus, 'default' | 'success' | 'wa
     untested: 'warning',
   };
 
+/** With LandingAI off the request path a failed key is shown neutral, not as a danger. */
+function informationalVariant(status: AdminOcrKeyHealthStatus) {
+  return status === 'failed' ? 'default' : statusVariant[status];
+}
+
 function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'patch':
@@ -101,6 +110,7 @@ function reducer(state: State, action: Action): State {
         ...state,
         keys: action.value.keys,
         fallbackEnvConfigured: action.value.fallbackEnvConfigured,
+        ocrPrimary: action.value.ocrPrimary,
         loading: false,
         refreshing: false,
         error: '',
@@ -181,6 +191,8 @@ function AdminOcrKeysContent() {
 
   const activeKeyCount = state.keys.filter((key) => key.enabled).length;
   const failedKeyCount = state.keys.filter((key) => key.status === 'failed').length;
+  // LandingAI off the request path: its key failures (402) are informational, not a breakage.
+  const landingAiInUse = isLandingAiInUse(state.ocrPrimary);
 
   function selectTab(tab: 'keys' | 'models') {
     const params = new URLSearchParams(searchParams.toString());
@@ -365,6 +377,7 @@ function AdminOcrKeysContent() {
             <ErrorState error={state.loadError} onRetry={() => loadKeys()} className="mb-6" />
           ) : (
             <>
+              {landingAiInUse ? null : <OcrPrimaryNotice ocrPrimary={state.ocrPrimary} />}
               <section className="mb-6 grid gap-4 md:grid-cols-4">
                 <div className="rounded-lg border border-line-blue/30 bg-white p-4">
                   <div className="text-2xl font-semibold text-ink">{state.keys.length}</div>
@@ -496,11 +509,19 @@ function AdminOcrKeysContent() {
                             </td>
                             <td className="px-5 py-4">
                               <div className="space-y-2">
-                                <Badge variant={statusVariant[key.status]}>
+                                <Badge
+                                  variant={
+                                    landingAiInUse
+                                      ? statusVariant[key.status]
+                                      : informationalVariant(key.status)
+                                  }
+                                >
                                   {t(`ocrKeyStatus.${key.status}`)}
                                 </Badge>
                                 {key.lastErrorMessage ? (
-                                  <div className="max-w-56 text-xs text-red-600">
+                                  <div
+                                    className={`max-w-56 text-xs ${landingAiInUse ? 'text-red-600' : 'text-ink/70'}`}
+                                  >
                                     {key.lastErrorCode ? `${key.lastErrorCode}: ` : ''}
                                     {key.lastErrorMessage}
                                   </div>

@@ -22,6 +22,8 @@ export interface AdminOcrKeyDto {
 export interface AdminOcrKeysListDto {
   keys: AdminOcrKeyDto[];
   fallback_env_configured: boolean;
+  /** Primary OCR engine; absent on an older API (treated as `landingai`). */
+  ocr_primary?: string | null;
 }
 
 export interface AdminOcrKeySingleDto {
@@ -62,6 +64,7 @@ export interface AdminOcrKeyViewModel {
 export interface AdminOcrKeysViewModel {
   keys: AdminOcrKeyViewModel[];
   fallbackEnvConfigured: boolean;
+  ocrPrimary: string;
   activeKeyCount: number;
   failedKeyCount: number;
 }

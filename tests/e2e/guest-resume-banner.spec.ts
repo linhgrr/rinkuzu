@@ -37,7 +37,7 @@ test.describe('guest resume banner (RIN-1714)', () => {
     await expect(banner).toBeVisible();
     await expect(banner).toContainText('Kết quả của bạn vẫn còn: 71%');
     await expect(banner).toContainText('Fake quiz title');
-    await expect(banner.getByRole('button', { name: 'Lưu với Google' })).toBeVisible();
+    await expect(banner.getByRole('link', { name: 'Tạo tài khoản để lưu' })).toBeVisible();
     await expect(banner.getByRole('link', { name: 'Xem lại' })).toHaveAttribute(
       'href',
       '/vi/quiz/fake-quiz/result?attemptId=fake-attempt-1&score=71',

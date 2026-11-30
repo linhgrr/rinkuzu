@@ -921,7 +921,7 @@ test.describe('production critical paths', () => {
         expect(guestAttempt).toMatchObject({ quiz: fixture.quizId, score: 100 });
         expect(guestAttempt?.['user']).toBeUndefined();
 
-        await page.getByRole('link', { name: 'Sign in with email' }).first().click();
+        await page.getByRole('link', { name: 'Already have an account? Sign in' }).first().click();
         await page.waitForURL(/\/en\/login\?callbackUrl=/);
         await page.getByLabel('Email Address').fill(learner.email);
         await page.getByLabel('Password', { exact: true }).fill(E2E_PASSWORD);
@@ -938,7 +938,7 @@ test.describe('production critical paths', () => {
           page.getByText('Which option proves the quiz lifecycle works?').first(),
         ).toBeVisible();
         await expect(page.getByText("We can't open the question review")).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Sign in with email' })).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'Already have an account? Sign in' })).toHaveCount(0);
         await expect
           .poll(() => page.evaluate(() => window.localStorage.getItem('rinkuzu.guestClaims.v1')))
           .toBeNull();

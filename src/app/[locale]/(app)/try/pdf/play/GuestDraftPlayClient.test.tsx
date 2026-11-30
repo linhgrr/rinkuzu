@@ -204,7 +204,7 @@ describe('GuestDraftPlayClient (RIN-1448)', () => {
 
     renderClient();
     await screen.findByTestId('player');
-    expect((playerProps.current?.['guestDraft'] as { timing: unknown }).timing).toBeNull();
+    expect(playerProps.current?.['guestDraft']).toMatchObject({ timing: null });
   });
 
   it('uses the text copy and sends "Make it again" to /try/text (RIN-1539)', async () => {

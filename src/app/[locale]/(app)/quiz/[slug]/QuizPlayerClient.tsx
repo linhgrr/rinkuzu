@@ -838,12 +838,14 @@ function guestDraftSetup(
       savesProgress: signedIn,
       submission: {},
       notice: postSignInStarterNotice(entry, slug),
+      timing: null,
     };
   }
   return {
     savesProgress: false,
     submission: { submitAttempt: guestDraft.submitAttempt },
     notice: guestDraft.notice,
+    timing: guestDraft.timing,
   };
 }
 
@@ -899,7 +901,7 @@ export default function QuizPlayerClient({
   const clientMount = useClientOnlyMount();
   const draftSetup = guestDraftSetup(guestDraft, Boolean(session?.user?.email), entry, slug);
   const starterNotice = draftSetup.notice;
-  const guestTiming = guestDraft?.timing;
+  const guestTiming = draftSetup.timing;
 
   const sessionEmail = session?.user?.email || undefined;
   const retrySetup = retrySessionSetup(initialQuiz, draftSetup.savesProgress, t);

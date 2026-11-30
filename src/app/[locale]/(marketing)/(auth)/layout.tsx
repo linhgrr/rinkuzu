@@ -27,6 +27,7 @@ export default async function AuthLayout({
       <AuthShell
         locale={locale}
         googleEnabled={Boolean(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET)}
+        allowUnverifiedSignIn={env.AUTH_ALLOW_UNVERIFIED_LOGIN === 'true'}
       />
       {children}
     </>

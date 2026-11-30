@@ -25,6 +25,7 @@ export function getAuthSignInService(): AuthSignInService {
       maxAttempts: env.AUTH_LOCKOUT_MAX_ATTEMPTS,
       windowMs: env.AUTH_LOCKOUT_WINDOW_MINUTES * 60_000,
       lockoutMs: env.AUTH_LOCKOUT_DURATION_MINUTES * 60_000,
+      allowUnverifiedLogin: env.AUTH_ALLOW_UNVERIFIED_LOGIN === 'true',
     },
   );
   return authSignInService;

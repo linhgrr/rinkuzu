@@ -44,6 +44,14 @@ vi.mock('@/features/auth/api/auth-api', () => ({
   registerAccount: registerAccountMock,
 }));
 
+const signInMock = vi.hoisted(() => vi.fn());
+const replaceBrowserLocationMock = vi.hoisted(() => vi.fn());
+
+vi.mock('next-auth/react', () => ({ signIn: signInMock }));
+vi.mock('@/lib/routing/browser-navigation', () => ({
+  replaceBrowserLocation: replaceBrowserLocationMock,
+}));
+
 vi.mock('@/features/auth/components/GoogleAuthButton', () => ({
   GoogleAuthButton: ({
     onBeforeSignIn,
@@ -276,5 +284,71 @@ describe('RegisterForm server errors', () => {
       password: 'Str0ng-Passw0rd!',
       locale: 'en',
     });
+  });
+});
+
+// RIN-1902: while mail is down the server lets unverified accounts sign in, so signup
+// signs the learner in straight away.
+describe('RegisterForm sign-in after signup (AUTH_ALLOW_UNVERIFIED_LOGIN)', () => {
+  const credentials = { email: 'learner@example.com', password: 'Str0ng-Passw0rd!' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    navigationMock.search = 'callbackUrl=%2Fquiz%2Fnhap-mon-ai';
+    registerAccountMock.mockResolvedValue({ message: 'check your inbox' });
+  });
+
+  async function submitValidForm(allowUnverifiedSignIn: boolean) {
+    const { RegisterForm } = await import('@/features/auth/components/RegisterForm');
+    render(<RegisterForm locale="vi" allowUnverifiedSignIn={allowUnverifiedSignIn} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('emailAddress'), credentials.email);
+    await user.type(screen.getByLabelText('password'), credentials.password);
+    await user.type(screen.getByLabelText('confirmPassword'), credentials.password);
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'createAccountButton' }));
+  }
+
+  it('signs in with the new credentials and goes to the callback when the flag is on', async () => {
+    signInMock.mockResolvedValue({ ok: true, error: undefined, url: '/vi/quiz/nhap-mon-ai' });
+    await submitValidForm(true);
+
+    await vi.waitFor(() =>
+      expect(replaceBrowserLocationMock).toHaveBeenCalledWith('/vi/quiz/nhap-mon-ai'),
+    );
+    expect(signInMock).toHaveBeenCalledWith('credentials', {
+      ...credentials,
+      redirect: false,
+      callbackUrl: '/vi/quiz/nhap-mon-ai',
+      locale: 'vi',
+    });
+    expect(screen.queryByText('checkEmailMessage')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['an auth error', { ok: false, error: 'CredentialsSignin', code: 'invalid_credentials' }],
+    ['no result', undefined],
+  ])('falls back to the check-email state on %s', async (_label, result) => {
+    signInMock.mockResolvedValue(result);
+    await submitValidForm(true);
+
+    await screen.findByText('checkEmailMessage');
+    expect(replaceBrowserLocationMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the check-email state when sign-in throws', async () => {
+    signInMock.mockRejectedValue(new Error('network'));
+    await submitValidForm(true);
+
+    await screen.findByText('checkEmailMessage');
+    expect(replaceBrowserLocationMock).not.toHaveBeenCalled();
+  });
+
+  it('never attempts a sign-in when the flag is off', async () => {
+    await submitValidForm(false);
+
+    await screen.findByText('checkEmailMessage');
+    expect(signInMock).not.toHaveBeenCalled();
+    expect(replaceBrowserLocationMock).not.toHaveBeenCalled();
   });
 });

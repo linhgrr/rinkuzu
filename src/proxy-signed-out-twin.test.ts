@@ -204,3 +204,14 @@ describe('proxy: proxied twin pass keeps the public header (RIN-1679)', () => {
     expect(direct.headers.get('cloudflare-cdn-cache-control')).toBe('no-store');
   });
 });
+
+describe('proxy: page-load counter (RIN-1953)', () => {
+  it('counts the public request once and never the proxied twin pass', async () => {
+    const counter = await import('./lib/analytics/funnel-counter');
+    const spy = vi.spyOn(counter, 'countPageLoad');
+    await run('/vi/explore', { cookie: 'NEXT_LOCALE=vi' });
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy.mock.calls[0]?.[0].nextUrl.pathname).toBe('/vi/explore');
+    spy.mockRestore();
+  });
+});

@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { createGuestDraftFieldsSchema } from '@/dtos/guest-draft';
+import { countGuestDraftStarted } from '@/lib/analytics/funnel-counter';
 import { apiErr } from '@/lib/api/response';
 import { extractRequestContext } from '@/lib/audit';
 import { getGuestDraftService } from '@/lib/guest-draft-factory';
@@ -66,5 +67,6 @@ export async function POST(request: NextRequest) {
     pdf: file,
     ip: extractRequestContext(request).ip,
   });
+  if (result.ok) countGuestDraftStarted(request, 'pdf');
   return guestDraftResponse(result, 201);
 }

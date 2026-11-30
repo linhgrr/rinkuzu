@@ -5,6 +5,7 @@ import { apiErr } from '@/lib/api/response';
 import { extractRequestContext } from '@/lib/audit';
 import { getGuestDraftService } from '@/lib/guest-draft-factory';
 import { guestDraftResponse } from '@/lib/guest-draft/response';
+import { countGuestDraftStarted } from '@/lib/analytics/funnel-counter';
 import { countImageRejection, readImageUploadForm } from '@/lib/quiz/image-source-request';
 import { GUEST_DRAFT_TOKEN_HEADER } from '@/shared/constants/guest-draft';
 
@@ -39,5 +40,6 @@ export async function POST(request: NextRequest) {
     const bytes = upload.images.reduce((sum, image) => sum + image.size, 0);
     await countImageRejection('try_photo', 'too_little_text', bytes);
   }
+  if (result.ok) countGuestDraftStarted(request, 'image');
   return guestDraftResponse(result, 201);
 }

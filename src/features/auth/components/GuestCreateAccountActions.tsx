@@ -32,7 +32,7 @@ export function GuestCreateAccountActions({
           href={registerHref}
           onClick={onCreateClick}
           aria-describedby={describedBy}
-          className="btn btn-primary h-auto min-h-11 w-full whitespace-normal px-4 py-2 text-center"
+          className="btn btn-primary h-auto min-h-11 w-full whitespace-normal px-3 py-2 text-center text-sm"
         >
           {createLabel}
         </Link>

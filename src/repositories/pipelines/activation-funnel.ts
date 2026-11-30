@@ -1,4 +1,5 @@
-import type { PipelineStage } from 'mongoose';
+import type { PipelineStage, Types } from 'mongoose';
+import type { AdminActivationAfterSignInWeekRecord } from '@/interfaces/repositories/IAdminStatsRepository';
 import AuditLogModel from '@/models/AuditLog';
 import QuizProgressModel from '@/models/QuizProgress';
 import { attemptEntryRef } from '@/repositories/pipelines/activation-entry';
@@ -51,8 +52,10 @@ function anyLaterDayBefore(dates: string, after: unknown, to: unknown): Record<s
 
 /**
  * `login_success` audit events (`AuditLog {event:1}` or `{createdAt:1}`) in
- * `[from, to + 7 d)`, and quizzes in progress with at least one answer
- * (`QuizProgress {userId:1,updatedAt:-1}`, a type-bracketed range on `userId`).
+ * `[from, to + 7 d)`, and quizzes in progress (`QuizProgress
+ * {userId:1,updatedAt:-1}`, a type-bracketed range on `userId`): `progressAt`
+ * when at least one answer is saved, else `openedAt` (RIN-1956). The player
+ * saves progress only once an answer is chosen, so `openedAt` is rare.
  */
 export function funnelUnionStages(from: Date, to: Date): PipelineStage[] {
   return [
@@ -78,15 +81,24 @@ export function funnelUnionStages(from: Date, to: Date): PipelineStage[] {
             $match: {
               userId: { $type: 'objectId' },
               updatedAt: { $gte: from },
-              answeredCount: { $gte: 1 },
             },
           },
-          { $project: { _id: 0, uid: '$userId', progressAt: '$updatedAt' } },
+          {
+            $project: {
+              _id: 0,
+              uid: '$userId',
+              progressAt: { $cond: [ANSWERED, '$updatedAt', '$$REMOVE'] },
+              openedAt: { $cond: [ANSWERED, '$$REMOVE', '$updatedAt'] },
+            },
+          },
         ],
       },
     },
   ];
 }
+
+/** A `QuizProgress` with at least one answer saved. */
+const ANSWERED = { $gte: ['$answeredCount', 1] } as const;
 
 /** Per-learner `$group` fields; `claimedTakenAt` comes from the attempts branch. */
 export const FUNNEL_GROUP_FIELDS = {
@@ -94,6 +106,7 @@ export const FUNNEL_GROUP_FIELDS = {
   claimedDraftTakenAts: { $push: '$claimedDraftTakenAt' },
   loginAts: { $push: '$loginAt' },
   progressAts: { $push: '$progressAt' },
+  openedAts: { $push: '$openedAt' },
 } as const;
 
 /** Per-learner flags; `$takenAts` and `$completedAts` are the activation dates. */
@@ -106,6 +119,8 @@ export function funnelFlags(signupAt: string, day7: unknown): Record<string, unk
         { $map: { input: '$progressAts', as: 'd', in: { $gte: ['$$d', signupAt] } } },
       ],
     },
+    // RIN-1956: an unsubmitted quiz with no answer saved, within 7 days.
+    openedQuizNoAnswer: anyDateIn('$openedAts', signupAt, day7),
     byClaimedGuest: anyDateIn('$claimedTakenAts', signupAt, day7),
     byClaimedGuestDraft: anyDateIn('$claimedDraftTakenAts', signupAt, day7),
     returnedWeek1: {
@@ -113,6 +128,45 @@ export function funnelFlags(signupAt: string, day7: unknown): Record<string, unk
         anyLaterDayBefore(dates, signupAt, day7),
       ),
     },
+  };
+}
+
+/** True for a signup that signed in within 7 days and has not started a quiz. */
+const SIGNED_IN_NOT_STARTED = {
+  $and: ['$signedIn', { $not: [{ $or: ['$activated', '$inProgress'] }] }],
+} as const;
+
+/**
+ * RIN-1956: one entry for a signup in `signedIn` and not in `startedQuiz`, for
+ * the after-sign-in stage split; absent otherwise. Needs `$signupAt`, the
+ * funnel flags and `$activated`.
+ */
+export const AFTER_SIGN_IN_ENTRY = {
+  $cond: [
+    SIGNED_IN_NOT_STARTED,
+    { uid: '$_id', signupAt: '$signupAt', opened: '$openedQuizNoAnswer' },
+    '$$REMOVE',
+  ],
+} as const;
+
+/** An `AFTER_SIGN_IN_ENTRY` as the week `$group` pushes it. */
+export interface AfterSignInEntry {
+  uid: Types.ObjectId;
+  signupAt: Date;
+  opened: boolean;
+}
+
+export function toAfterSignInWeek(
+  weekStart: Date,
+  entries: readonly AfterSignInEntry[],
+): AdminActivationAfterSignInWeekRecord {
+  return {
+    weekStart,
+    learners: entries.map((entry) => ({
+      userId: entry.uid.toHexString(),
+      signupAt: entry.signupAt,
+      openedQuizNoAnswer: entry.opened,
+    })),
   };
 }
 
@@ -124,6 +178,7 @@ export const FUNNEL_WEEK_ACCUMULATORS = {
   byClaimedGuest: { $sum: { $cond: ['$byClaimedGuest', 1, 0] } },
   byClaimedGuestDraft: { $sum: { $cond: ['$byClaimedGuestDraft', 1, 0] } },
   returnedWeek1: { $sum: { $cond: ['$returnedWeek1', 1, 0] } },
+  afterSignIn: { $push: '$afterSignIn' },
 } as const;
 
 /** `time` for an attempt a guest made and then claimed into the account (RIN-918); absent otherwise. */

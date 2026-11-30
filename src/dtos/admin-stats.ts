@@ -209,6 +209,26 @@ const activationBlogPostSchema = z
   .object({ post: z.string().regex(BLOG_POST_SLUG_PATTERN), activated: countSchema })
   .strict();
 
+/** RIN-1956: signed-in signups with no started quiz, by the furthest stage reached. */
+const afterSignInSchema = z
+  .object({
+    draftReady: countSchema,
+    draftFailed: countSchema,
+    draftInProgress: countSchema,
+    openedQuizNoSubmit: countSchema,
+    noAction: countSchema,
+  })
+  .strict();
+
+/** A draft source x stored error code and its learners; codes only, never error text. */
+const draftFailureSchema = z
+  .object({
+    source: z.enum(['pdf', 'text', 'manual', 'docx', 'pptx', 'image', 'adaptive_upload', 'other']),
+    reason: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
+    count: countSchema,
+  })
+  .strict();
+
 const adminActivationWeekSchema = z
   .object({
     isoWeek: z.string().regex(/^\d{4}-W\d{2}$/),
@@ -228,6 +248,8 @@ const adminActivationWeekSchema = z
     complete: z.boolean(),
     activatedByEntry: activationEntryCountsSchema,
     blogPosts: z.array(activationBlogPostSchema).max(10),
+    afterSignIn: afterSignInSchema,
+    draftFailedBySource: z.array(draftFailureSchema).max(5),
   })
   .strict();
 
@@ -319,6 +341,8 @@ export const adminActivationStatsSchema = z
         reviewOptInFromGuest: z.string(),
         uploadRejections: z.string(),
         officeDrafts: z.string(),
+        afterSignIn: z.string(),
+        draftFailedBySource: z.string(),
       })
       .strict(),
     // 'unavailable': the adaptive API did not answer, so every number is

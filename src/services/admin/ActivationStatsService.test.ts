@@ -22,7 +22,73 @@ const ADAPTIVE_EVENTS = [
     completions: [new Date('2026-10-20T08:00:00.000Z')],
     succeededUploads: [new Date('2026-10-20T07:00:00.000Z')],
   },
+  // RIN-1956: a failed then a ready draft -> draftReady only.
+  {
+    userId: '64b0000000000000000000b1',
+    firstCompletionAt: null,
+    completions: [],
+    succeededUploads: [],
+    draftOutcomes: [
+      {
+        source: 'pdf',
+        createdAt: new Date('2026-10-13T09:00:00.000Z'),
+        readyAt: null,
+        failedAt: new Date('2026-10-13T09:01:00.000Z'),
+        errorCode: 'no_text',
+      },
+      {
+        source: 'pdf',
+        createdAt: new Date('2026-10-13T10:00:00.000Z'),
+        readyAt: new Date('2026-10-13T10:01:00.000Z'),
+        failedAt: null,
+        errorCode: null,
+      },
+    ],
+  },
+  // A failed pptx draft and a failed upload.
+  {
+    userId: '64b0000000000000000000b2',
+    firstCompletionAt: null,
+    completions: [],
+    succeededUploads: [],
+    draftOutcomes: [
+      {
+        source: 'pptx',
+        createdAt: new Date('2026-10-14T09:00:00.000Z'),
+        readyAt: null,
+        failedAt: new Date('2026-10-14T09:01:00.000Z'),
+        errorCode: 'extract_failed',
+      },
+    ],
+    failedUploads: [{ at: new Date('2026-10-15T09:00:00.000Z'), errorCode: 'pipeline_timeout' }],
+  },
+  // An excluded account (never in the cohort's learners) with a failed draft.
+  {
+    userId: '64b0000000000000000000e1',
+    firstCompletionAt: null,
+    completions: [],
+    succeededUploads: [],
+    draftOutcomes: [
+      {
+        source: 'text',
+        createdAt: new Date('2026-10-13T09:00:00.000Z'),
+        readyAt: null,
+        failedAt: new Date('2026-10-13T09:01:00.000Z'),
+        errorCode: 'timeout',
+      },
+    ],
+  },
 ];
+
+/** A week's signed-in, not-started signups as the cohort pipeline returns them (fake ids). */
+function afterSignIn(signupAt: string, ids: string[]) {
+  const at = new Date(signupAt);
+  const weekStart = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
+  return {
+    weekStart,
+    learners: ids.map((userId) => ({ userId, signupAt: at, openedQuizNoAnswer: false })),
+  };
+}
 
 function setup(now = NOW) {
   let clock = now.getTime();
@@ -51,6 +117,15 @@ function setup(now = NOW) {
           startedQuiz: 2,
           returnedWeek1: 1,
         },
+      ],
+      afterSignIn: [
+        afterSignIn('2026-10-12T08:00:00.000Z', [
+          '64b0000000000000000000b1',
+          '64B0000000000000000000B2',
+          '64b0000000000000000000b3',
+          '64b0000000000000000000b4',
+        ]),
+        afterSignIn('2026-11-02T08:00:00.000Z', ['64b0000000000000000000b5']),
       ],
       firstAttempts: [
         {
@@ -239,6 +314,17 @@ describe('ActivationStatsService', () => {
         { post: 'on-thi-toeic', activated: 1 },
         { post: 'hoc-tu-vung', activated: 1 },
       ],
+      afterSignIn: {
+        draftReady: 1,
+        draftFailed: 1,
+        draftInProgress: 0,
+        openedQuizNoSubmit: 0,
+        noAction: 2,
+      },
+      draftFailedBySource: [
+        { source: 'adaptive_upload', reason: 'pipeline_timeout', count: 1 },
+        { source: 'pptx', reason: 'extract_failed', count: 1 },
+      ],
     });
     // W43 ended 2026-10-26; 14 days later is 2026-11-09, after NOW.
     expect(result.data.weeks[1]).toMatchObject({
@@ -275,6 +361,38 @@ describe('ActivationStatsService', () => {
       returnedWeek1: null,
       complete: false,
     });
+  });
+
+  it('splits signedIn - startedQuiz into the five after-sign-in stages on every row (RIN-1956)', async () => {
+    const { service } = setup();
+    const result = await service.getWeeklyActivation(4, { kind: 'service' });
+    if (!result.success) throw new Error(result.error);
+
+    for (const week of result.data.weeks) {
+      const staged = Object.values(week.afterSignIn).reduce((sum, n) => sum + n, 0);
+      expect(staged).toBe(week.signedIn - week.startedQuiz);
+    }
+    // The excluded account's failed text draft is in no row.
+    const reasons = result.data.weeks.flatMap((week) => week.draftFailedBySource);
+    expect(reasons.some((row) => row.source === 'text')).toBe(false);
+    expect(result.data.definitions.afterSignIn).toContain('signedIn - startedQuiz');
+    expect(result.data.definitions.draftFailedBySource).toContain('Codes only');
+  });
+
+  it('puts the draft stages at 0 when the adaptive API fails (RIN-1956)', async () => {
+    const { service, adaptiveEvents } = setup();
+    adaptiveEvents.mockRejectedValue(new Error('adaptive activation events unavailable: timeout'));
+    const result = await service.getWeeklyActivation(4, { kind: 'service' });
+    if (!result.success) throw new Error(result.error);
+
+    expect(result.data.weeks[0]?.afterSignIn).toEqual({
+      draftReady: 0,
+      draftFailed: 0,
+      draftInProgress: 0,
+      openedQuizNoSubmit: 0,
+      noAction: 4,
+    });
+    expect(result.data.weeks.every((week) => week.draftFailedBySource.length === 0)).toBe(true);
   });
 
   it('adds activation-email sends per window week, split by trigger (RIN-1001)', async () => {
@@ -520,6 +638,18 @@ describe('ActivationStatsService', () => {
             'none',
             'post_signin_starter',
           ]);
+        } else if (key === 'afterSignIn') {
+          expect(Object.keys(value as object).sort()).toEqual([
+            'draftFailed',
+            'draftInProgress',
+            'draftReady',
+            'noAction',
+            'openedQuizNoSubmit',
+          ]);
+        } else if (key === 'draftFailedBySource') {
+          for (const row of value as object[]) {
+            expect(Object.keys(row).sort()).toEqual(['count', 'reason', 'source']);
+          }
         } else if (key === 'blogPosts') {
           for (const row of value as object[]) {
             expect(Object.keys(row).sort()).toEqual(['activated', 'post']);

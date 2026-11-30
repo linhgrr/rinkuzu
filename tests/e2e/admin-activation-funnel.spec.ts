@@ -105,6 +105,8 @@ test('shows the localized after-sign-in breakdown and hides it for legacy stats 
           generatedAt: '2026-11-09T12:00:00.000Z',
           sources: { adaptive: 'ok' },
           weeks: legacy ? LEGACY_WEEKS : WEEKS,
+          guestFunnel: { weeks: [] },
+          ...(legacy ? {} : { topFunnel: { weeks: [] } }),
           activationEmail: { weeks: [] },
           uploads: { weeks: [] },
         },

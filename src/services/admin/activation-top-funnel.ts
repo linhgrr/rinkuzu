@@ -1,0 +1,102 @@
+import type { AdminActivationStatsDto } from '@/dtos/admin-stats';
+import type { FunnelWeekCount } from '@/interfaces/repositories/IFunnelCountRepository';
+import { ROUTE_GROUPS } from '@/lib/analytics/funnel-counter/classifier';
+import type { trailingIsoWeeks } from '@/lib/analytics/iso-week';
+import { REFERRER_CLASSES } from '@/lib/attribution/first-touch';
+
+type TopFunnelWeekDto = AdminActivationStatsDto['topFunnel']['weeks'][number];
+type UtmSourceCount = TopFunnelWeekDto['byUtmSource'][number];
+
+const TOP_UTM_SOURCES = 10;
+const GUEST_DRAFT_SOURCES = ['pdf', 'text', 'image'] as const;
+const UTM_SOURCE_PATTERN = /^[a-z0-9._~-]{1,40}$/;
+
+const COUNTED =
+  'Counted by the web server itself, cookie-free: no IP, user agent, cookie id, user id or URL is stored, only daily counts per bucket. Counting started when RIN-1953 deployed (2026-11-30); earlier weeks read 0.';
+
+/** The `definitions` entries of the top-of-funnel fields (RIN-1954). */
+export const TOP_FUNNEL_DEFINITIONS = {
+  topFunnel: `topFunnel.weeks[]: origin page loads and guest drafts started, by the UTC ISO week of the UTC day they were counted, same weeks as weeks[]. ${COUNTED}`,
+  pageLoads:
+    'topFunnel.weeks[]: origin page loads, a lower bound of visits. A page load is a GET of a localised page (/vi or /en) that asked for HTML. Not counted: our own agents (rinkuzu-agent user agents), known bots and crawlers, prefetches, RSC and data requests, static assets, /api, the internal signed-out twin of a page (its public path is counted instead) and paths without a locale (they redirect to one). Only requests that reach the web server are counted: signed-out pages are cached by the CDN for 5 minutes per URL and location, so repeat views of one URL inside that time (campaign-tagged URLs included) are missing.',
+  byRouteGroup:
+    'topFunnel.weeks[]: pageLoads split by page type: home, try_hub, try_pdf, try_photo, try_text, try_slides, quiz_public, blog, topic_hub, explore, premium, auth, other (everything else). Every group is listed, 0 when none was counted; the groups add up to pageLoads.',
+  byUtmSource:
+    'topFunnel.weeks[] and guestDraftsStarted: counts by the utm_source of the URL (page loads) or of the first-touch cookie (guest drafts), lower-cased, none when absent, too long or not URL-safe. The top 10 values of the week, most first (ties by name), then one other row summing the rest; the rows add up to the total.',
+  byReferrerType:
+    'topFunnel.weeks[]: pageLoads split by the type of the referring site: direct (no referrer), internal (this site), search, social, referral (any other site). Every type is listed, 0 when none was counted. Only the type is kept, never the referring URL.',
+  guestDraftsStarted:
+    'topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor.',
+} as const;
+
+function zeros(keys: readonly string[]): Record<string, number> {
+  return Object.fromEntries(keys.map((key) => [key, 0]));
+}
+
+/** Adds to a listed key only: the record keeps exactly its listed keys. */
+function addListed(record: Record<string, number>, key: string, count: number): void {
+  const current = record[key];
+  if (current !== undefined) record[key] = current + count;
+}
+
+function addTo(map: Map<string, number>, key: string, count: number): void {
+  map.set(key, (map.get(key) ?? 0) + count);
+}
+
+/** Top 10 by count (ties by name), then the rest as one `other` row. */
+function topUtmSources(counts: Map<string, number>): UtmSourceCount[] {
+  const ranked = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const rows = ranked.slice(0, TOP_UTM_SOURCES).map(([utmSource, count]) => ({ utmSource, count }));
+  const rest = ranked.slice(TOP_UTM_SOURCES).reduce((sum, [, count]) => sum + count, 0);
+  if (rest > 0) rows.push({ utmSource: 'other', count: rest });
+  return rows;
+}
+
+function utmKey(value: string): string {
+  return UTM_SOURCE_PATTERN.test(value) ? value : 'other';
+}
+
+function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnelWeekDto {
+  const byRouteGroup = zeros(ROUTE_GROUPS);
+  const byReferrerType = zeros(REFERRER_CLASSES);
+  const bySource = zeros(GUEST_DRAFT_SOURCES);
+  const pageUtm = new Map<string, number>();
+  const draftUtm = new Map<string, number>();
+  let pageLoads = 0;
+  let drafts = 0;
+  for (const row of rows) {
+    if (row.kind === 'page_load') {
+      pageLoads += row.count;
+      // A group this build does not know is still a page load: it goes to `other`.
+      addListed(byRouteGroup, row.routeGroup in byRouteGroup ? row.routeGroup : 'other', row.count);
+      addListed(byReferrerType, row.referrerType, row.count);
+      addTo(pageUtm, utmKey(row.utmSource), row.count);
+    } else {
+      drafts += row.count;
+      addListed(bySource, row.source, row.count);
+      addTo(draftUtm, utmKey(row.utmSource), row.count);
+    }
+  }
+  return {
+    isoWeek,
+    pageLoads,
+    byRouteGroup,
+    byUtmSource: topUtmSources(pageUtm),
+    byReferrerType,
+    guestDraftsStarted: { total: drafts, bySource, byUtmSource: topUtmSources(draftUtm) },
+  };
+}
+
+/** One row per window, zeros for weeks with no count (before the counter shipped). */
+export function buildTopFunnelWeeks(
+  windows: ReturnType<typeof trailingIsoWeeks>,
+  rows: readonly FunnelWeekCount[],
+): TopFunnelWeekDto[] {
+  return windows.map((window) => {
+    const key = window.start.getTime();
+    return buildWeek(
+      window.isoWeek,
+      rows.filter((row) => row.weekStart.getTime() === key),
+    );
+  });
+}

@@ -23,6 +23,22 @@ function week(isoWeek: string, start: string, end: string, returnedWeek1: number
   };
 }
 
+/** A topFunnel week: only the fields the view model reads are non-empty. */
+function topWeek(isoWeek: string, pageLoads: number, guestStarts: number) {
+  return {
+    isoWeek,
+    pageLoads,
+    byRouteGroup: {},
+    byUtmSource: [],
+    byReferrerType: {},
+    guestDraftsStarted: { total: guestStarts, bySource: {}, byUtmSource: [] },
+  };
+}
+
+function guestWeek(isoWeek: string, guestCompleted: number) {
+  return { isoWeek, guestCompleted, guestClaimed7d: 0, reviewOptInFromGuest: 0 };
+}
+
 describe('fetchActivationFunnelViewModel', () => {
   beforeEach(() => fetchApiDataMock.mockReset());
 
@@ -68,6 +84,8 @@ describe('fetchActivationFunnelViewModel', () => {
           { isoWeek: '2026-W45', uploadRejections: [], officeDrafts: [] },
         ],
       },
+      guestFunnel: { weeks: [guestWeek('2026-W44', 4), guestWeek('2026-W45', 1)] },
+      topFunnel: { weeks: [topWeek('2026-W44', 0, 0), topWeek('2026-W45', 0, 0)] },
     });
 
     const result = await fetchActivationFunnelViewModel();
@@ -138,6 +156,7 @@ describe('fetchActivationFunnelViewModel', () => {
           draftFailedBySource: [{ source: 'pdf', reason: 'ocr_failed', count: 2 }],
         },
       ],
+      guestFunnel: { weeks: [guestWeek('2026-W45', 2)] },
       activationEmail: { weeks: [] },
       uploads: { weeks: [] },
     });
@@ -150,6 +169,67 @@ describe('fetchActivationFunnelViewModel', () => {
     ]);
     expect(result.weeks[1]?.afterSignIn).toBeNull();
     expect(result.weeks[1]?.draftFailedBySource).toEqual([]);
+    expect(result.visitWeeks[0]).toMatchObject({ counted: false, guestCompleted: 2 });
+  });
+});
+
+describe('fetchActivationFunnelViewModel visitWeeks (RIN-1954)', () => {
+  beforeEach(() => fetchApiDataMock.mockReset());
+
+  it('joins visits, guest starts, guest completed and signups per week, newest first', async () => {
+    fetchApiDataMock.mockResolvedValue({
+      generatedAt: '2026-11-12T15:00:00.000Z',
+      sources: { adaptive: 'ok' },
+      weeks: [
+        week('2026-W44', '2026-10-26T00:00:00.000Z', '2026-11-01T23:59:59.999Z', 1),
+        week('2026-W45', '2026-11-02T00:00:00.000Z', '2026-11-08T23:59:59.999Z', 1),
+        week('2026-W46', '2026-11-09T00:00:00.000Z', '2026-11-15T23:59:59.999Z', null),
+      ],
+      activationEmail: { weeks: [] },
+      uploads: { weeks: [] },
+      guestFunnel: {
+        weeks: [guestWeek('2026-W44', 2), guestWeek('2026-W45', 5), guestWeek('2026-W46', 0)],
+      },
+      topFunnel: {
+        weeks: [topWeek('2026-W44', 0, 0), topWeek('2026-W45', 120, 8), topWeek('2026-W46', 0, 0)],
+      },
+    });
+
+    const { visitWeeks } = await fetchActivationFunnelViewModel();
+
+    expect(visitWeeks).toEqual([
+      {
+        isoWeek: '2026-W46',
+        monday: '2026-11-09',
+        // After the first counted week a 0 is a real 0, not "not counted yet".
+        counted: true,
+        pageLoads: 0,
+        guestStarts: 0,
+        guestCompleted: 0,
+        signups: 3,
+        inProgress: true,
+      },
+      {
+        isoWeek: '2026-W45',
+        monday: '2026-11-02',
+        counted: true,
+        pageLoads: 120,
+        guestStarts: 8,
+        guestCompleted: 5,
+        signups: 3,
+        inProgress: false,
+      },
+      {
+        isoWeek: '2026-W44',
+        monday: '2026-10-26',
+        counted: false,
+        pageLoads: 0,
+        guestStarts: 0,
+        guestCompleted: 2,
+        signups: 3,
+        inProgress: false,
+      },
+    ]);
   });
 });
 

@@ -15,11 +15,17 @@ type AuthMode = 'login' | 'signup';
 interface AuthShellProps {
   locale: string;
   googleEnabled?: boolean;
+  /** Temporary (RIN-1902): signup signs the learner in without email verification. */
+  allowUnverifiedSignIn?: boolean;
 }
 
 const EASE = [0.25, 0.1, 0.25, 1] as const;
 
-export function AuthShell({ locale, googleEnabled = false }: AuthShellProps) {
+export function AuthShell({
+  locale,
+  googleEnabled = false,
+  allowUnverifiedSignIn = false,
+}: AuthShellProps) {
   const t = useTranslations('auth');
   const reduceMotion = useReducedMotion();
   const pathname = usePathname();
@@ -121,6 +127,7 @@ export function AuthShell({ locale, googleEnabled = false }: AuthShellProps) {
                   <RegisterForm
                     locale={locale}
                     googleEnabled={googleEnabled}
+                    allowUnverifiedSignIn={allowUnverifiedSignIn}
                     onSwitchMode={(callbackUrl) => switchTo('login', callbackUrl)}
                   />
                 )}

@@ -3,6 +3,7 @@ import { redirect } from '@/i18n/navigation';
 import { AuthShell } from '@/features/auth/components/AuthShell';
 import { isGoogleAuthEnabled } from '@/lib/auth/google-enabled';
 import { getCurrentSession } from '@/lib/auth/session';
+import { env } from '@/lib/env';
 import { noIndexMetadata } from '@/lib/seo/no-index-metadata';
 import { ROUTES } from '@/shared/constants/routes';
 
@@ -24,7 +25,11 @@ export default async function AuthLayout({
 
   return (
     <>
-      <AuthShell locale={locale} googleEnabled={isGoogleAuthEnabled()} />
+      <AuthShell
+        locale={locale}
+        googleEnabled={isGoogleAuthEnabled()}
+        allowUnverifiedSignIn={env.AUTH_ALLOW_UNVERIFIED_LOGIN === 'true'}
+      />
       {children}
     </>
   );

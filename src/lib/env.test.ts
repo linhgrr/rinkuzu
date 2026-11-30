@@ -70,6 +70,15 @@ describe('env validation', () => {
     await expect(import('@/lib/env')).rejects.toThrow(/OBJECT_STORAGE_REGION must be one of/);
   });
 
+  it('defaults AUTH_ALLOW_UNVERIFIED_LOGIN to false and accepts true (RIN-1902)', async () => {
+    replaceProcessEnv({ ...baseEnv });
+    expect((await import('@/lib/env')).env.AUTH_ALLOW_UNVERIFIED_LOGIN).toBe('false');
+
+    vi.resetModules();
+    replaceProcessEnv({ ...baseEnv, AUTH_ALLOW_UNVERIFIED_LOGIN: 'true' });
+    expect((await import('@/lib/env')).env.AUTH_ALLOW_UNVERIFIED_LOGIN).toBe('true');
+  });
+
   it('rejects partially configured Google OAuth env', async () => {
     replaceProcessEnv({ ...baseEnv, AUTH_GOOGLE_ID: 'google-client-id' });
 

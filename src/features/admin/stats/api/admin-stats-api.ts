@@ -18,6 +18,7 @@ import type {
   AdminGrowthPeriodViewModel,
   AdminGrowthTrendsViewModel,
   AdminStatsViewModel,
+  VisitFunnelWeekViewModel,
 } from '@/features/admin/stats/types/admin-stats-view-model';
 import type {
   FetchStatsModalInput,
@@ -101,6 +102,7 @@ export async function fetchActivationFunnelViewModel(
         ];
       })
       .reverse(),
+    visitWeeks: toVisitWeeks(dto, inProgress),
     weeks: dto.weeks
       .map((week) => ({
         isoWeek: week.isoWeek,
@@ -114,6 +116,33 @@ export async function fetchActivationFunnelViewModel(
       }))
       .reverse(),
   };
+}
+
+/** Visits, guest starts, guest completed and signups per week, newest first (RIN-1954). */
+function toVisitWeeks(
+  dto: AdminActivationStatsDto,
+  inProgress: (start: string, end: string) => boolean,
+): VisitFunnelWeekViewModel[] {
+  const guest = new Map(dto.guestFunnel.weeks.map((week) => [week.isoWeek, week.guestCompleted]));
+  const visits = new Map(dto.topFunnel.weeks.map((week) => [week.isoWeek, week]));
+  const firstCounted = dto.weeks.findIndex(
+    (week) => (visits.get(week.isoWeek)?.pageLoads ?? 0) > 0,
+  );
+  return dto.weeks
+    .map((week, index) => {
+      const top = visits.get(week.isoWeek);
+      return {
+        isoWeek: week.isoWeek,
+        monday: week.start.slice(0, 10),
+        counted: firstCounted !== -1 && index >= firstCounted,
+        pageLoads: top?.pageLoads ?? 0,
+        guestStarts: top?.guestDraftsStarted.total ?? 0,
+        guestCompleted: guest.get(week.isoWeek) ?? 0,
+        signups: week.signups,
+        inProgress: inProgress(week.start, week.end),
+      };
+    })
+    .reverse();
 }
 
 /** The unknown and other keys are catch-alls: they sort after the named sources of a week. */

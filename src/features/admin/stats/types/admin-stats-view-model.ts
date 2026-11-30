@@ -148,6 +148,22 @@ export interface UploadWeekViewModel {
   inProgress: boolean;
 }
 
+/** One week from visit to signup: aggregate counts only (RIN-1954). */
+export interface VisitFunnelWeekViewModel {
+  isoWeek: string;
+  /** Monday of the week, `YYYY-MM-DD` (UTC). */
+  monday: string;
+  /** False for weeks before the first week with a counted page load. */
+  counted: boolean;
+  /** Origin page loads: a lower bound of visits. */
+  pageLoads: number;
+  guestStarts: number;
+  guestCompleted: number;
+  signups: number;
+  /** The week that contains `generatedAt`. */
+  inProgress: boolean;
+}
+
 export interface ActivationFunnelViewModel {
   /** False when the adaptive API did not answer: every count is quiz-only. */
   adaptiveAvailable: boolean;
@@ -157,6 +173,8 @@ export interface ActivationFunnelViewModel {
   emailWeeks: ActivationEmailWeekViewModel[];
   /** Same weeks, refused uploads and office drafts, newest first (RIN-1785). */
   uploadWeeks: UploadWeekViewModel[];
+  /** Same weeks, visits to signups, newest first (RIN-1954). */
+  visitWeeks: VisitFunnelWeekViewModel[];
 }
 
 /** One source's counts inside one signup week of the source breakdown (RIN-1761). */

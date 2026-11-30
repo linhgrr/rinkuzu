@@ -1,3 +1,4 @@
+import { fetchGuestPlayPageHtml } from '@/features/guest-draft/api/guest-draft-api';
 import { matchesMedia } from '@/hooks/useMediaQuery';
 import { MEDIA_MAX_MD } from '@/shared/constants/breakpoints';
 
@@ -19,14 +20,11 @@ const MAX_PRELOADED_ASSETS = 40;
  * navigation). Every failure is ignored; the play page then loads what is missing itself.
  */
 async function preloadPlayPageAssets(htmlPath: string): Promise<void> {
-  const response = await fetch(htmlPath, { credentials: 'same-origin' });
-  if (!response.ok) return;
+  const html = await fetchGuestPlayPageHtml(htmlPath);
+  if (html === null) return;
   // Unique files first, then the cap: a page names each file in two or three places, and
   // the (app) error boundary first shows near the end, in the router data (RIN-1937).
-  const assets = [...new Set((await response.text()).match(STATIC_ASSET))].slice(
-    0,
-    MAX_PRELOADED_ASSETS,
-  );
+  const assets = [...new Set(html.match(STATIC_ASSET))].slice(0, MAX_PRELOADED_ASSETS);
   for (const href of assets) {
     const link = document.createElement('link');
     link.rel = 'preload';

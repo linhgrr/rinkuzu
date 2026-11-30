@@ -229,3 +229,12 @@ export async function submitGuestDraftAttempt(
 export function isGuestDraftGone(error: unknown): boolean {
   return error instanceof ApiResponseError && error.status === 404;
 }
+
+/**
+ * The play page's HTML, read only for the names of its script and style files (RIN-1937):
+ * a public page, no token and no API call. Null when the page does not answer.
+ */
+export async function fetchGuestPlayPageHtml(path: string): Promise<string | null> {
+  const response = await fetch(path, { credentials: 'same-origin' });
+  return response.ok ? response.text() : null;
+}

@@ -938,7 +938,9 @@ test.describe('production critical paths', () => {
           page.getByText('Which option proves the quiz lifecycle works?').first(),
         ).toBeVisible();
         await expect(page.getByText("We can't open the question review")).toHaveCount(0);
-        await expect(page.getByRole('link', { name: 'Already have an account? Sign in' })).toHaveCount(0);
+        await expect(
+          page.getByRole('link', { name: 'Already have an account? Sign in' }),
+        ).toHaveCount(0);
         await expect
           .poll(() => page.evaluate(() => window.localStorage.getItem('rinkuzu.guestClaims.v1')))
           .toBeNull();

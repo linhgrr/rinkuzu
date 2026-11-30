@@ -14,7 +14,9 @@ import {
 import {
   readClaimedGuestDraftQuiz,
   readGuestDraftClaims,
+  takeGuestDraftClickedAt,
 } from '@/features/quiz/lib/guest-draft-claims';
+import type { GuestDraftStartTiming } from '@/features/quiz/lib/guest-draft-timing';
 import { useRouter } from '@/i18n/navigation';
 import { ROUTES } from '@/shared/constants/routes';
 import type { GuestDraftSource } from '@/shared/constants/guest-draft';
@@ -37,6 +39,11 @@ interface GuestDraftPlayReady {
   /** The round opened on a first batch: the notice keeps the pending line's height. */
   openedPending: boolean;
   token: string;
+  /**
+   * When the visitor clicked create, set only when this open is the draft's first (RIN-1937):
+   * the player reports the time to the first question from it.
+   */
+  timing: GuestDraftStartTiming | null;
 }
 
 type GuestDraftPlayLoad =
@@ -143,6 +150,8 @@ export function useGuestDraftPlay(source: GuestDraftSource = 'pdf') {
         // Set with the state, not after its commit: a submit before the sync effect below
         // runs would otherwise store a first-batch round as not pending.
         pendingRef.current = !play.complete;
+        // Taken always (so a later open is not timed), used only for the whole draft.
+        const clickedAt = takeGuestDraftClickedAt(draftToken);
         setLoad({
           status: 'ready',
           quiz,
@@ -153,6 +162,7 @@ export function useGuestDraftPlay(source: GuestDraftSource = 'pdf') {
           pending: !play.complete,
           openedPending: !play.complete,
           token: draftToken,
+          timing: from === 0 && clickedAt !== null ? { clickedAt, source } : null,
         });
       },
       (error: unknown) => {

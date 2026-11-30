@@ -44,6 +44,7 @@ export function GuestDraftPlayClient({ source = 'pdf' }: { source?: GuestDraftSo
           submitAttempt: load.submitAttempt,
           notice: <GuestDraftNotice source={source} more={noticeMore(load)} />,
           moreQuestions: load.moreQuestions,
+          timing: load.timing,
         }}
       />
     </MoreQuestionsComingContext>

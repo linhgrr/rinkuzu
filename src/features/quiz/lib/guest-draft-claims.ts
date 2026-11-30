@@ -18,6 +18,8 @@ export interface GuestDraftClaim {
   token: string;
   /** Epoch milliseconds of the upload. */
   createdAt: number;
+  /** Epoch milliseconds of the create click, until the first question is timed (RIN-1937). */
+  clickedAt?: number;
 }
 
 function isGuestDraftClaim(value: unknown): value is GuestDraftClaim {
@@ -68,6 +70,33 @@ export function addGuestDraftClaim(claim: GuestDraftClaim, now: number = Date.no
   } catch {
     // Quota or disabled storage: the draft stays a guest draft until it expires.
   }
+}
+
+/**
+ * The create-click time of the draft with this token, handed out once (RIN-1937): the
+ * player times its first question from it, so a reload or "Keep going" finds nothing and
+ * only the opening of a draft is ever timed.
+ */
+export function takeGuestDraftClickedAt(token: string, now: number = Date.now()): number | null {
+  const storage = getStorage();
+  if (!storage) return null;
+  const claims = readGuestDraftClaims(now);
+  const found = claims.find((claim) => claim.token === token);
+  if (found?.clickedAt === undefined) return null;
+  const { clickedAt } = found;
+  try {
+    storage.setItem(
+      GUEST_DRAFTS_STORAGE_KEY,
+      JSON.stringify(
+        claims.map((claim) =>
+          claim.token === token ? { token, createdAt: claim.createdAt } : claim,
+        ),
+      ),
+    );
+  } catch {
+    // Disabled storage: the next open may time the same draft again, which is harmless.
+  }
+  return clickedAt;
 }
 
 /** After the sign-in claim: the server dropped anything it could not use, so forget all. */

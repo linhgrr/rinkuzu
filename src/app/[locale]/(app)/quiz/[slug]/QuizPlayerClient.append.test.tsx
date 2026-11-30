@@ -3,6 +3,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { captureAnalyticsEvent } from '@/lib/analytics/client';
 import QuizPlayerClient from './QuizPlayerClient';
 
 // Stable identities: the player's load effect depends on the router and progress callbacks.
@@ -129,6 +130,32 @@ describe('QuizPlayerClient: questions appended mid-round (RIN-1620)', () => {
     // The same rest again (a new array from the next poll) appends nothing.
     view.rerender(player([question('q3'), question('q4')]));
     await waitFor(() => expect(current().questions).toHaveLength(4));
+  });
+
+  it('adds the source and the click-to-question time to the first quiz_started (RIN-1937)', async () => {
+    const timing = { clickedAt: Date.now() - 20_000, source: 'image' as const };
+    const view = render(
+      <QuizPlayerClient
+        initialErrorCode={null}
+        initialErrorStatus={null}
+        initialQuiz={firstBatch}
+        slug="guest-draft-play"
+        mode="full"
+        guestDraft={{ submitAttempt, notice: null, timing }}
+      />,
+    );
+    await screen.findByTestId('desktop-layout');
+
+    const started = vi
+      .mocked(captureAnalyticsEvent)
+      .mock.calls.filter(([event]) => event === 'quiz_started');
+    expect(started).toHaveLength(1);
+    expect(started[0]?.[1]).toMatchObject({ guest_source: 'image', question_count: 2 });
+    const ms = Number(started[0]?.[1]?.['ms_to_first_question']);
+    expect(ms).toBeGreaterThanOrEqual(20_000);
+    expect(ms).toBeLessThan(25_000);
+    expect(ms % 100).toBe(0);
+    view.unmount();
   });
 
   it('submits over the questions present, in the order of the quiz', async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useReducer } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 import { useLocale } from 'next-intl';
 import { fetchGuestDraftProgress } from '@/features/guest-draft/api/guest-draft-api';
 import {
@@ -13,6 +13,7 @@ import type {
 } from '@/features/guest-draft/types/guest-draft-view-model';
 import { createGuestClaimToken } from '@/features/quiz/lib/guest-claims';
 import { addGuestDraftClaim } from '@/features/quiz/lib/guest-draft-claims';
+import { warmGuestPlayer } from '@/features/guest-draft/lib/warm-guest-player';
 import { matchesMedia } from '@/hooks/useMediaQuery';
 import { useRouter } from '@/i18n/navigation';
 
@@ -35,6 +36,8 @@ export function useGuestDraftRun(playRoute: string) {
   const [state, dispatch] = useReducer(guestUploadReducer, initialGuestUploadState);
   const locale = useLocale() === 'en' ? 'en' : 'vi';
   const router = useRouter();
+  /** The visitor cancelled this run: nothing is warmed for a draft they left. */
+  const cancelledRef = useRef(false);
   const { phase, token, run, polls } = state;
   const waiting = phase === 'uploading' || phase === 'processing';
 
@@ -43,16 +46,24 @@ export function useGuestDraftRun(playRoute: string) {
     classify: (error: unknown) => GuestDraftRefusal,
   ) => {
     if (waiting) return;
+    cancelledRef.current = false;
     const draftToken = createGuestClaimToken();
     const nextRun = run + 1;
-    dispatch({ type: 'upload_started', token: draftToken, now: Date.now() });
+    const clickedAt = Date.now();
+    dispatch({ type: 'upload_started', token: draftToken, now: clickedAt });
+    let progress: GuestDraftProgress;
     try {
-      const progress = await create(draftToken, locale);
-      addGuestDraftClaim({ token: draftToken, createdAt: Date.now() });
-      dispatch({ type: 'progressed', run: nextRun, progress, now: Date.now() });
+      progress = await create(draftToken, locale);
     } catch (error) {
       dispatch({ type: 'upload_refused', run: nextRun, refusal: classify(error) });
+      return;
     }
+    addGuestDraftClaim({ token: draftToken, createdAt: Date.now(), clickedAt });
+    dispatch({ type: 'progressed', run: nextRun, progress, now: Date.now() });
+    // Once per run, only for a draft that exists and a visitor still waiting for it: the
+    // wait is ~20 s, so the play route and the player's chunks load meanwhile (RIN-1937).
+    if (progress.status !== 'failed' && !cancelledRef.current)
+      warmGuestPlayer(router, playRoute, `/${locale}${playRoute}`);
   };
 
   useEffect(() => {
@@ -88,7 +99,10 @@ export function useGuestDraftRun(playRoute: string) {
     state,
     dispatch,
     start,
-    cancel: () => dispatch({ type: 'cancelled' }),
+    cancel: () => {
+      cancelledRef.current = true;
+      dispatch({ type: 'cancelled' });
+    },
     playNow: () => router.push(playRoute),
   };
 }

@@ -19,6 +19,7 @@ import {
 } from '@/shared/constants/analytics-exclusions';
 import { ACCOUNT_DISABLE_DISABLED } from '@/shared/constants/account-disable';
 import {
+  AFTER_SIGN_IN_ENTRY,
   anyDateIn,
   attemptUnionStage,
   EFFECTIVE_FIRST_TAKEN_AT,
@@ -26,6 +27,8 @@ import {
   FUNNEL_WEEK_ACCUMULATORS,
   funnelFlags,
   funnelUnionStages,
+  toAfterSignInWeek,
+  type AfterSignInEntry,
 } from '@/repositories/pipelines/activation-funnel';
 import {
   pathCountAccumulators,
@@ -72,6 +75,7 @@ interface CohortAggregate extends ActivationPathAggregate {
   w1Retained: number;
   returnedWeek1: number;
   entryRefs: (ActivationEntryRef | null)[];
+  afterSignIn: AfterSignInEntry[];
 }
 
 interface FirstCompletionAggregate extends ActivationPathAggregate {
@@ -236,6 +240,7 @@ export class AdminStatsRepository implements IAdminStatsRepository {
         activatedBy: toPathCounts(row),
       })),
       cohortEntries: cohorts.map((row) => toEntryWeek(row._id, row.entryRefs)),
+      afterSignIn: cohorts.map((row) => toAfterSignInWeek(row._id, row.afterSignIn)),
     };
   }
 
@@ -364,6 +369,7 @@ export class AdminStatsRepository implements IAdminStatsRepository {
       {
         $project: {
           weekStart: utcWeekStart(signupAt),
+          signupAt: 1,
           ...segment.perSignup,
           byQuiz: anyDateIn('$takenAts', signupAt, day7),
           byAdaptive: anyDateIn('$completedAts', signupAt, day7),
@@ -377,6 +383,7 @@ export class AdminStatsRepository implements IAdminStatsRepository {
         },
       },
       { $addFields: { activated: { $or: ['$byQuiz', '$byAdaptive'] } } },
+      { $addFields: { afterSignIn: AFTER_SIGN_IN_ENTRY } },
       {
         $group: {
           _id: segment.weekKey,

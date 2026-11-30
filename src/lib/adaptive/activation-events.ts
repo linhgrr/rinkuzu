@@ -24,11 +24,53 @@ export const instantSchema = z
   .transform((value) => new Date(ZONED_INSTANT.test(value) ? value : `${value}Z`))
   .refine((date) => !Number.isNaN(date.getTime()), 'invalid instant');
 
+/**
+ * RIN-1955 draft outcome. Codes are only kept when they look like a code, so
+ * no free text can reach the stats even if the API ever sent some.
+ */
+const DRAFT_SOURCES = ['pdf', 'text', 'manual', 'docx', 'pptx', 'image'] as const;
+const ERROR_CODE = /^[a-z][a-z0-9_]{0,63}$/;
+
+function draftSource(sourceType: string, fileType: string | null | undefined): string {
+  const source = fileType ?? sourceType;
+  return (DRAFT_SOURCES as readonly string[]).includes(source) ? source : 'other';
+}
+
+const errorCodeSchema = z
+  .string()
+  .nullish()
+  .transform((code) => (code == null ? null : ERROR_CODE.test(code) ? code : 'other'));
+
+const draftOutcomeSchema = z
+  .object({
+    source_type: z.string(),
+    source_file_type: z.string().nullish(),
+    created_at: instantSchema,
+    ready_at: instantSchema.nullish(),
+    failed_at: instantSchema.nullish(),
+    error_code: errorCodeSchema,
+  })
+  .transform((outcome) => ({
+    source: draftSource(outcome.source_type, outcome.source_file_type),
+    createdAt: outcome.created_at,
+    readyAt: outcome.ready_at ?? null,
+    failedAt: outcome.failed_at ?? null,
+    errorCode: outcome.error_code,
+  }));
+
+const failedUploadSchema = z
+  .object({ at: instantSchema, error_code: errorCodeSchema })
+  .transform((upload) => ({ at: upload.at, errorCode: upload.error_code }));
+
 const learnerSchema = z.object({
   user_id: z.string(),
   first_completion_at: instantSchema.nullable(),
   completions: z.array(instantSchema),
   succeeded_uploads: z.array(instantSchema),
+  // RIN-1955: optional, so the stats still work against an API without them.
+  draft_outcomes: z.array(draftOutcomeSchema).optional(),
+  failed_uploads: z.array(failedUploadSchema).optional(),
+  started_uploads: z.array(instantSchema).optional(),
 });
 
 const envelopeSchema = z.object({
@@ -78,5 +120,8 @@ export async function fetchAdaptiveActivationEvents(
     firstCompletionAt: learner.first_completion_at,
     completions: learner.completions,
     succeededUploads: learner.succeeded_uploads,
+    ...(learner.draft_outcomes && { draftOutcomes: learner.draft_outcomes }),
+    ...(learner.failed_uploads && { failedUploads: learner.failed_uploads }),
+    ...(learner.started_uploads && { startedUploads: learner.started_uploads }),
   }));
 }

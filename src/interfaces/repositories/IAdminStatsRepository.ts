@@ -58,6 +58,15 @@ interface AdminActivationCohortRecord {
   returnedWeek1: number;
 }
 
+/** A signed-in signup with no started quiz (RIN-1956). */
+export interface AdminActivationAfterSignInLearner {
+  /** Web user id, lower-case hex. */
+  userId: string;
+  signupAt: Date;
+  /** An unsubmitted quiz with no answer saved, updated within 7 days of signup. */
+  openedQuizNoAnswer: boolean;
+}
+
 /**
  * Learners whose first ever completion (quiz attempt or adaptive completion,
  * whichever came first) falls in the week starting `weekStart`.
@@ -78,6 +87,30 @@ export interface AdminAdaptiveLearnerEvents {
   firstCompletionAt: Date | null;
   completions: Date[];
   succeededUploads: Date[];
+  /** RIN-1955: signed-in quiz drafts created in the window; absent from an older API. */
+  draftOutcomes?: AdminAdaptiveDraftOutcome[];
+  /** RIN-1955: failed adaptive uploads, timed at the failure write. */
+  failedUploads?: AdminAdaptiveFailedUpload[];
+  /** RIN-1955: creation time of every adaptive upload job in the window, any state. */
+  startedUploads?: Date[];
+}
+
+/**
+ * One quiz draft's outcome (RIN-1955). `source` is the file type when the
+ * draft came from an office file or image, else the draft's source type.
+ * `errorCode` is the API's allow-listed code (`other` when not listed).
+ */
+interface AdminAdaptiveDraftOutcome {
+  source: string;
+  createdAt: Date;
+  readyAt: Date | null;
+  failedAt: Date | null;
+  errorCode: string | null;
+}
+
+interface AdminAdaptiveFailedUpload {
+  at: Date;
+  errorCode: string | null;
 }
 
 /**
@@ -108,10 +141,22 @@ export interface AdminActivationEntryWeekRecord {
   blogPosts: AdminActivationBlogPostCount[];
 }
 
+/**
+ * RIN-1956: per signup week, the signups in `signedIn` and not in
+ * `startedQuiz`, one entry each, for the after-sign-in stage split. Internal
+ * only: the service turns them into counts and no id leaves it.
+ */
+export interface AdminActivationAfterSignInWeekRecord {
+  weekStart: Date;
+  learners: AdminActivationAfterSignInLearner[];
+}
+
 export interface AdminActivationAggregates {
   cohorts: AdminActivationCohortRecord[];
   firstAttempts: AdminFirstAttemptWeekRecord[];
   cohortEntries: AdminActivationEntryWeekRecord[];
+  /** Absent from test doubles that predate RIN-1956: every row then has no learners. */
+  afterSignIn?: AdminActivationAfterSignInWeekRecord[];
 }
 
 /**

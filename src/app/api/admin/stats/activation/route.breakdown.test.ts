@@ -37,6 +37,40 @@ const DEFAULT_RESPONSE = JSON.stringify(
   JSON.parse(readFileSync(join(__dirname, '__fixtures__', 'default-response.json'), 'utf8')),
 );
 
+const fakeId = (n: number) => `64b00000000000000000000${n}`;
+
+/** RIN-1956 draft facts for three of the four after-sign-in learners of W44. */
+const DRAFT_FACTS = [
+  {
+    userId: fakeId(1),
+    firstCompletionAt: null,
+    completions: [],
+    succeededUploads: [],
+    draftOutcomes: [
+      {
+        source: 'pdf',
+        createdAt: new Date(W44.getTime() + 2 * DAY_MS),
+        readyAt: null,
+        failedAt: new Date(W44.getTime() + 2 * DAY_MS),
+        errorCode: 'no_text',
+      },
+    ],
+  },
+  {
+    userId: fakeId(2),
+    firstCompletionAt: null,
+    completions: [],
+    succeededUploads: [new Date(W44.getTime() + 3 * DAY_MS)],
+  },
+  {
+    userId: fakeId(3),
+    firstCompletionAt: null,
+    completions: [],
+    succeededUploads: [],
+    startedUploads: [new Date(W44.getTime() + 3 * DAY_MS)],
+  },
+];
+
 const SEGMENT_ROWS = {
   locale: [
     { weekStart: W44, segment: 'en', signups: 4, activated: 2, startedQuiz: 2 },
@@ -77,6 +111,17 @@ function makeService() {
             returnedWeek1: 3,
           },
         ],
+        // RIN-1956: the 9 - 5 signed-in signups of W44 with no started quiz.
+        afterSignIn: [
+          {
+            weekStart: W44,
+            learners: [1, 2, 3, 4].map((n) => ({
+              userId: fakeId(n),
+              signupAt: new Date(W44.getTime() + DAY_MS),
+              openedQuizNoAnswer: false,
+            })),
+          },
+        ],
         firstAttempts: [
           {
             weekStart: W45,
@@ -109,7 +154,7 @@ function makeService() {
     guestFunnel: { getWeeklyGuestFunnel: vi.fn().mockResolvedValue([]) },
     uploads: { listDaily: vi.fn().mockResolvedValue([]) },
     audit: { record: vi.fn().mockResolvedValue(undefined) },
-    adaptiveEvents: vi.fn().mockResolvedValue([]),
+    adaptiveEvents: vi.fn().mockResolvedValue(DRAFT_FACTS),
     now: () => NOW,
   };
   return { deps, service: new ActivationStatsService(deps) };
@@ -134,6 +179,7 @@ describe('GET /api/admin/stats/activation?by= (real service, fake aggregates)', 
   afterEach(() => vi.unstubAllEnvs());
 
   it('serves the default response byte-for-byte as before RIN-1268', async () => {
+    // RIN-1956: the fixture only gained afterSignIn and draftFailedBySource.
     const response = await get('/api/admin/stats/activation?weeks=2');
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(DEFAULT_RESPONSE);
@@ -149,7 +195,7 @@ describe('GET /api/admin/stats/activation?by= (real service, fake aggregates)', 
       W44,
       new Date(W45.getTime() + 7 * DAY_MS),
       'locale',
-      [],
+      DRAFT_FACTS,
     );
     expect(data.by).toBe('locale');
     expect(data.segments).toEqual(['en', 'vi', 'unknown']);

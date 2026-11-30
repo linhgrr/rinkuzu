@@ -70,6 +70,87 @@ describe('fetchAdaptiveActivationEvents', () => {
     ]);
   });
 
+  it('maps the RIN-1955 draft outcomes and upload jobs, keeping codes only', async () => {
+    proxy.request.mockResolvedValue(
+      json({
+        success: true,
+        data: {
+          learners: [
+            {
+              user_id: LEARNER,
+              first_completion_at: null,
+              completions: [],
+              succeeded_uploads: [],
+              draft_outcomes: [
+                {
+                  source_type: 'text',
+                  source_file_type: 'docx',
+                  created_at: '2026-10-20T08:00:00Z',
+                  ready_at: null,
+                  failed_at: '2026-10-20T08:01:00',
+                  error_code: 'extract_failed',
+                  submitted_at: null,
+                },
+                {
+                  source_type: 'pdf',
+                  source_file_type: null,
+                  created_at: '2026-10-21T08:00:00Z',
+                  ready_at: '2026-10-21T08:02:00Z',
+                  failed_at: null,
+                  error_code: null,
+                  submitted_at: null,
+                },
+                {
+                  // An unknown source and a value that is not a code.
+                  source_type: 'audio',
+                  created_at: '2026-10-22T08:00:00Z',
+                  failed_at: '2026-10-22T08:00:30Z',
+                  error_code: 'File lecture.pdf could not be read',
+                },
+              ],
+              failed_uploads: [{ at: '2026-10-23T08:00:00Z', error_code: 'pipeline_timeout' }],
+              started_uploads: ['2026-10-23T07:00:00Z'],
+            },
+          ],
+        },
+      }),
+    );
+
+    const [learner] = await fetchAdaptiveActivationEvents(FROM, TO, ACTOR);
+
+    expect(learner).toEqual({
+      userId: LEARNER,
+      firstCompletionAt: null,
+      completions: [],
+      succeededUploads: [],
+      draftOutcomes: [
+        {
+          source: 'docx',
+          createdAt: new Date('2026-10-20T08:00:00.000Z'),
+          readyAt: null,
+          failedAt: new Date('2026-10-20T08:01:00.000Z'),
+          errorCode: 'extract_failed',
+        },
+        {
+          source: 'pdf',
+          createdAt: new Date('2026-10-21T08:00:00.000Z'),
+          readyAt: new Date('2026-10-21T08:02:00.000Z'),
+          failedAt: null,
+          errorCode: null,
+        },
+        {
+          source: 'other',
+          createdAt: new Date('2026-10-22T08:00:00.000Z'),
+          readyAt: null,
+          failedAt: new Date('2026-10-22T08:00:30.000Z'),
+          errorCode: 'other',
+        },
+      ],
+      failedUploads: [{ at: new Date('2026-10-23T08:00:00.000Z'), errorCode: 'pipeline_timeout' }],
+      startedUploads: [new Date('2026-10-23T07:00:00.000Z')],
+    });
+  });
+
   it.each([
     ['an upstream error status', json({ success: false, error: { code: 'x' } }, 504)],
     ['a body that is not JSON', new Response('<html>', { status: 200 })],

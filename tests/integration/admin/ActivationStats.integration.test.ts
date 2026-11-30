@@ -457,7 +457,17 @@ describe('activation stats integration', () => {
     const db = mongoose.connection;
     const F01 = at('2100-03-01T00:00:00.000Z');
     const F03 = at('2100-03-15T00:00:00.000Z');
-    const funnelIds = { n: id(), s: id(), r: id(), t: id(), u: id(), p: id(), v: id(), x: id() };
+    const funnelIds = {
+      n: id(),
+      s: id(),
+      r: id(),
+      t: id(),
+      u: id(),
+      p: id(),
+      v: id(),
+      x: id(),
+      y: id(),
+    };
     const funnelSignup = {
       n: at('2100-03-01T10:00:00.000Z'), // never signs in; opens a quiz, answers nothing
       s: at('2100-03-01T18:00:00.000Z'), // 01:00 local on 03-02; back at 22:00 local, same local day
@@ -467,6 +477,7 @@ describe('activation stats integration', () => {
       p: at('2100-03-04T00:00:00.000Z'), // unsubmitted quiz with answers
       v: at('2100-03-05T00:00:00.000Z'), // claimed guest attempt on day 1
       x: at('2100-03-02T00:00:00.000Z'), // test account: does every step, counted in none
+      y: at('2100-03-02T00:00:00.000Z'), // test account: signs in, starts nothing (RIN-1956)
     };
     const learner = (key: keyof typeof funnelIds, extra: Record<string, unknown> = {}) => ({
       _id: funnelIds[key],
@@ -512,6 +523,7 @@ describe('activation stats integration', () => {
         learner('p'),
         learner('v'),
         learner('x', { isTestAccount: true }),
+        learner('y', { isTestAccount: true }),
       ]);
     await db.collection('auditlogs').insertMany([
       login('s', plus(funnelSignup.s, 60_000)),
@@ -523,14 +535,17 @@ describe('activation stats integration', () => {
       { _integrationRun: runId, userId: funnelIds.n, event: 'login_failed', createdAt: F01 },
       login('x', funnelSignup.x),
       login('x', plus(funnelSignup.x, 3 * DAY)),
+      login('y', plus(funnelSignup.y, 60_000)),
     ]);
-    await db
-      .collection('quizprogresses')
-      .insertMany([
-        progress('n', 0, plus(funnelSignup.n, 3_600_000)),
-        progress('p', 2, plus(funnelSignup.p, 3_600_000)),
-        progress('x', 3, plus(funnelSignup.x, 3_600_000)),
-      ]);
+    await db.collection('quizprogresses').insertMany([
+      progress('n', 0, plus(funnelSignup.n, 3_600_000)),
+      progress('p', 2, plus(funnelSignup.p, 3_600_000)),
+      progress('x', 3, plus(funnelSignup.x, 3_600_000)),
+      // RIN-1956: s opens a quiz and answers nothing; r does so after day 7.
+      progress('s', 0, plus(funnelSignup.s, 2 * 3_600_000)),
+      progress('r', 0, plus(funnelSignup.r, 8 * DAY)),
+      progress('y', 0, plus(funnelSignup.y, 3_600_000)),
+    ]);
     await db
       .collection('attempts')
       .insertMany([
@@ -557,6 +572,18 @@ describe('activation stats integration', () => {
         // only on their local signup day.
         returnedWeek1: 3,
       },
+    ]);
+    // RIN-1956: signedIn - startedQuiz = s, r, t; the excluded y is not there.
+    const [afterSignIn] = aggregates.afterSignIn ?? [];
+    expect(afterSignIn?.weekStart).toEqual(F01);
+    expect(
+      [...(afterSignIn?.learners ?? [])].sort(
+        (a, b) => a.signupAt.getTime() - b.signupAt.getTime(),
+      ),
+    ).toEqual([
+      { userId: funnelIds.s.toHexString(), signupAt: funnelSignup.s, openedQuizNoAnswer: true },
+      { userId: funnelIds.r.toHexString(), signupAt: funnelSignup.r, openedQuizNoAnswer: false },
+      { userId: funnelIds.t.toHexString(), signupAt: funnelSignup.t, openedQuizNoAnswer: false },
     ]);
   });
 });

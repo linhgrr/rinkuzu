@@ -32,6 +32,11 @@ import type {
 import { DAY_MS, trailingIsoWeeks } from '@/lib/analytics/iso-week';
 import { logger } from '@/lib/logger';
 import { buildActivationBreakdown } from '@/services/admin/activation-breakdown';
+import {
+  buildAfterSignInWeek,
+  indexDraftFacts,
+  type DraftFactsByLearner,
+} from '@/services/admin/activation-after-signin';
 import type { ServiceResult } from '@/interfaces/services/types';
 
 const ACTIVATION_STATS_CACHE_TTL_MS = 10 * 60_000;
@@ -117,6 +122,10 @@ const ACTIVATION_DEFINITIONS: AdminActivationStatsDto['definitions'] = {
     'uploads.weeks[]: text drafts made from an office file (source_file_type set), by UTC ISO week, as surface x ext counts. Counted per draft, not per learner; nothing about the learner is stored.',
   blogPosts:
     'Top 10 public blog post slugs (?post=, with entry=blog) by activated signups of the week whose first qualifying attempt came from that post, most first, ties by slug. A blog entry without a valid post counts in activatedByEntry.blog only.',
+  afterSignIn:
+    'Signups of the week in signedIn and not in startedQuiz, each counted once in the furthest stage reached within 7 days of signup; the five add up to signedIn - startedQuiz. draftReady: a quiz draft reached ready, or an adaptive upload succeeded. draftFailed: a draft failed or an adaptive upload failed, and nothing reached ready. draftInProgress: a draft or an adaptive upload was started and had neither reached ready nor failed by day 7. openedQuizNoSubmit: an unsubmitted quiz with no answer saved; the quiz player saves progress only once an answer is chosen (an in-progress quiz with an answer is in startedQuiz), so this is 0 in practice. noAction: none of these. Draft outcomes are recorded by the API only since RIN-1955 deployed (2026-11-30) and not for guest drafts, so older signups fall into draftInProgress (upload jobs only) or noAction. When sources.adaptive is unavailable there are no draft facts: the draft stages are 0 and those learners are in openedQuizNoSubmit or noAction.',
+  draftFailedBySource:
+    'Over the draftFailed learners of the week: the top 5 source x reason pairs by learners, most first (ties by source, reason); a learner counts once per pair. source is the draft file type (docx, pptx, image) or else its source type (pdf, text, manual), adaptive_upload for an adaptive document upload, other for anything else. reason is the error code the API stored (allow-listed there, other when not listed), none when it stored no code. Codes only: no error text, file name or content.',
 };
 
 interface CacheEntry<T = AdminActivationStatsDto> {
@@ -285,7 +294,7 @@ export class ActivationStatsService {
       this.deps.guestFunnel.getWeeklyGuestFunnel(from, to),
       this.deps.uploads.listDaily(utcDay(from), utcDay(new Date(to.getTime() - 1))),
     ]);
-    const rows = buildActivationWeeks(windows, aggregates, now);
+    const rows = buildActivationWeeks(windows, aggregates, now, indexDraftFacts(adaptive.events));
     // Parse, not cast: the strict schema is what guarantees nothing but
     // aggregates leaves this service.
     return adminActivationStatsSchema.parse({
@@ -305,10 +314,14 @@ function buildActivationWeeks(
   windows: ReturnType<typeof trailingIsoWeeks>,
   aggregates: AdminActivationAggregates,
   now: Date,
+  draftFacts: DraftFactsByLearner,
 ): AdminActivationWeekDto[] {
   const cohorts = new Map(aggregates.cohorts.map((row) => [row.weekStart.getTime(), row]));
   const firsts = new Map(aggregates.firstAttempts.map((row) => [row.weekStart.getTime(), row]));
   const entries = new Map(aggregates.cohortEntries.map((row) => [row.weekStart.getTime(), row]));
+  const afterSignIn = new Map(
+    (aggregates.afterSignIn ?? []).map((row) => [row.weekStart.getTime(), row.learners]),
+  );
 
   return windows.map((window) => {
     const key = window.start.getTime();
@@ -338,6 +351,7 @@ function buildActivationWeeks(
       complete: final,
       activatedByEntry: entries.get(key)?.activatedByEntry ?? NO_ENTRY,
       blogPosts: entries.get(key)?.blogPosts ?? [],
+      ...buildAfterSignInWeek(afterSignIn.get(key) ?? [], draftFacts),
     };
   });
 }

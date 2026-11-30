@@ -34,6 +34,17 @@ interface VerifyEmailMessageOptions extends MailIdempotencyOptions {
   callbackUrl?: string;
 }
 
+class ResendSendError extends Error {
+  constructor(
+    readonly providerName: string,
+    readonly providerMessage: string,
+    readonly statusCode: number | null,
+  ) {
+    super(`Resend send failed: [${providerName}] ${providerMessage}`);
+    this.name = 'ResendSendError';
+  }
+}
+
 let cachedResend: Resend | null = null;
 
 function getResendClient(): Resend {
@@ -55,15 +66,24 @@ export async function sendTransactionalMail(msg: MailMessage): Promise<void> {
     });
 
     if (error) {
-      throw new Error(`Resend send failed: [${error.name}] ${error.message}`);
+      throw new ResendSendError(error.name, error.message, error.statusCode);
     }
     if (!data?.id) {
       throw new Error('Resend send returned no id and no error');
     }
 
-    console.warn('[mail:resend] sent', { id: data.id, to: msg.to, subject: msg.subject });
+    console.warn('[mail:resend] sent', { id: data.id, subject: msg.subject });
   } catch (error) {
-    logger.error({ error }, '[mail] send failed');
+    // The logger only serialises Errors under `err`; spell the provider fields out.
+    logger.error(
+      {
+        err: error,
+        providerErrorName: error instanceof ResendSendError ? error.providerName : undefined,
+        providerErrorMessage: error instanceof ResendSendError ? error.providerMessage : undefined,
+        providerStatus: error instanceof ResendSendError ? error.statusCode : undefined,
+      },
+      '[mail] send failed',
+    );
     throw error;
   }
 }

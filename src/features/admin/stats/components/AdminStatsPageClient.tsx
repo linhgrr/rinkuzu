@@ -382,14 +382,14 @@ function GrowthTrendsSection({
           <CardTitle>{t('growthTrends')}</CardTitle>
           <CardDescription>{t('growthTrendsDescription')}</CardDescription>
         </div>
-        <div className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto">
+        <div className="grid w-full grid-cols-4 gap-2 sm:flex sm:w-auto">
           {periods.map((p) => (
             <Button
               key={p.value}
               variant={period === p.value ? 'default' : 'outline'}
               size="sm"
               onClick={() => void selectPeriod(p.value)}
-              className="min-h-11 w-full px-3 text-sm font-semibold"
+              className="min-h-11 w-full min-w-11 px-3 text-sm font-semibold"
             >
               {p.label}
             </Button>
@@ -585,7 +585,7 @@ function AdminStatsContent({
     <>
       <h1 className="sr-only">{t('statistics')}</h1>
       <nav
-        className="mb-4 flex max-w-full gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1"
+        className="mb-4 flex flex-wrap gap-2 rounded-xl border border-line bg-white p-4"
         aria-label={t('statsWorkspaceNavigation')}
       >
         {workspaces.map(({ id, label, icon: Icon }) => (
@@ -595,7 +595,7 @@ function AdminStatsContent({
             size="sm"
             variant={workspace === id ? 'primary' : 'ghost'}
             aria-pressed={workspace === id}
-            className="min-h-10 shrink-0"
+            className="min-h-11"
             onClick={() => onWorkspaceChange(id)}
           >
             <Icon className="size-4" aria-hidden="true" />

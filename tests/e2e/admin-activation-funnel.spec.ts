@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { login, withAccounts } from './support/admin-accounts';
 
 const LEGACY_WEEKS = [
@@ -57,6 +57,8 @@ const WEEKS = [
 const LOCALES = [
   {
     locale: 'en',
+    workspace: 'Statistics workspace',
+    periods: /^(7D|30D|90D|1Y)$/,
     funnel: 'First-session funnel by signup week',
     heading: 'After sign-in, before a first quiz',
     reasons: 'Top failed-draft reasons (source · reason · learners)',
@@ -72,6 +74,8 @@ const LOCALES = [
   },
   {
     locale: 'vi',
+    workspace: 'Khu vực thống kê',
+    periods: /^(7N|30N|90N|1N)$/,
     funnel: 'Phễu phiên đầu tiên theo tuần đăng ký',
     heading: 'Sau khi đăng nhập, trước bài quiz đầu tiên',
     reasons: 'Lý do bản nháp lỗi nhiều nhất (nguồn · lý do · người học)',
@@ -86,6 +90,26 @@ const LOCALES = [
     ],
   },
 ];
+
+async function expectControlSpacing(buttons: Locator, count: number) {
+  await expect(buttons).toHaveCount(count);
+  const controls = await buttons.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { width, height, left, right, top, bottom } = element.getBoundingClientRect();
+      return { width, height, left, right, top, bottom };
+    }),
+  );
+
+  for (const [index, control] of controls.entries()) {
+    expect(control.width).toBeGreaterThanOrEqual(44);
+    expect(control.height).toBeGreaterThanOrEqual(44);
+    for (const other of controls.slice(index + 1)) {
+      const horizontal = Math.max(other.left - control.right, control.left - other.right);
+      const vertical = Math.max(other.top - control.bottom, control.top - other.bottom);
+      expect(Math.max(horizontal, vertical)).toBeGreaterThanOrEqual(8);
+    }
+  }
+}
 
 test('shows the localized after-sign-in breakdown and hides it for legacy stats @critical-admin-activation-funnel', async ({
   page,
@@ -117,9 +141,15 @@ test('shows the localized after-sign-in breakdown and hides it for legacy stats 
   await withAccounts(testInfo, async ({ admin }) => {
     await login(page, admin);
 
-    for (const { locale, funnel, heading, reasons, columns } of LOCALES) {
+    for (const { locale, workspace, periods, funnel, heading, reasons, columns } of LOCALES) {
       legacy = false;
       await page.goto(`/${locale}/admin/stats`);
+      await expectControlSpacing(
+        page.getByRole('navigation', { name: workspace }).getByRole('button'),
+        5,
+      );
+      await expectControlSpacing(page.getByRole('button', { name: periods }), 4);
+
       const breakdown = page.getByRole('region', { name: heading });
       const table = breakdown.getByRole('table');
       await expect(table.getByRole('columnheader')).toHaveText(columns);

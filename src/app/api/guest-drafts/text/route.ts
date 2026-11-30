@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 
 import { createGuestTextDraftRequestSchema } from '@/dtos/guest-draft';
+import { countGuestDraftStarted } from '@/lib/analytics/funnel-counter';
 import { apiErr } from '@/lib/api/response';
 import { extractRequestContext } from '@/lib/audit';
 import { getGuestDraftService } from '@/lib/guest-draft-factory';
@@ -44,5 +45,6 @@ export async function POST(request: NextRequest) {
   if (result.ok && sourceFileType) {
     await getUploadCounterService().recordOfficeDraft(surface ?? 'try_pdf', sourceFileType);
   }
+  if (result.ok) countGuestDraftStarted(request, 'text');
   return guestDraftResponse(result, 201);
 }

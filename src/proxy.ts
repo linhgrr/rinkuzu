@@ -7,6 +7,7 @@ import type { NextFetchEvent } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import authConfig from './auth.config';
 import { routing } from './i18n/routing';
+import { countPageLoad } from './lib/analytics/funnel-counter';
 import { isRscOrPrefetchRequest, usesSecureAuthCookie } from './lib/auth/session-cookie';
 import { getLocaleFromPath, toBrowserPath } from './lib/routing/pathname';
 import { getAuthRoutePolicy } from './lib/routing/auth-route-policy';
@@ -187,6 +188,10 @@ async function handleRequest(request: NextRequest, event: NextFetchEvent) {
   if (request.nextUrl.pathname.startsWith('/api/')) {
     return applySecurityHeaders(NextResponse.next(), requestId);
   }
+
+  // Cookie-free page-load counter (RIN-1953): synchronous, never throws. The
+  // classifier skips the internal twin path, so a proxied rewrite counts once.
+  countPageLoad(request);
 
   // Signed-out twins (RIN-1646): the internal path is never served by itself,
   // and a request with no session cookie reads the cached twin.

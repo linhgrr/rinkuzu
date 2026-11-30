@@ -15,6 +15,8 @@ import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { SerwistProvider } from '@serwist/turbopack/react';
 import { AnalyticsRoot } from '@/components/analytics/AnalyticsRoot';
+import { AuthOptionsProvider } from '@/features/auth/context/AuthOptionsContext';
+import { isGoogleAuthEnabled } from '@/lib/auth/google-enabled';
 
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
@@ -176,7 +178,9 @@ export default async function LocaleLayout({
             <JsonLd id="website-schema" data={websiteSchema} />
             <JsonLd id="webpage-schema" data={webpageSchema} />
             <JsonLd id="software-app-schema" data={softwareApplicationSchema} />
-            {children}
+            <AuthOptionsProvider googleEnabled={isGoogleAuthEnabled()}>
+              {children}
+            </AuthOptionsProvider>
             <AnalyticsRoot />
           </NextIntlClientProvider>
         </SerwistProvider>

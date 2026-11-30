@@ -8,6 +8,7 @@ import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import enGuest from '../../../../../messages/en/guestDraft.json';
 import viGuest from '../../../../../messages/vi/guestDraft.json';
+import { AuthOptionsProvider } from '@/features/auth/context/AuthOptionsContext';
 import {
   GUEST_CLAIMS_STORAGE_KEY,
   addGuestClaim,
@@ -189,6 +190,36 @@ describe('GuestResumeBanner (RIN-1714)', () => {
     });
     expect(consumeResumeBannerSignIn()).toBe(true);
     expect(consumeResumeBannerSignIn()).toBe(false);
+  });
+
+  it('offers create-account instead of Google when Google sign-in is off (RIN-1929)', async () => {
+    addGuestClaim(claim({ attemptId: 'g', score: 64, quizTitle: 'Q' }));
+    await renderBanner(
+      'en',
+      <AuthOptionsProvider googleEnabled={false}>
+        <GuestResumeBanner page="landing" mainId="main-x" />
+      </AuthOptionsProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Save with Google' })).toBeNull();
+    const create = await screen.findByRole('link', { name: 'Create an account to save' });
+    expect(create).toHaveAttribute(
+      'href',
+      '/register?callbackUrl=' +
+        encodeURIComponent('/quiz/fake%20quiz%2F1/result?attemptId=g&score=64'),
+    );
+    expect(
+      screen.getByTestId('guest-resume-banner').querySelector('path[fill="#4285F4"]'),
+    ).toBeNull();
+
+    fireEvent.click(create);
+
+    expect(captureMock).toHaveBeenCalledWith('guest_resume_banner_clicked', {
+      page: 'landing',
+      claim_age_hours: 3,
+      target: 'register',
+    });
+    expect(signInMock).not.toHaveBeenCalled();
   });
 
   it('goes back to idle when starting sign-in fails and keeps the strip', async () => {

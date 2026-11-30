@@ -43,6 +43,8 @@
     "google": "Continue with Google",
     "signInEmail": "Sign in with email",
     "createAccount": "Create an account",
+    "createAccountPrimary": "Create an account to continue",
+    "haveAccountSignIn": "Already have an account? Sign in",
     "bodyPhoto": "Today's no-account trials are used up. Sign up free to make a quiz from your photos."
   },
   "progress": {
@@ -305,6 +307,7 @@
     "leadDraft": "Your quiz from your document will be deleted in {hours} h",
     "others": "+{count, plural, one {# other result} other {# other results}}",
     "save": "Save with Google",
+    "saveCreateAccount": "Create an account to save",
     "see": "See it",
     "dismiss": "Dismiss saved result notice"
   },

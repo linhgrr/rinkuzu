@@ -8,22 +8,25 @@ import { expect, test, type Page } from '@playwright/test';
 
 const CLAIMS_KEY = 'rinkuzu.guestClaims.v1';
 
-async function seedClaim(page: Page) {
-  await page.addInitScript((key) => {
-    window.localStorage.setItem(
-      key,
-      JSON.stringify([
-        {
-          attemptId: 'fake-attempt-1',
-          token: 'T'.repeat(43),
-          quizSlug: 'fake-quiz',
-          takenAt: Date.now() - 2 * 60 * 60 * 1000,
-          score: 71,
-          quizTitle: 'Fake quiz title',
-        },
-      ]),
-    );
-  }, CLAIMS_KEY);
+async function seedClaim(page: Page, quizTitle = 'Fake quiz title') {
+  await page.addInitScript(
+    ([key, title]) => {
+      window.localStorage.setItem(
+        key,
+        JSON.stringify([
+          {
+            attemptId: 'fake-attempt-1',
+            token: 'T'.repeat(43),
+            quizSlug: 'fake-quiz',
+            takenAt: Date.now() - 2 * 60 * 60 * 1000,
+            score: 71,
+            quizTitle: title,
+          },
+        ]),
+      );
+    },
+    [CLAIMS_KEY, quizTitle] as const,
+  );
 }
 
 test.describe('guest resume banner (RIN-1714)', () => {
@@ -69,6 +72,29 @@ test.describe('guest resume banner (RIN-1714)', () => {
       await expect(banner).toBeVisible();
       await expect(banner).toContainText('Your result is still here: 71%');
       expect(await banner.evaluate((el) => getComputedStyle(el).position)).toBe('static');
+    });
+  }
+
+  // RIN-1931: with Google sign-in off the save action is the longer create-account label;
+  // the dismiss button must stay inside the viewport with the page gutter at 320 and 375 px.
+  for (const width of [320, 375]) {
+    test(`landing at ${width} px: every action stays inside the viewport`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await seedClaim(page, 'Fake quiz title with a fairly long name here');
+      await page.goto('/en');
+
+      const banner = page.getByRole('region', { name: 'Quiz result saved on this device' });
+      await expect(banner).toBeVisible();
+      for (const control of [
+        banner.getByRole('link', { name: 'Create an account to save' }),
+        banner.getByRole('link', { name: 'See it' }),
+        banner.getByRole('button', { name: 'Dismiss saved result notice' }),
+      ]) {
+        const box = await control.boundingBox();
+        if (!box) throw new Error('control has no box');
+        expect(box.x).toBeGreaterThanOrEqual(16 - 1);
+        expect(box.x + box.width).toBeLessThanOrEqual(width - 16 + 1);
+      }
     });
   }
 });

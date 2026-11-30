@@ -27,7 +27,7 @@ describe('GuestDraftCapCard', () => {
     const { container } = render(<GuestDraftCapCard source="pdf" />);
 
     expect(screen.getByRole('button', { name: 'google' })).toBeInTheDocument();
-    expect(container.querySelector('path[fill="#4285F4"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="google-logo"]')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'signInEmail' })).toHaveAttribute(
       'href',
       callback('/login'),
@@ -47,7 +47,7 @@ describe('GuestDraftCapCard', () => {
     );
 
     expect(screen.queryByRole('button')).toBeNull();
-    expect(container.querySelector('path[fill="#4285F4"]')).toBeNull();
+    expect(container.querySelector('[data-testid="google-logo"]')).toBeNull();
     expect(screen.getByRole('link', { name: 'createAccountPrimary' })).toHaveAttribute(
       'href',
       callback('/register'),

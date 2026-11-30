@@ -209,7 +209,7 @@ describe('GuestResumeBanner (RIN-1714)', () => {
         encodeURIComponent('/quiz/fake%20quiz%2F1/result?attemptId=g&score=64'),
     );
     expect(
-      screen.getByTestId('guest-resume-banner').querySelector('path[fill="#4285F4"]'),
+      screen.getByTestId('guest-resume-banner').querySelector('[data-testid="google-logo"]'),
     ).toBeNull();
 
     fireEvent.click(create);

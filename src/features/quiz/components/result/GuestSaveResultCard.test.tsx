@@ -199,7 +199,7 @@ describe('GuestSaveResultCard with Google sign-in off (RIN-1929)', () => {
       const { container } = renderOff(props);
 
       expect(screen.queryByRole('button')).toBeNull();
-      expect(container.querySelector('path[fill="#4285F4"]')).toBeNull();
+      expect(container.querySelector('[data-testid="google-logo"]')).toBeNull();
       expect(screen.getByRole('link', { name: 'guestSaveCreateToSave' })).toHaveAttribute(
         'href',
         REGISTER_HREF,

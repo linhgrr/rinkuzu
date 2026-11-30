@@ -144,7 +144,14 @@ export default function ResumeBannerStrip({
             </>
           ) : null}
         </p>
-        <div className="flex items-center gap-2 sm:ml-auto sm:shrink-0">
+        <div
+          className={cn(
+            'flex items-center gap-2 sm:ml-auto sm:shrink-0',
+            // The longer create-account label cannot share a 288 px row with "See it" and the
+            // dismiss button (RIN-1931): it takes its own row below sm.
+            !googleEnabled && 'flex-wrap sm:flex-nowrap',
+          )}
+        >
           {googleEnabled ? (
             <Button
               loading={signingIn}
@@ -165,7 +172,7 @@ export default function ResumeBannerStrip({
                   target: 'register',
                 })
               }
-              className="btn btn-primary flex-1 whitespace-nowrap px-3 sm:flex-none sm:px-4"
+              className="btn btn-primary basis-full whitespace-nowrap px-3 sm:basis-auto sm:flex-none sm:px-4"
             >
               {t('saveCreateAccount')}
             </Link>
@@ -177,6 +184,7 @@ export default function ResumeBannerStrip({
             }
             className={cn(
               'btn btn-secondary shrink-0 whitespace-nowrap px-3 sm:px-4',
+              !googleEnabled && 'flex-1 sm:flex-none',
               SEE_CLASS[tone],
             )}
           >

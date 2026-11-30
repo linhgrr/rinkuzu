@@ -39,7 +39,11 @@ describe('useGuestDraftRun warm-up (RIN-1937)', () => {
     await act(() => result.current.start(create, classify));
 
     expect(warmGuestPlayer).toHaveBeenCalledTimes(1);
-    expect(warmGuestPlayer).toHaveBeenCalledWith(expect.objectContaining({ prefetch }), PLAY_ROUTE);
+    expect(warmGuestPlayer).toHaveBeenCalledWith(
+      expect.objectContaining({ prefetch }),
+      PLAY_ROUTE,
+      `/en${PLAY_ROUTE}`,
+    );
   });
 
   it('does not warm anything when the create call is refused', async () => {

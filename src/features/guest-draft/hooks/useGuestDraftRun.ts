@@ -62,7 +62,8 @@ export function useGuestDraftRun(playRoute: string) {
     dispatch({ type: 'progressed', run: nextRun, progress, now: Date.now() });
     // Once per run, only for a draft that exists and a visitor still waiting for it: the
     // wait is ~20 s, so the play route and the player's chunks load meanwhile (RIN-1937).
-    if (progress.status !== 'failed' && !cancelledRef.current) warmGuestPlayer(router, playRoute);
+    if (progress.status !== 'failed' && !cancelledRef.current)
+      warmGuestPlayer(router, playRoute, `/${locale}${playRoute}`);
   };
 
   useEffect(() => {

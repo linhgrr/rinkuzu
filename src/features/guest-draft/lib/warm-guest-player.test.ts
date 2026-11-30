@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { warmGuestPlayer } from '@/features/guest-draft/lib/warm-guest-player';
 
 const { matchesMedia } = vi.hoisted(() => ({ matchesMedia: vi.fn() }));
@@ -19,14 +19,31 @@ vi.mock('@/features/quiz/components/player/DesktopQuizLayout', () => {
   return { DesktopQuizLayout: () => null };
 });
 
+const PLAY_HTML = '/en/try/photo/play';
+const PAGE_HTML = `<html><head>
+  <link rel="stylesheet" href="/_next/static/css/app.abc123.css"/>
+  <script src="/_next/static/chunks/layout-1.js" async=""></script>
+  <script>self.__next_f.push([1,"I[1,[\\"/_next/static/chunks/play-2.js\\"],\\"default\\"]"])</script>
+  <script src="/_next/static/chunks/layout-1.js" async=""></script>
+  <a href="/en/login">not an asset</a></head></html>`;
+
 describe('warmGuestPlayer (RIN-1937)', () => {
-  afterEach(() => vi.clearAllMocks());
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockImplementation(async () => new Response(PAGE_HTML, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    document.head.innerHTML = '';
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('prefetches the play route and loads only the layout of a narrow viewport', async () => {
     matchesMedia.mockReturnValue(true);
     const prefetch = vi.fn();
 
-    warmGuestPlayer({ prefetch }, '/try/photo/play');
+    warmGuestPlayer({ prefetch }, '/try/photo/play', PLAY_HTML);
     await vi.dynamicImportSettled();
 
     expect(prefetch).toHaveBeenCalledWith('/try/photo/play');
@@ -37,7 +54,7 @@ describe('warmGuestPlayer (RIN-1937)', () => {
   it('loads the desktop layout on a wide viewport', async () => {
     matchesMedia.mockReturnValue(false);
 
-    warmGuestPlayer({ prefetch: vi.fn() }, '/try/text/play');
+    warmGuestPlayer({ prefetch: vi.fn() }, '/try/text/play', '/en/try/text/play');
     await vi.dynamicImportSettled();
 
     expect(desktopLoaded).toHaveBeenCalledTimes(1);
@@ -49,6 +66,45 @@ describe('warmGuestPlayer (RIN-1937)', () => {
       throw new Error('no router');
     });
 
-    expect(() => warmGuestPlayer({ prefetch }, '/try/pdf/play')).not.toThrow();
+    expect(() => warmGuestPlayer({ prefetch }, '/try/pdf/play', '/en/try/pdf/play')).not.toThrow();
+  });
+
+  it('preloads each script and style file the play page lists, once', async () => {
+    matchesMedia.mockReturnValue(true);
+
+    warmGuestPlayer({ prefetch: vi.fn() }, '/try/photo/play', PLAY_HTML);
+    await vi.waitFor(() => expect(document.head.querySelectorAll('link').length).toBe(3));
+
+    expect(fetchMock).toHaveBeenCalledWith(PLAY_HTML, { credentials: 'same-origin' });
+    const links = [...document.head.querySelectorAll('link[rel="preload"]')].map((link) => [
+      link.getAttribute('as'),
+      link.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['style', '/_next/static/css/app.abc123.css'],
+      ['script', '/_next/static/chunks/layout-1.js'],
+      ['script', '/_next/static/chunks/play-2.js'],
+    ]);
+  });
+
+  it('preloads nothing when the play page does not answer', async () => {
+    matchesMedia.mockReturnValue(true);
+    fetchMock.mockResolvedValue(new Response('nope', { status: 500 }));
+
+    warmGuestPlayer({ prefetch: vi.fn() }, '/try/photo/play', PLAY_HTML);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await vi.dynamicImportSettled();
+
+    expect(document.head.querySelectorAll('link').length).toBe(0);
+  });
+
+  it('ignores a network failure', async () => {
+    matchesMedia.mockReturnValue(true);
+    fetchMock.mockRejectedValue(new Error('offline'));
+
+    expect(() =>
+      warmGuestPlayer({ prefetch: vi.fn() }, '/try/photo/play', PLAY_HTML),
+    ).not.toThrow();
+    await vi.dynamicImportSettled();
   });
 });

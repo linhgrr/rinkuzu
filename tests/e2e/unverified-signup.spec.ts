@@ -3,18 +3,15 @@ import { MongoClient } from 'mongodb';
 import { expect, test } from '@playwright/test';
 
 /**
- * RIN-1902 (temporary): with `AUTH_ALLOW_UNVERIFIED_LOGIN=true` on the server, signup
- * signs the learner in at once and the account stays unverified. The gate's server runs
- * with the flag off, so this spec skips there. Run it locally with the flag set:
- * `AUTH_ALLOW_UNVERIFIED_LOGIN=true npx playwright test tests/e2e/unverified-signup.spec.ts`.
+ * RIN-1902 (temporary): the e2e server pins `AUTH_ALLOW_UNVERIFIED_LOGIN=false`
+ * (playwright.config.ts), so this spec guards the safe default: signup shows "Check your
+ * email", opens no session and leaves the account unverified. The flag-on behaviour is
+ * covered by the unit and component tests (auth-sign-in-factory, RegisterForm).
  */
-const FLAG_ON = process.env['AUTH_ALLOW_UNVERIFIED_LOGIN'] === 'true';
 const PASSWORD = 'Rinkuzu-E2E-Password-42!';
 
-test.describe('signup without email verification (RIN-1902)', () => {
-  test.skip(!FLAG_ON, 'needs AUTH_ALLOW_UNVERIFIED_LOGIN=true on the e2e server');
-
-  test('signs the new learner in, lands on the callback and keeps the account unverified', async ({
+test.describe('signup keeps email verification while the unverified-login flag is off (RIN-1902)', () => {
+  test('shows Check your email, opens no session and keeps the account unverified', async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -35,12 +32,11 @@ test.describe('signup without email verification (RIN-1902)', () => {
     await page.getByRole('checkbox').check();
     await page.getByRole('button', { name: 'Create Account', exact: true }).click();
 
-    await page.waitForURL(/\/en\/explore/, { timeout: 30_000 });
-    await expect(page.getByText('Check your email')).toHaveCount(0);
+    await expect(page.getByText('Check your email')).toBeVisible({ timeout: 30_000 });
     const session = (await (await page.request.get('/api/auth/session')).json()) as {
       user?: { email?: string };
-    };
-    expect(session.user?.email).toBe(email);
+    } | null;
+    expect(session?.user?.email).toBeUndefined();
 
     const uri = process.env['MONGODB_URI'];
     if (!uri) throw new Error('MONGODB_URI is not set');

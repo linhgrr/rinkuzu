@@ -153,6 +153,7 @@ function makeService() {
     activationEmail: { getWeeklySends: vi.fn().mockResolvedValue([]) },
     guestFunnel: { getWeeklyGuestFunnel: vi.fn().mockResolvedValue([]) },
     uploads: { listDaily: vi.fn().mockResolvedValue([]) },
+    funnelCounts: { getWeeklyCounts: vi.fn().mockResolvedValue([]) },
     audit: { record: vi.fn().mockResolvedValue(undefined) },
     adaptiveEvents: vi.fn().mockResolvedValue(DRAFT_FACTS),
     now: () => NOW,
@@ -179,7 +180,7 @@ describe('GET /api/admin/stats/activation?by= (real service, fake aggregates)', 
   afterEach(() => vi.unstubAllEnvs());
 
   it('serves the default response byte-for-byte as before RIN-1268', async () => {
-    // RIN-1956: the fixture only gained afterSignIn and draftFailedBySource.
+    // RIN-1956 added afterSignIn and draftFailedBySource; RIN-1954 appended topFunnel and its definitions.
     const response = await get('/api/admin/stats/activation?weeks=2');
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(DEFAULT_RESPONSE);

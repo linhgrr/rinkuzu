@@ -45,6 +45,7 @@ function funnel(overrides: Partial<ActivationFunnelViewModel> = {}): ActivationF
   return {
     adaptiveAvailable: true,
     uploadWeeks: [],
+    visitWeeks: [],
     weeks: [
       {
         isoWeek: '2026-W45',

@@ -31,3 +31,21 @@ describe('/[locale]/privacy first-touch source note (RIN-1761)', () => {
     );
   });
 });
+
+describe('/[locale]/privacy aggregate page-load count (RIN-1954)', () => {
+  it('en: says page loads are counted in aggregate, without cookies or identifiers', async () => {
+    const { container } = await renderPrivacy('en');
+
+    expect(container).toHaveTextContent(
+      'the site counts page loads in aggregate, by page type and campaign tag, without cookies and without any identifier.',
+    );
+  });
+
+  it('vi: says the same in Vietnamese', async () => {
+    const { container } = await renderPrivacy('vi');
+
+    expect(container).toHaveTextContent(
+      'trang web đếm tổng số lượt tải trang theo loại trang và thẻ chiến dịch, không dùng cookie và không dùng bất kỳ mã định danh nào.',
+    );
+  });
+});

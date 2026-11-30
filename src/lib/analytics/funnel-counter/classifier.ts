@@ -5,20 +5,22 @@ import { isAgentUserAgent } from '@/shared/constants/agent-traffic';
 import { isBotUserAgent } from './bots';
 
 /** Page-load buckets (RIN-1953). Tool pages get one group each; `other` is everything else. */
-type RouteGroup =
-  | 'home'
-  | 'try_hub'
-  | 'try_pdf'
-  | 'try_photo'
-  | 'try_text'
-  | 'try_slides'
-  | 'quiz_public'
-  | 'blog'
-  | 'topic_hub'
-  | 'explore'
-  | 'premium'
-  | 'auth'
-  | 'other';
+export const ROUTE_GROUPS = [
+  'home',
+  'try_hub',
+  'try_pdf',
+  'try_photo',
+  'try_text',
+  'try_slides',
+  'quiz_public',
+  'blog',
+  'topic_hub',
+  'explore',
+  'premium',
+  'auth',
+  'other',
+] as const;
+type RouteGroup = (typeof ROUTE_GROUPS)[number];
 
 export interface PageLoadDims {
   readonly routeGroup: RouteGroup;

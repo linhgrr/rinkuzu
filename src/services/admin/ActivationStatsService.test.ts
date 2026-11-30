@@ -242,6 +242,7 @@ function setup(now = NOW) {
       },
     ]),
   };
+  const funnelCounts = { getWeeklyCounts: vi.fn().mockResolvedValue([]) };
   const audit = { record: vi.fn().mockResolvedValue(undefined) };
   const adaptiveEvents = vi.fn().mockResolvedValue(ADAPTIVE_EVENTS);
   const segments = { getActivationSegments: vi.fn().mockResolvedValue([]) };
@@ -251,6 +252,7 @@ function setup(now = NOW) {
     activationEmail,
     guestFunnel,
     uploads,
+    funnelCounts,
     audit,
     adaptiveEvents,
     now: () => new Date(clock),
@@ -261,6 +263,7 @@ function setup(now = NOW) {
     activationEmail,
     guestFunnel,
     uploads,
+    funnelCounts,
     audit,
     adaptiveEvents,
     advance: (ms: number) => (clock += ms),

@@ -21,6 +21,7 @@ import type {
   UploadCounterTotal,
 } from '@/interfaces/repositories/IUploadCounterRepository';
 import type { IAdminAuditRepository } from '@/interfaces/repositories/IAdminAuditRepository';
+import type { IFunnelCountRepository } from '@/interfaces/repositories/IFunnelCountRepository';
 import type {
   AdminActivationAggregates,
   AdminActivationEntryCounts,
@@ -37,6 +38,10 @@ import {
   indexDraftFacts,
   type DraftFactsByLearner,
 } from '@/services/admin/activation-after-signin';
+import {
+  buildTopFunnelWeeks,
+  TOP_FUNNEL_DEFINITIONS,
+} from '@/services/admin/activation-top-funnel';
 import type { ServiceResult } from '@/interfaces/services/types';
 
 const ACTIVATION_STATS_CACHE_TTL_MS = 10 * 60_000;
@@ -126,6 +131,7 @@ const ACTIVATION_DEFINITIONS: AdminActivationStatsDto['definitions'] = {
     'Signups of the week in signedIn and not in startedQuiz, each counted once in the furthest stage reached within 7 days of signup; the five add up to signedIn - startedQuiz. draftReady: a quiz draft reached ready, or an adaptive upload succeeded. draftFailed: a draft failed or an adaptive upload failed, and nothing reached ready. draftInProgress: a draft or an adaptive upload was started and had neither reached ready nor failed by day 7. openedQuizNoSubmit: an unsubmitted quiz with no answer saved; the quiz player saves progress only once an answer is chosen (an in-progress quiz with an answer is in startedQuiz), so this is 0 in practice. noAction: none of these. Draft outcomes are recorded by the API only since RIN-1955 deployed (2026-11-30) and not for guest drafts, so older signups fall into draftInProgress (upload jobs only) or noAction. When sources.adaptive is unavailable there are no draft facts: the draft stages are 0 and those learners are in openedQuizNoSubmit or noAction.',
   draftFailedBySource:
     'Over the draftFailed learners of the week: the top 5 source x reason pairs by learners, most first (ties by source, reason); a learner counts once per pair. source is the draft file type (docx, pptx, image) or else its source type (pdf, text, manual), adaptive_upload for an adaptive document upload, other for anything else. reason is the error code the API stored (allow-listed there, other when not listed), none when it stored no code. Codes only: no error text, file name or content.',
+  ...TOP_FUNNEL_DEFINITIONS,
 };
 
 interface CacheEntry<T = AdminActivationStatsDto> {
@@ -146,6 +152,7 @@ export interface ActivationStatsServiceDeps {
   activationEmail: IActivationEmailStatsRepository;
   guestFunnel: IGuestFunnelStatsRepository;
   uploads: Pick<IUploadCounterRepository, 'listDaily'>;
+  funnelCounts: Pick<IFunnelCountRepository, 'getWeeklyCounts'>;
   audit: IAdminAuditRepository;
   adaptiveEvents: AdaptiveActivationEventsReader;
   now?: () => Date;
@@ -288,11 +295,12 @@ export class ActivationStatsService {
       new Date(to.getTime() + ADAPTIVE_EVENTS_TAIL_MS),
       actorId,
     );
-    const [aggregates, emailSends, guestWeeks, uploadCounters] = await Promise.all([
+    const [aggregates, emailSends, guestWeeks, uploadCounters, funnelCounts] = await Promise.all([
       this.deps.stats.getActivationAggregates(from, to, adaptive.events),
       this.deps.activationEmail.getWeeklySends(from, to, adaptive.events),
       this.deps.guestFunnel.getWeeklyGuestFunnel(from, to),
       this.deps.uploads.listDaily(utcDay(from), utcDay(new Date(to.getTime() - 1))),
+      this.deps.funnelCounts.getWeeklyCounts(from, to),
     ]);
     const rows = buildActivationWeeks(windows, aggregates, now, indexDraftFacts(adaptive.events));
     // Parse, not cast: the strict schema is what guarantees nothing but
@@ -306,6 +314,7 @@ export class ActivationStatsService {
       activationEmail: { weeks: buildActivationEmailWeeks(windows, emailSends) },
       guestFunnel: { weeks: buildGuestFunnelWeeks(windows, guestWeeks) },
       uploads: { weeks: buildUploadWeeks(windows, uploadCounters) },
+      topFunnel: { weeks: buildTopFunnelWeeks(windows, funnelCounts) },
     });
   }
 }

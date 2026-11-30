@@ -17,7 +17,7 @@ export const CAMPAIGN_VALUE_PATTERN = /^[a-zA-Z0-9._~-]{1,100}$/;
 const STORED_VALUE_PATTERN = /^[a-z0-9._~-]{1,64}$/;
 const ENTRY_PATH_PATTERN = /^\/[A-Za-z0-9._~\-/%]{0,199}$/;
 
-const REFERRER_CLASSES = ['direct', 'internal', 'search', 'social', 'referral'] as const;
+export const REFERRER_CLASSES = ['direct', 'internal', 'search', 'social', 'referral'] as const;
 export type ReferrerClass = (typeof REFERRER_CLASSES)[number];
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'] as const;

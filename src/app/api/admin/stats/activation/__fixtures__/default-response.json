@@ -31,7 +31,13 @@
       "uploadRejections": "uploads.weeks[]: files an upload surface refused, by the UTC ISO week of the refusal, as ext x reason counts: the top 10 pairs, most first (ties by ext, reason), then one other x other row for the rest. ext is the lower-case file extension (1-8 letters or digits, else other); reason is wrong_type, too_large, legacy_format, encrypted, corrupt, too_little_text, too_many_pages or unreadable. Counted per file dropped, not per learner; no file name, content, IP or user is stored. Refusals before RIN-1785 shipped are not counted.",
       "officeDrafts": "uploads.weeks[]: text drafts made from an office file (source_file_type set), by UTC ISO week, as surface x ext counts. Counted per draft, not per learner; nothing about the learner is stored.",
       "afterSignIn": "Signups of the week in signedIn and not in startedQuiz, each counted once in the furthest stage reached within 7 days of signup; the five add up to signedIn - startedQuiz. draftReady: a quiz draft reached ready, or an adaptive upload succeeded. draftFailed: a draft failed or an adaptive upload failed, and nothing reached ready. draftInProgress: a draft or an adaptive upload was started and had neither reached ready nor failed by day 7. openedQuizNoSubmit: an unsubmitted quiz with no answer saved; the quiz player saves progress only once an answer is chosen (an in-progress quiz with an answer is in startedQuiz), so this is 0 in practice. noAction: none of these. Draft outcomes are recorded by the API only since RIN-1955 deployed (2026-11-30) and not for guest drafts, so older signups fall into draftInProgress (upload jobs only) or noAction. When sources.adaptive is unavailable there are no draft facts: the draft stages are 0 and those learners are in openedQuizNoSubmit or noAction.",
-      "draftFailedBySource": "Over the draftFailed learners of the week: the top 5 source x reason pairs by learners, most first (ties by source, reason); a learner counts once per pair. source is the draft file type (docx, pptx, image) or else its source type (pdf, text, manual), adaptive_upload for an adaptive document upload, other for anything else. reason is the error code the API stored (allow-listed there, other when not listed), none when it stored no code. Codes only: no error text, file name or content."
+      "draftFailedBySource": "Over the draftFailed learners of the week: the top 5 source x reason pairs by learners, most first (ties by source, reason); a learner counts once per pair. source is the draft file type (docx, pptx, image) or else its source type (pdf, text, manual), adaptive_upload for an adaptive document upload, other for anything else. reason is the error code the API stored (allow-listed there, other when not listed), none when it stored no code. Codes only: no error text, file name or content.",
+      "topFunnel": "topFunnel.weeks[]: origin page loads and guest drafts started, by the UTC ISO week of the UTC day they were counted, same weeks as weeks[]. Counted by the web server itself, cookie-free: no IP, user agent, cookie id, user id or URL is stored, only daily counts per bucket. Counting started when RIN-1953 deployed (2026-11-30); earlier weeks read 0.",
+      "pageLoads": "topFunnel.weeks[]: origin page loads, a lower bound of visits. A page load is a GET of a localised page (/vi or /en) that asked for HTML. Not counted: our own agents (rinkuzu-agent user agents), known bots and crawlers, prefetches, RSC and data requests, static assets, /api, the internal signed-out twin of a page (its public path is counted instead) and paths without a locale (they redirect to one). Only requests that reach the web server are counted: signed-out pages are cached by the CDN for 5 minutes per URL and location, so repeat views of one URL inside that time (campaign-tagged URLs included) are missing.",
+      "byRouteGroup": "topFunnel.weeks[]: pageLoads split by page type: home, try_hub, try_pdf, try_photo, try_text, try_slides, quiz_public, blog, topic_hub, explore, premium, auth, other (everything else). Every group is listed, 0 when none was counted; the groups add up to pageLoads.",
+      "byUtmSource": "topFunnel.weeks[] and guestDraftsStarted: counts by the utm_source of the URL (page loads) or of the first-touch cookie (guest drafts), lower-cased, none when absent, too long or not URL-safe. The top 10 values of the week, most first (ties by name), then one other row summing the rest; the rows add up to the total.",
+      "byReferrerType": "topFunnel.weeks[]: pageLoads split by the type of the referring site: direct (no referrer), internal (this site), search, social, referral (any other site). Every type is listed, 0 when none was counted. Only the type is kept, never the referring URL.",
+      "guestDraftsStarted": "topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor."
     },
     "sources": {
       "adaptive": "ok"
@@ -204,6 +210,82 @@
           "isoWeek": "2026-W45",
           "uploadRejections": [],
           "officeDrafts": []
+        }
+      ]
+    },
+    "topFunnel": {
+      "weeks": [
+        {
+          "isoWeek": "2026-W44",
+          "pageLoads": 0,
+          "byRouteGroup": {
+            "home": 0,
+            "try_hub": 0,
+            "try_pdf": 0,
+            "try_photo": 0,
+            "try_text": 0,
+            "try_slides": 0,
+            "quiz_public": 0,
+            "blog": 0,
+            "topic_hub": 0,
+            "explore": 0,
+            "premium": 0,
+            "auth": 0,
+            "other": 0
+          },
+          "byUtmSource": [],
+          "byReferrerType": {
+            "direct": 0,
+            "internal": 0,
+            "search": 0,
+            "social": 0,
+            "referral": 0
+          },
+          "guestDraftsStarted": {
+            "total": 0,
+            "bySource": {
+              "pdf": 0,
+              "text": 0,
+              "image": 0
+            },
+            "byUtmSource": []
+          }
+        },
+        {
+          "isoWeek": "2026-W45",
+          "pageLoads": 0,
+          "byRouteGroup": {
+            "home": 0,
+            "try_hub": 0,
+            "try_pdf": 0,
+            "try_photo": 0,
+            "try_text": 0,
+            "try_slides": 0,
+            "quiz_public": 0,
+            "blog": 0,
+            "topic_hub": 0,
+            "explore": 0,
+            "premium": 0,
+            "auth": 0,
+            "other": 0
+          },
+          "byUtmSource": [],
+          "byReferrerType": {
+            "direct": 0,
+            "internal": 0,
+            "search": 0,
+            "social": 0,
+            "referral": 0
+          },
+          "guestDraftsStarted": {
+            "total": 0,
+            "bySource": {
+              "pdf": 0,
+              "text": 0,
+              "image": 0
+            },
+            "byUtmSource": []
+          }
         }
       ]
     }

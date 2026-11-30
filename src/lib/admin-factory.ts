@@ -4,6 +4,7 @@ import { ActivationSegmentStatsRepository } from '@/repositories/ActivationSegme
 import { ActivationEmailStatsRepository } from '@/repositories/ActivationEmailStatsRepository';
 import { GuestFunnelStatsRepository } from '@/repositories/GuestFunnelStatsRepository';
 import { UploadCounterRepository } from '@/repositories/UploadCounterRepository';
+import { FunnelCountRepository } from '@/repositories/FunnelCountRepository';
 import { AttemptRepository } from '@/repositories/AttemptRepository';
 import { QuizRepository } from '@/repositories/QuizRepository';
 import { ReportRepository } from '@/repositories/ReportRepository';
@@ -56,6 +57,7 @@ export function getActivationStatsService(): ActivationStatsService {
     activationEmail: new ActivationEmailStatsRepository(),
     guestFunnel: new GuestFunnelStatsRepository(),
     uploads: new UploadCounterRepository(),
+    funnelCounts: new FunnelCountRepository(),
     audit: new AdminAuditRepository(),
     adaptiveEvents: fetchAdaptiveActivationEvents,
   });

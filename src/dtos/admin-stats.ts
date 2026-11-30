@@ -305,6 +305,33 @@ const uploadWeekSchema = z
   })
   .strict();
 
+const funnelKeySchema = z.string().regex(/^[a-z_]{1,32}$/);
+/** A bucketed `utm_source` (lower case, at most 40 URL-safe characters), `none` or `other`. */
+const utmSourceCountSchema = z
+  .object({ utmSource: z.string().regex(/^[a-z0-9._~-]{1,40}$/), count: countSchema })
+  .strict();
+
+/** One UTC ISO week of the cookie-free origin counters (RIN-1953, RIN-1954). Counts only. */
+const topFunnelWeekSchema = z
+  .object({
+    isoWeek: z.string().regex(/^\d{4}-W\d{2}$/),
+    pageLoads: countSchema,
+    /** Every route group, 0 when none was counted. */
+    byRouteGroup: z.record(funnelKeySchema, countSchema),
+    /** Top 10 `utm_source` buckets, most first, then one `other` row for the rest. */
+    byUtmSource: z.array(utmSourceCountSchema),
+    /** Every referrer type, 0 when none was counted. */
+    byReferrerType: z.record(funnelKeySchema, countSchema),
+    guestDraftsStarted: z
+      .object({
+        total: countSchema,
+        bySource: z.record(funnelKeySchema, countSchema),
+        byUtmSource: z.array(utmSourceCountSchema),
+      })
+      .strict(),
+  })
+  .strict();
+
 /**
  * Aggregate-only by contract: integers, rates, dates and definition strings.
  * Strict at every level so a future field cannot leak learner data unnoticed.
@@ -343,6 +370,12 @@ export const adminActivationStatsSchema = z
         officeDrafts: z.string(),
         afterSignIn: z.string(),
         draftFailedBySource: z.string(),
+        topFunnel: z.string(),
+        pageLoads: z.string(),
+        byRouteGroup: z.string(),
+        byUtmSource: z.string(),
+        byReferrerType: z.string(),
+        guestDraftsStarted: z.string(),
       })
       .strict(),
     // 'unavailable': the adaptive API did not answer, so every number is
@@ -355,6 +388,8 @@ export const adminActivationStatsSchema = z
     guestFunnel: z.object({ weeks: z.array(guestFunnelWeekSchema) }).strict(),
     // Same weeks as `weeks`, bucketed by the UTC day the file was refused or the draft made (RIN-1785).
     uploads: z.object({ weeks: z.array(uploadWeekSchema) }).strict(),
+    // Same weeks as `weeks`, by the UTC day of the page load or guest draft (RIN-1954).
+    topFunnel: z.object({ weeks: z.array(topFunnelWeekSchema) }).strict(),
   })
   .strict();
 

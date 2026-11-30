@@ -55,10 +55,7 @@ export function VisitFunnelTable({
         {t('visitFunnelTitle')}
       </h3>
       <div className="overflow-x-auto rounded-lg border border-line">
-        <table
-          aria-label={t('visitFunnelTableLabel')}
-          className="w-full min-w-[560px] text-sm text-neutral-700"
-        >
+        <table aria-label={t('visitFunnelTableLabel')} className="w-full text-sm text-neutral-700">
           <thead className="bg-neutral-50 text-xs text-neutral-600">
             <tr>
               <th scope="col" className="sticky left-0 bg-neutral-50 px-3 py-2 text-left">

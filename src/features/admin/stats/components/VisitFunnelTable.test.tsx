@@ -71,6 +71,12 @@ describe('VisitFunnelTable (RIN-1954)', () => {
     expect(cells('2026-W48')).toEqual(['No visits counted yet', '14', '7']);
   });
 
+  it('caps the caption line length (RIN-1970: about 186 characters per line at 1440 px)', () => {
+    render(<VisitFunnelTable weeks={WEEKS} t={translator(enAdmin)} />);
+
+    expect(screen.getByText(enAdmin.visitFunnelCaption)).toHaveClass('max-w-prose');
+  });
+
   it('vi: same rows with the Vietnamese copy', () => {
     render(<VisitFunnelTable weeks={WEEKS} t={translator(viAdmin)} />);
 

@@ -75,7 +75,9 @@ export function VisitFunnelTable({
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs leading-5 text-neutral-500">{t('visitFunnelCaption')}</p>
+      <p className="mt-2 max-w-prose text-xs leading-5 text-neutral-500">
+        {t('visitFunnelCaption')}
+      </p>
     </section>
   );
 }

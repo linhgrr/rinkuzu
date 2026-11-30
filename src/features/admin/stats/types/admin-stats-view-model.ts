@@ -116,7 +116,7 @@ export interface AfterSignInStagesViewModel {
 }
 
 /** A draft source, its stored error code and the learners it stopped; codes only. */
-export interface DraftFailureViewModel {
+interface DraftFailureViewModel {
   source: string;
   reason: string;
   count: number;

@@ -106,6 +106,22 @@ export interface AdminStatsViewModel {
   growthTrends: AdminGrowthTrendsViewModel;
 }
 
+/** Signed-in learners with no started quiz, each in the furthest stage reached (RIN-1957). */
+export interface AfterSignInStagesViewModel {
+  draftReady: number;
+  draftFailed: number;
+  draftInProgress: number;
+  openedQuizNoSubmit: number;
+  noAction: number;
+}
+
+/** A draft source, its stored error code and the learners it stopped; codes only. */
+export interface DraftFailureViewModel {
+  source: string;
+  reason: string;
+  count: number;
+}
+
 /** One signup week of the first-session funnel: aggregate counts only (RIN-935). */
 export interface ActivationFunnelWeekViewModel {
   isoWeek: string;
@@ -119,6 +135,10 @@ export interface ActivationFunnelWeekViewModel {
   returnedWeek1: number | null;
   /** The week that contains `generatedAt`. */
   inProgress: boolean;
+  /** null when the response predates the field (an older cache). */
+  afterSignIn: AfterSignInStagesViewModel | null;
+  /** Top failed-draft source and reason pairs; empty when none or absent. */
+  draftFailedBySource: DraftFailureViewModel[];
 }
 
 /** One send week of activation nudge emails: aggregate counts only (RIN-1001). */

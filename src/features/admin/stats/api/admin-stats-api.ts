@@ -1,6 +1,7 @@
 import type {
   AdminActivationBreakdownDto,
   AdminActivationStatsDto,
+  AdminActivationWeekDto,
   AdminStatsDto,
   AdminActivityStatsListDto,
   AdminCreatorStatsListDto,
@@ -14,6 +15,7 @@ import {
 import { toStatsModalResultViewModel } from '@/features/admin/stats/mappers/stats-modal.mapper';
 import type {
   ActivationFunnelViewModel,
+  ActivationFunnelWeekViewModel,
   ActivationSourceRowViewModel,
   AdminGrowthPeriodViewModel,
   AdminGrowthTrendsViewModel,
@@ -53,6 +55,20 @@ export async function fetchGrowthTrendsViewModel(
 ): Promise<AdminGrowthTrendsViewModel> {
   const dto = await fetchApiData<AdminGrowthTrendsDto>(`/api/admin/stats/growth?days=${days}`);
   return toAdminGrowthTrendsViewModel(dto);
+}
+
+/** A response cached before RIN-1956 has neither field: read both as optional. */
+type AfterSignInFields = Partial<
+  Pick<AdminActivationWeekDto, 'afterSignIn' | 'draftFailedBySource'>
+>;
+
+function afterSignInOf(
+  week: AfterSignInFields,
+): Pick<ActivationFunnelWeekViewModel, 'afterSignIn' | 'draftFailedBySource'> {
+  return {
+    afterSignIn: week.afterSignIn ?? null,
+    draftFailedBySource: week.draftFailedBySource ?? [],
+  };
 }
 
 export async function fetchActivationFunnelViewModel(
@@ -111,6 +127,7 @@ export async function fetchActivationFunnelViewModel(
         activated: week.activated,
         returnedWeek1: week.returnedWeek1,
         inProgress: inProgress(week.start, week.end),
+        ...afterSignInOf(week),
       }))
       .reverse(),
   };

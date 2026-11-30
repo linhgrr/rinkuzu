@@ -118,6 +118,39 @@ describe('fetchActivationFunnelViewModel', () => {
       },
     ]);
   });
+
+  it('maps the after-sign-in stages, and null for a week cached before the field existed (RIN-1957)', async () => {
+    const afterSignIn = {
+      draftReady: 1,
+      draftFailed: 2,
+      draftInProgress: 0,
+      openedQuizNoSubmit: 1,
+      noAction: 3,
+    };
+    fetchApiDataMock.mockResolvedValue({
+      generatedAt: '2026-11-05T15:00:00.000Z',
+      sources: { adaptive: 'ok' },
+      weeks: [
+        week('2026-W44', '2026-10-26T00:00:00.000Z', '2026-11-01T23:59:59.999Z', 1),
+        {
+          ...week('2026-W45', '2026-11-02T00:00:00.000Z', '2026-11-08T23:59:59.999Z', null),
+          afterSignIn,
+          draftFailedBySource: [{ source: 'pdf', reason: 'ocr_failed', count: 2 }],
+        },
+      ],
+      activationEmail: { weeks: [] },
+      uploads: { weeks: [] },
+    });
+
+    const result = await fetchActivationFunnelViewModel();
+
+    expect(result.weeks[0]?.afterSignIn).toEqual(afterSignIn);
+    expect(result.weeks[0]?.draftFailedBySource).toEqual([
+      { source: 'pdf', reason: 'ocr_failed', count: 2 },
+    ]);
+    expect(result.weeks[1]?.afterSignIn).toBeNull();
+    expect(result.weeks[1]?.draftFailedBySource).toEqual([]);
+  });
 });
 
 describe('fetchActivationSourceRows', () => {

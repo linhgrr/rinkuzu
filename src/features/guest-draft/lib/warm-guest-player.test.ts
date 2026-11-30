@@ -87,6 +87,21 @@ describe('warmGuestPlayer (RIN-1937)', () => {
     ]);
   });
 
+  it('keeps a file listed only late in a page that repeats the others', async () => {
+    // A real play page lists 23 files in 56 places; the (app) error boundary first shows at
+    // place 54, in the router data. Repeats must not use up the cap (measured, RIN-1937).
+    matchesMedia.mockReturnValue(true);
+    const repeated = '<script src="/_next/static/chunks/layout-1.js"></script>'.repeat(50);
+    fetchMock.mockResolvedValue(
+      new Response(`${repeated}"/_next/static/chunks/error-9.js"`, { status: 200 }),
+    );
+
+    warmGuestPlayer({ prefetch: vi.fn() }, '/try/photo/play', PLAY_HTML);
+    await vi.waitFor(() => expect(document.head.querySelectorAll('link').length).toBe(2));
+
+    expect(document.head.querySelector('link[href$="error-9.js"]')).not.toBeNull();
+  });
+
   it('preloads nothing when the play page does not answer', async () => {
     matchesMedia.mockReturnValue(true);
     fetchMock.mockResolvedValue(new Response('nope', { status: 500 }));

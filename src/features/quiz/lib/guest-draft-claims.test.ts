@@ -9,6 +9,7 @@ import {
   readClaimedGuestDraftQuiz,
   readGuestDraftClaims,
   rememberClaimedGuestDraftQuiz,
+  takeGuestDraftClickedAt,
 } from '@/features/quiz/lib/guest-draft-claims';
 import { GUEST_CLAIM_PENDING_COOKIE } from '@/shared/constants/starter-quiz';
 
@@ -75,5 +76,24 @@ describe('guest draft claims (RIN-1447)', () => {
       JSON.stringify({ slug: 7, claimedAt: NOW }),
     );
     expect(readClaimedGuestDraftQuiz(NOW)).toBeNull();
+  });
+});
+
+describe('takeGuestDraftClickedAt (RIN-1937)', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('hands the create-click time out once and keeps the claim', () => {
+    addGuestDraftClaim({ token: 'token-a', createdAt: NOW, clickedAt: NOW - 9_000 }, NOW);
+
+    expect(takeGuestDraftClickedAt('token-a', NOW)).toBe(NOW - 9_000);
+    expect(takeGuestDraftClickedAt('token-a', NOW)).toBeNull();
+    expect(readGuestDraftClaims(NOW)).toEqual([{ token: 'token-a', createdAt: NOW }]);
+  });
+
+  it('finds nothing for an old claim without a click time or an unknown token', () => {
+    addGuestDraftClaim({ token: 'token-a', createdAt: NOW }, NOW);
+
+    expect(takeGuestDraftClickedAt('token-a', NOW)).toBeNull();
+    expect(takeGuestDraftClickedAt('other', NOW)).toBeNull();
   });
 });

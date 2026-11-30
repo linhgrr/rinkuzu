@@ -42,6 +42,10 @@ import {
   markQuickRoundSeen,
   readQuickRoundSeen,
 } from '@/features/quiz/lib/quick-round-draw';
+import {
+  guestDraftStartProperties,
+  type GuestDraftStartTiming,
+} from '@/features/quiz/lib/guest-draft-timing';
 import { seededRandom } from '@/features/quiz/lib/seeded-random';
 import {
   QuickRoundChoice,
@@ -793,6 +797,8 @@ interface QuizPlayerClientProps {
     notice: ReactNode;
     /** Questions stored after `initialQuiz`, appended to the running round (RIN-1620). */
     moreQuestions?: QuizPlayViewModel['questions'];
+    /** Set when this open is the draft's first: `quiz_started` then carries the time (RIN-1937). */
+    timing?: GuestDraftStartTiming | null;
   };
 }
 
@@ -893,6 +899,7 @@ export default function QuizPlayerClient({
   const clientMount = useClientOnlyMount();
   const draftSetup = guestDraftSetup(guestDraft, Boolean(session?.user?.email), entry, slug);
   const starterNotice = draftSetup.notice;
+  const guestTiming = guestDraft?.timing;
 
   const sessionEmail = session?.user?.email || undefined;
   const retrySetup = retrySessionSetup(initialQuiz, draftSetup.savesProgress, t);
@@ -941,6 +948,7 @@ export default function QuizPlayerClient({
         mode: analyticsMode,
         question_count: questionCount,
         ...trackedEntryProperties(entry, post, topic),
+        ...guestDraftStartProperties(guestTiming),
       });
 
     // The first render already started the quiz (RIN-1032): only announce it.
@@ -1063,6 +1071,7 @@ export default function QuizPlayerClient({
     entry,
     post,
     topic,
+    guestTiming,
   ]);
 
   const quiz = state.quiz;

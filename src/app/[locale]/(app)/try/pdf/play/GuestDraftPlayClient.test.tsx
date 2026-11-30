@@ -180,6 +180,33 @@ describe('GuestDraftPlayClient (RIN-1448)', () => {
     expect(submitGuestDraftAttempt).toHaveBeenCalledWith('fake-draft-token', input);
   });
 
+  it('hands the player the create-click time of a draft opened for the first time (RIN-1937)', async () => {
+    const clickedAt = Date.now() - 30_000;
+    addGuestDraftClaim({ token: 'fake-draft-token', createdAt: Date.now(), clickedAt });
+    fetchGuestDraftPlay.mockResolvedValue({ quiz, complete: true });
+    renderClient('text');
+    await screen.findByTestId('player');
+    const timing = (playerProps.current?.['guestDraft'] as { timing: unknown }).timing;
+    expect(timing).toEqual({ clickedAt, source: 'text' });
+  });
+
+  it('times only the first open: a reopened draft carries no timing (RIN-1937)', async () => {
+    addGuestDraftClaim({
+      token: 'fake-draft-token',
+      createdAt: Date.now(),
+      clickedAt: Date.now() - 30_000,
+    });
+    fetchGuestDraftPlay.mockResolvedValue({ quiz, complete: true });
+    const first = renderClient();
+    await screen.findByTestId('player');
+    first.unmount();
+    playerProps.current = null;
+
+    renderClient();
+    await screen.findByTestId('player');
+    expect((playerProps.current?.['guestDraft'] as { timing: unknown }).timing).toBeNull();
+  });
+
   it('uses the text copy and sends "Make it again" to /try/text (RIN-1539)', async () => {
     renderClient('text');
     expect(await screen.findByText(/Make it again from your text/)).toBeVisible();

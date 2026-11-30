@@ -717,7 +717,7 @@
   "visitFunnelTitle": "Từ lượt truy cập đến đăng ký",
   "visitFunnelTableLabel": "Lượt truy cập, khách bắt đầu, khách hoàn thành và đăng ký theo tuần",
   "visitFunnelWeek": "Tuần",
-  "visitFunnelVisits": "Lượt truy cập (lượt tải trang tới máy chủ, mức tối thiểu)",
+  "visitFunnelVisits": "Lượt tải trang (mức tối thiểu)",
   "visitFunnelGuestStarts": "Khách bắt đầu",
   "visitFunnelGuestCompleted": "Khách hoàn thành",
   "visitFunnelSignups": "Đăng ký",

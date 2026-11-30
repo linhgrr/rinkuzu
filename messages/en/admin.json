@@ -717,7 +717,7 @@
   "visitFunnelTitle": "Visits to signups",
   "visitFunnelTableLabel": "Visits, guest starts, guest completed and signups by week",
   "visitFunnelWeek": "Week",
-  "visitFunnelVisits": "Visits (origin page loads, lower bound)",
+  "visitFunnelVisits": "Origin page loads (lower bound)",
   "visitFunnelGuestStarts": "Guest starts",
   "visitFunnelGuestCompleted": "Guest completed",
   "visitFunnelSignups": "Signups",

@@ -62,7 +62,7 @@ describe('VisitFunnelTable (RIN-1954)', () => {
         .map((header) => header.textContent),
     ).toEqual([
       'Week',
-      'Visits (origin page loads, lower bound)',
+      'Origin page loads (lower bound)',
       'Guest starts',
       'Guest completed',
       'Signups',

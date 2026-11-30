@@ -18,7 +18,13 @@ import { hashPassword, verifyPassword } from '@/lib/password';
 import { canonicalizeEmail } from '@/shared/email/canonical-email';
 import { ipBucketKey } from '@/lib/client-ip';
 
-export type AuthSignInPolicy = FailedLoginPolicy;
+export interface AuthSignInPolicy extends FailedLoginPolicy {
+  /**
+   * Temporary (RIN-1902): accept a correct password on an unverified account while mail
+   * is down. The account keeps `emailVerified: null`.
+   */
+  allowUnverifiedLogin?: boolean;
+}
 
 export interface CredentialsSignInInput {
   email: string;
@@ -119,7 +125,8 @@ export class AuthSignInService {
       return { success: false, code: 'account_locked', retryAfterSeconds };
     }
 
-    if (!account.emailVerified) {
+    const unverifiedAllowed = !account.emailVerified && this.policy.allowUnverifiedLogin === true;
+    if (!account.emailVerified && !unverifiedAllowed) {
       this.scheduleAudit('login_failed', context, {
         userId: account.id,
         email: account.email,
@@ -153,7 +160,10 @@ export class AuthSignInService {
     this.scheduleAudit('login_success', context, {
       userId: account.id,
       email: account.email,
-      metadata: { provider: 'credentials' },
+      metadata: {
+        provider: 'credentials',
+        ...(unverifiedAllowed ? { reason: 'unverified_allowed' } : {}),
+      },
     });
     return { success: true, user: authenticatedUser };
   }

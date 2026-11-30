@@ -292,6 +292,19 @@ describe('AuthAccountService', () => {
     expect(guestAttempts.claimHashed).toHaveBeenCalledWith(identity.id, ['hash-1']);
   });
 
+  // RIN-1902: a learner signed in at sign-up already claimed these attempts, so the claim
+  // at verification matches nothing and must not error.
+  it('verifies the email when the stored guest attempts were already claimed', async () => {
+    repository.verifyEmail.mockResolvedValue({ ...identity, guestClaimHashes: ['hash-1'] });
+    guestAttempts.claimHashed.mockResolvedValue([]);
+
+    await expect(service.verifyEmail('valid', context)).resolves.toEqual({
+      success: true,
+      data: { email: identity.email },
+    });
+    expect(guestAttempts.claimHashed).toHaveBeenCalledWith(identity.id, ['hash-1']);
+  });
+
   it('still verifies the email when the guest claim fails', async () => {
     repository.verifyEmail.mockResolvedValue({ ...identity, guestClaimHashes: ['hash-1'] });
     guestAttempts.claimHashed.mockRejectedValue(new Error('db down'));

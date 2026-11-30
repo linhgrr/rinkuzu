@@ -453,6 +453,24 @@ export const INDEX_CONTRACT = Object.freeze([
     { unique: true },
   ),
 
+  // Cookie-free funnel counters (RIN-1953): `$inc` upserts keyed by day and the dimensions;
+  // `day` leads, so the weekly readout is an index scan. A TTL index must be single-field,
+  // so retention (400 days) gets its own index on `day`.
+  required(
+    'funnel-daily-counts.key',
+    'funnel_daily_counts',
+    { day: 1, kind: 1, routeGroup: 1, locale: 1, utmSource: 1, referrerType: 1, source: 1 },
+    { unique: true },
+  ),
+  required(
+    'funnel-daily-counts.ttl',
+    'funnel_daily_counts',
+    { day: 1 },
+    {
+      expireAfterSeconds: 400 * 24 * 60 * 60,
+    },
+  ),
+
   // Admin-curated topic hubs (RIN-1248): tens of topics, a quiz in at most one topic.
   required('quiz-topics.slug', 'quiztopics', { slug: 1 }, { unique: true }),
   required('quiz-topics.order', 'quiztopics', { order: 1 }),

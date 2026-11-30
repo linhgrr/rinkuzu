@@ -56,6 +56,17 @@ function funnel(overrides: Partial<ActivationFunnelViewModel> = {}): ActivationF
         activated: 6,
         returnedWeek1: null,
         inProgress: true,
+        afterSignIn: {
+          draftReady: 1,
+          draftFailed: 1,
+          draftInProgress: 0,
+          openedQuizNoSubmit: 0,
+          noAction: 1,
+        },
+        draftFailedBySource: [
+          { source: 'pdf', reason: 'ocr_failed', count: 1 },
+          { source: 'text', reason: 'too_short', count: 1 },
+        ],
       },
       {
         isoWeek: '2026-W44',
@@ -66,6 +77,14 @@ function funnel(overrides: Partial<ActivationFunnelViewModel> = {}): ActivationF
         activated: 0,
         returnedWeek1: 0,
         inProgress: false,
+        afterSignIn: {
+          draftReady: 0,
+          draftFailed: 0,
+          draftInProgress: 0,
+          openedQuizNoSubmit: 0,
+          noAction: 0,
+        },
+        draftFailedBySource: [],
       },
       {
         isoWeek: '2026-W43',
@@ -76,6 +95,14 @@ function funnel(overrides: Partial<ActivationFunnelViewModel> = {}): ActivationF
         activated: 1,
         returnedWeek1: 1,
         inProgress: false,
+        afterSignIn: {
+          draftReady: 0,
+          draftFailed: 0,
+          draftInProgress: 1,
+          openedQuizNoSubmit: 0,
+          noAction: 0,
+        },
+        draftFailedBySource: [],
       },
     ],
     emailWeeks: [
@@ -112,6 +139,7 @@ function sourceRow(
 const SOURCE_TABLE = { name: 'activationSourceTableLabel' };
 const FUNNEL_TABLE = { name: 'activationFunnelTableLabel' };
 const EMAIL_TABLE = { name: 'activationEmailTableLabel' };
+const AFTER_SIGN_IN_TABLE = { name: 'afterSignInTableLabel' };
 
 function rowFor(isoWeek: string, table = FUNNEL_TABLE): HTMLElement {
   const row = within(screen.getByRole('table', table)).getByText(isoWeek).closest('tr');
@@ -276,5 +304,68 @@ describe('ActivationFunnelSection', () => {
 
     await screen.findByRole('table', FUNNEL_TABLE);
     expect(screen.getByRole('status', { name: 'activationSourceLoading' })).toBeInTheDocument();
+  });
+
+  it('splits signed-in learners without a first quiz into the five stages per week (RIN-1957)', async () => {
+    render(<ActivationFunnelSection />);
+    await screen.findByRole('table', AFTER_SIGN_IN_TABLE);
+
+    expect(screen.getByText('afterSignInTitle')).toBeInTheDocument();
+    expect(screen.getByText('afterSignInHint')).toBeInTheDocument();
+    // Total (signedIn − startedQuiz), then ready, failed, processing, opened, nothing.
+    expect(cellTexts(rowFor('2026-W45', AFTER_SIGN_IN_TABLE))).toEqual([
+      '3',
+      '1',
+      '1',
+      '0',
+      '0',
+      '1',
+    ]);
+    expect(cellTexts(rowFor('2026-W43', AFTER_SIGN_IN_TABLE))).toEqual([
+      '1',
+      '0',
+      '0',
+      '1',
+      '0',
+      '0',
+    ]);
+  });
+
+  it('shows – in every cell of a week with nobody to split', async () => {
+    render(<ActivationFunnelSection />);
+    await screen.findByRole('table', AFTER_SIGN_IN_TABLE);
+
+    expect(cellTexts(rowFor('2026-W44', AFTER_SIGN_IN_TABLE))).toEqual([
+      '–',
+      '–',
+      '–',
+      '–',
+      '–',
+      '–',
+    ]);
+  });
+
+  it('lists failed-draft reasons as source · reason · count, only for weeks with any', async () => {
+    render(<ActivationFunnelSection />);
+    const list = await screen.findByRole('list', { name: 'afterSignInFailuresTitle' });
+
+    const items = within(list).getAllByRole('listitem');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveTextContent('2026-W45');
+    expect(items[0]).toHaveTextContent('pdf · ocr_failed · 1');
+    expect(items[0]).toHaveTextContent('text · too_short · 1');
+  });
+
+  it('hides the after-sign-in table for a response without the field', async () => {
+    const legacy = funnel();
+    fetchFunnelMock.mockResolvedValue({
+      ...legacy,
+      weeks: legacy.weeks.map((week) => ({ ...week, afterSignIn: null, draftFailedBySource: [] })),
+    });
+    render(<ActivationFunnelSection />);
+    await screen.findByRole('table', FUNNEL_TABLE);
+
+    expect(screen.queryByRole('table', AFTER_SIGN_IN_TABLE)).not.toBeInTheDocument();
+    expect(screen.queryByText('afterSignInTitle')).not.toBeInTheDocument();
   });
 });

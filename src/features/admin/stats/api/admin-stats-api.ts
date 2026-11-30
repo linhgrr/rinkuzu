@@ -1,6 +1,7 @@
 import type {
   AdminActivationBreakdownDto,
   AdminActivationStatsDto,
+  AdminActivationWeekDto,
   AdminStatsDto,
   AdminActivityStatsListDto,
   AdminCreatorStatsListDto,
@@ -14,6 +15,7 @@ import {
 import { toStatsModalResultViewModel } from '@/features/admin/stats/mappers/stats-modal.mapper';
 import type {
   ActivationFunnelViewModel,
+  ActivationFunnelWeekViewModel,
   ActivationSourceRowViewModel,
   AdminGrowthPeriodViewModel,
   AdminGrowthTrendsViewModel,
@@ -56,10 +58,29 @@ export async function fetchGrowthTrendsViewModel(
   return toAdminGrowthTrendsViewModel(dto);
 }
 
+/** A response cached before RIN-1956 has neither field: read both as optional. */
+type AfterSignInFields = Partial<
+  Pick<AdminActivationWeekDto, 'afterSignIn' | 'draftFailedBySource'>
+>;
+
+/** Older activation responses can lack the visit counters added by RIN-1954. */
+type ActivationFunnelDto = Omit<AdminActivationStatsDto, 'topFunnel'> & {
+  topFunnel?: AdminActivationStatsDto['topFunnel'];
+};
+
+function afterSignInOf(
+  week: AfterSignInFields,
+): Pick<ActivationFunnelWeekViewModel, 'afterSignIn' | 'draftFailedBySource'> {
+  return {
+    afterSignIn: week.afterSignIn ?? null,
+    draftFailedBySource: week.draftFailedBySource ?? [],
+  };
+}
+
 export async function fetchActivationFunnelViewModel(
   signal?: AbortSignal,
 ): Promise<ActivationFunnelViewModel> {
-  const dto = await fetchApiData<AdminActivationStatsDto>('/api/admin/stats/activation?weeks=8', {
+  const dto = await fetchApiData<ActivationFunnelDto>('/api/admin/stats/activation?weeks=8', {
     cache: 'no-store',
     ...(signal ? { signal } : {}),
   });
@@ -113,6 +134,7 @@ export async function fetchActivationFunnelViewModel(
         activated: week.activated,
         returnedWeek1: week.returnedWeek1,
         inProgress: inProgress(week.start, week.end),
+        ...afterSignInOf(week),
       }))
       .reverse(),
   };
@@ -120,11 +142,11 @@ export async function fetchActivationFunnelViewModel(
 
 /** Visits, guest starts, guest completed and signups per week, newest first (RIN-1954). */
 function toVisitWeeks(
-  dto: AdminActivationStatsDto,
+  dto: ActivationFunnelDto,
   inProgress: (start: string, end: string) => boolean,
 ): VisitFunnelWeekViewModel[] {
   const guest = new Map(dto.guestFunnel.weeks.map((week) => [week.isoWeek, week.guestCompleted]));
-  const visits = new Map(dto.topFunnel.weeks.map((week) => [week.isoWeek, week]));
+  const visits = new Map((dto.topFunnel?.weeks ?? []).map((week) => [week.isoWeek, week]));
   const firstCounted = dto.weeks.findIndex(
     (week) => (visits.get(week.isoWeek)?.pageLoads ?? 0) > 0,
   );

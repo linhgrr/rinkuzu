@@ -8,6 +8,7 @@ import { fetchActivationFunnelViewModel } from '@/features/admin/stats/api/admin
 import { ActivationSourceTable } from '@/features/admin/stats/components/ActivationSourceTable';
 import { ActivationEmailTable } from '@/features/admin/stats/components/ActivationEmailTable';
 import { UploadRejectionsTable } from '@/features/admin/stats/components/UploadRejectionsTable';
+import { AfterSignInTable } from '@/features/admin/stats/components/AfterSignInTable';
 import { VisitFunnelTable } from '@/features/admin/stats/components/VisitFunnelTable';
 import type {
   ActivationFunnelViewModel,
@@ -97,6 +98,7 @@ function FunnelTable({ funnel, t }: { funnel: ActivationFunnelViewModel; t: Tran
         </table>
       </div>
       <p className="mt-2 text-xs text-neutral-500">{t('activationFunnelCaption')}</p>
+      <AfterSignInTable weeks={funnel.weeks} t={t} />
       <VisitFunnelTable weeks={funnel.visitWeeks} t={t} />
       <ActivationSourceTable t={t} />
       <ActivationEmailTable weeks={funnel.emailWeeks} t={t} />

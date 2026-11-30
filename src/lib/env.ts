@@ -154,6 +154,8 @@ const envSchema = z
     PAYOS_API_KEY: z.string().min(1, 'PAYOS_API_KEY is required'),
     PAYOS_CHECKSUM_KEY: z.string().min(1, 'PAYOS_CHECKSUM_KEY is required'),
 
+    // Bearer token for GET /api/health/signup (RIN-1932). Unset or empty: every request is 401.
+    HEALTH_READ_TOKEN: z.string().optional(),
     AUTH_GOOGLE_ID: z.string().optional(),
     AUTH_GOOGLE_SECRET: z.string().optional(),
     SUBSCRIPTION_CRON_SECRET: subscriptionCronSecretSchema,

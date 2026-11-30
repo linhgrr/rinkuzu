@@ -8,6 +8,9 @@ const { resendSendMock, ResendCtor } = vi.hoisted(() => {
   return { resendSendMock, ResendCtor };
 });
 
+const { loggerErrorMock } = vi.hoisted(() => ({ loggerErrorMock: vi.fn() }));
+vi.mock('@/lib/logger', () => ({ logger: { error: loggerErrorMock } }));
+
 vi.mock('resend', () => ({
   Resend: ResendCtor,
 }));
@@ -18,6 +21,7 @@ import { env } from '@/lib/env';
 describe('sendTransactionalMail', () => {
   beforeEach(() => {
     resendSendMock.mockReset();
+    loggerErrorMock.mockReset();
     resendSendMock.mockResolvedValue({ data: { id: 're_123' }, error: null });
   });
 
@@ -67,11 +71,29 @@ describe('sendTransactionalMail', () => {
       text: 'hi-preview',
     });
 
-    expect(warn).toHaveBeenCalledWith(
-      '[mail:resend] sent',
-      expect.objectContaining({ id: 're_123', to: 'a@b.com', subject: 'hi' }),
-    );
+    expect(warn).toHaveBeenCalledWith('[mail:resend] sent', { id: 're_123', subject: 'hi' });
     expect(resendSendMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs the provider error name, message and status without the recipient', async () => {
+    resendSendMock.mockResolvedValueOnce({
+      data: null,
+      error: { name: 'invalid_api_key', message: 'API key is invalid', statusCode: 401 },
+    });
+
+    await expect(
+      sendTransactionalMail({ to: 'a@b.com', subject: 'hi', html: '<p>hi</p>', text: 'hi' }),
+    ).rejects.toThrow(/invalid_api_key/);
+
+    expect(loggerErrorMock).toHaveBeenCalledTimes(1);
+    const [fields, message] = loggerErrorMock.mock.calls[0] as [Record<string, unknown>, string];
+    expect(message).toBe('[mail] send failed');
+    expect(fields).toMatchObject({
+      providerErrorName: 'invalid_api_key',
+      providerErrorMessage: 'API key is invalid',
+      providerStatus: 401,
+    });
+    expect(JSON.stringify(fields)).not.toContain('a@b.com');
   });
 
   it('throws when Resend returns no id and no error', async () => {

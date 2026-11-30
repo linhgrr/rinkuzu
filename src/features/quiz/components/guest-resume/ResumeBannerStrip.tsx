@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { HiOutlineX } from 'react-icons/hi';
 import { Button } from '@/components/ui/Button';
 import { GoogleLogo } from '@/features/auth/components/GoogleLogo';
+import { useGoogleAuthEnabled } from '@/features/auth/context/AuthOptionsContext';
 import {
   dismissResumeBanner,
   markResumeBannerSignIn,
@@ -14,7 +15,7 @@ import {
 import { Link } from '@/i18n/navigation';
 import { captureAnalyticsEvent } from '@/lib/analytics/client';
 import { withPending } from '@/lib/async/with-pending';
-import { resolveAuthCallback } from '@/lib/routing/auth-callback';
+import { resolveAuthCallback, withAuthCallback } from '@/lib/routing/auth-callback';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/shared/constants/routes';
 
@@ -70,6 +71,7 @@ export default function ResumeBannerStrip({
 }: ResumeBannerStripProps) {
   const t = useTranslations('guestDraft.resumeBanner');
   const locale = useLocale();
+  const googleEnabled = useGoogleAuthEnabled();
   const [signingIn, setSigningIn] = useState(false);
   const { latest, others, ageHours } = claim;
   const shown = useRef(false);
@@ -142,17 +144,39 @@ export default function ResumeBannerStrip({
             </>
           ) : null}
         </p>
-        <div className="flex items-center gap-2 sm:ml-auto sm:shrink-0">
-          <Button
-            loading={signingIn}
-            onClick={saveWithGoogle}
-            className="flex-1 gap-2 whitespace-nowrap px-3 sm:flex-none sm:px-4"
-          >
-            <span className="hidden size-6 items-center justify-center rounded-full bg-white sm:inline-flex">
-              <GoogleLogo />
-            </span>
-            {t('save')}
-          </Button>
+        <div
+          className={cn(
+            'flex items-center gap-2 sm:ml-auto sm:shrink-0',
+            // The longer create-account label cannot share a 288 px row with "See it" and the
+            // dismiss button (RIN-1931): it takes its own row below sm.
+            !googleEnabled && 'flex-wrap sm:flex-nowrap',
+          )}
+        >
+          {googleEnabled ? (
+            <Button
+              loading={signingIn}
+              onClick={saveWithGoogle}
+              className="flex-1 gap-2 whitespace-nowrap px-3 sm:flex-none sm:px-4"
+            >
+              <span className="hidden size-6 items-center justify-center rounded-full bg-white sm:inline-flex">
+                <GoogleLogo />
+              </span>
+              {t('save')}
+            </Button>
+          ) : (
+            <Link
+              href={withAuthCallback(ROUTES.REGISTER, resultPath)}
+              onClick={() =>
+                captureAnalyticsEvent('guest_resume_banner_clicked', {
+                  ...props,
+                  target: 'register',
+                })
+              }
+              className="btn btn-primary basis-full whitespace-nowrap px-3 sm:basis-auto sm:flex-none sm:px-4"
+            >
+              {t('saveCreateAccount')}
+            </Link>
+          )}
           <Link
             href={resultPath}
             onClick={() =>
@@ -160,6 +184,7 @@ export default function ResumeBannerStrip({
             }
             className={cn(
               'btn btn-secondary shrink-0 whitespace-nowrap px-3 sm:px-4',
+              !googleEnabled && 'flex-1 sm:flex-none',
               SEE_CLASS[tone],
             )}
           >

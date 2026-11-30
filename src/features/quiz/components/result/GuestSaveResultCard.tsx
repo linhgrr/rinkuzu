@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { HiOutlineLightBulb } from 'react-icons/hi';
 import { Card } from '@/components/ui/Card';
 import { GoogleAuthButton } from '@/features/auth/components/GoogleAuthButton';
+import { GuestCreateAccountActions } from '@/features/auth/components/GuestCreateAccountActions';
+import { useGoogleAuthEnabled } from '@/features/auth/context/AuthOptionsContext';
 import { markGuestClaimReviewOptIn } from '@/features/quiz/lib/guest-claims';
 import { Link } from '@/i18n/navigation';
 import { captureAnalyticsEvent } from '@/lib/analytics/client';
@@ -31,16 +33,23 @@ interface GuestSaveResultCardProps {
 }
 
 const COPY_KEYS = {
-  review: { title: 'guestSaveTitle', body: 'guestSaveBody', google: 'guestSaveWithGoogle' },
+  review: {
+    title: 'guestSaveTitle',
+    body: 'guestSaveBody',
+    google: 'guestSaveWithGoogle',
+    create: 'guestSaveCreateToSave',
+  },
   scoreOnly: {
     title: 'guestSaveTitle',
     body: 'guestSaveScoreOnlyBody',
     google: 'guestSaveWithGoogle',
+    create: 'guestSaveCreateToSave',
   },
   draft: {
     title: 'guestDraftSaveTitle',
     body: 'guestDraftSaveBody',
     google: 'guestDraftSaveWithGoogle',
+    create: 'guestSaveCreateToSave',
   },
 } as const;
 
@@ -49,6 +58,7 @@ const REVIEW_OFFER_COPY_KEYS = {
   title: 'guestReviewOfferTitle',
   body: 'guestReviewOfferBody',
   google: 'guestReviewOfferGoogle',
+  create: 'guestReviewOfferCreate',
 } as const;
 
 const LINK_CLASS =
@@ -64,6 +74,7 @@ export function GuestSaveResultCard({
 }: GuestSaveResultCardProps) {
   const t = useTranslations('quiz');
   const locale = useLocale();
+  const googleEnabled = useGoogleAuthEnabled();
   const titleId = useId();
   const googleCallbackUrl = resolveAuthCallback(resultPath, locale).browserUrl;
   const reviewOffer = variant === 'review' && wrongCount >= 1;
@@ -81,10 +92,14 @@ export function GuestSaveResultCard({
     reportOfferShown();
   }, [reviewOffer]);
 
-  const markReviewOptIn = () => {
+  /** Google keeps its original event payload; the register button adds `target` (RIN-1929). */
+  const markReviewOptIn = (target?: 'register') => {
     if (!reviewOffer) return;
     if (attemptId) markGuestClaimReviewOptIn(attemptId);
-    captureAnalyticsEvent('guest_review_offer_clicked', analytics);
+    captureAnalyticsEvent(
+      'guest_review_offer_clicked',
+      target ? { ...analytics, target } : analytics,
+    );
   };
 
   return (
@@ -95,22 +110,35 @@ export function GuestSaveResultCard({
           {t(copy.title, { count: wrongCount })}
         </h2>
         <p className="mt-1 text-sm text-brand-trust">{t(copy.body)}</p>
-        <div className="mx-auto mt-4 w-full sm:max-w-xs">
-          <GoogleAuthButton
-            callbackUrl={googleCallbackUrl}
-            label={t(copy.google)}
+        {googleEnabled ? (
+          <>
+            <div className="mx-auto mt-4 w-full sm:max-w-xs">
+              <GoogleAuthButton
+                callbackUrl={googleCallbackUrl}
+                label={t(copy.google)}
+                describedBy={titleId}
+                onBeforeSignIn={() => markReviewOptIn()}
+              />
+            </div>
+            <div className="flex flex-col items-center">
+              <Link href={withAuthCallback(ROUTES.LOGIN, resultPath)} className={LINK_CLASS}>
+                {t('guestSaveSignInEmail')}
+              </Link>
+              <Link href={withAuthCallback(ROUTES.REGISTER, resultPath)} className={LINK_CLASS}>
+                {t('guestSaveCreateAccount')}
+              </Link>
+            </div>
+          </>
+        ) : (
+          <GuestCreateAccountActions
+            registerHref={withAuthCallback(ROUTES.REGISTER, resultPath)}
+            signInHref={withAuthCallback(ROUTES.LOGIN, resultPath)}
+            createLabel={t(copy.create)}
+            signInLabel={t('guestSaveHaveAccountSignIn')}
             describedBy={titleId}
-            onBeforeSignIn={markReviewOptIn}
+            onCreateClick={() => markReviewOptIn('register')}
           />
-        </div>
-        <div className="flex flex-col items-center">
-          <Link href={withAuthCallback(ROUTES.LOGIN, resultPath)} className={LINK_CLASS}>
-            {t('guestSaveSignInEmail')}
-          </Link>
-          <Link href={withAuthCallback(ROUTES.REGISTER, resultPath)} className={LINK_CLASS}>
-            {t('guestSaveCreateAccount')}
-          </Link>
-        </div>
+        )}
       </Card>
     </section>
   );

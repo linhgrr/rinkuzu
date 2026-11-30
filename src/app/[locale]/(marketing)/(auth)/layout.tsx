@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from '@/i18n/navigation';
 import { AuthShell } from '@/features/auth/components/AuthShell';
+import { isGoogleAuthEnabled } from '@/lib/auth/google-enabled';
 import { getCurrentSession } from '@/lib/auth/session';
 import { env } from '@/lib/env';
 import { noIndexMetadata } from '@/lib/seo/no-index-metadata';
@@ -26,7 +27,7 @@ export default async function AuthLayout({
     <>
       <AuthShell
         locale={locale}
-        googleEnabled={Boolean(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET)}
+        googleEnabled={isGoogleAuthEnabled()}
         allowUnverifiedSignIn={env.AUTH_ALLOW_UNVERIFIED_LOGIN === 'true'}
       />
       {children}

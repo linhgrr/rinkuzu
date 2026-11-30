@@ -43,6 +43,8 @@
     "google": "Tiếp tục với Google",
     "signInEmail": "Đăng nhập bằng email",
     "createAccount": "Tạo tài khoản",
+    "createAccountPrimary": "Tạo tài khoản để tiếp tục",
+    "haveAccountSignIn": "Đã có tài khoản? Đăng nhập",
     "bodyPhoto": "Lượt dùng thử không cần tài khoản hôm nay đã hết. Đăng ký miễn phí để tạo quiz từ ảnh của bạn."
   },
   "progress": {
@@ -305,6 +307,7 @@
     "leadDraft": "Quiz từ tài liệu của bạn sẽ bị xóa sau {hours} giờ",
     "others": "+{count} kết quả khác",
     "save": "Lưu với Google",
+    "saveCreateAccount": "Tạo tài khoản để lưu",
     "see": "Xem lại",
     "dismiss": "Đóng thông báo kết quả"
   },

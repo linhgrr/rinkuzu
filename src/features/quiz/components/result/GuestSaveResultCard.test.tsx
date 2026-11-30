@@ -3,6 +3,7 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthOptionsProvider } from '@/features/auth/context/AuthOptionsContext';
 import {
   GUEST_CLAIMS_STORAGE_KEY,
   addGuestClaim,
@@ -162,5 +163,100 @@ describe('GuestSaveResultCard review offer (RIN-1712)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'guestSaveWithGoogle' }));
 
     expect(window.localStorage.getItem(GUEST_CLAIMS_STORAGE_KEY)).not.toContain('reviewOptIn');
+  });
+});
+
+describe('GuestSaveResultCard with Google sign-in off (RIN-1929)', () => {
+  const REGISTER_HREF = `/register?callbackUrl=${encodeURIComponent(RESULT_PATH)}`;
+  const LOGIN_HREF = `/login?callbackUrl=${encodeURIComponent(RESULT_PATH)}`;
+
+  function renderOff(props: Partial<React.ComponentProps<typeof GuestSaveResultCard>> = {}) {
+    return render(
+      <AuthOptionsProvider googleEnabled={false}>
+        <GuestSaveResultCard
+          resultPath={RESULT_PATH}
+          variant="review"
+          wrongCount={0}
+          attemptId="attempt-1"
+          {...props}
+        />
+      </AuthOptionsProvider>,
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+  });
+
+  it.each([
+    ['review', { variant: 'review' }],
+    ['scoreOnly', { variant: 'scoreOnly', wrongCount: 4 }],
+    ['draft', { variant: 'draft', wrongCount: 4 }],
+  ] as const)(
+    'shows a create-account primary button and one sign-in link for %s',
+    (_label, props) => {
+      const { container } = renderOff(props);
+
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(container.querySelector('[data-testid="google-logo"]')).toBeNull();
+      expect(screen.getByRole('link', { name: 'guestSaveCreateToSave' })).toHaveAttribute(
+        'href',
+        REGISTER_HREF,
+      );
+      expect(screen.getByRole('link', { name: 'guestSaveHaveAccountSignIn' })).toHaveAttribute(
+        'href',
+        LOGIN_HREF,
+      );
+      expect(screen.getAllByRole('link')).toHaveLength(2);
+    },
+  );
+
+  it('uses the review reminder copy for the review offer', () => {
+    renderOff({ wrongCount: 2 });
+
+    expect(screen.getByRole('link', { name: 'guestReviewOfferCreate' })).toHaveAttribute(
+      'href',
+      REGISTER_HREF,
+    );
+    expect(screen.queryByRole('link', { name: 'guestSaveCreateToSave' })).toBeNull();
+  });
+
+  it('marks the stored claim and reports the register click for the review offer', () => {
+    storeClaim();
+    renderOff({ wrongCount: 2 });
+
+    fireEvent.click(screen.getByRole('link', { name: 'guestReviewOfferCreate' }));
+
+    expect(readGuestClaims()[0]).toMatchObject({ attemptId: 'attempt-1', reviewOptIn: true });
+    expect(captureMock).toHaveBeenCalledWith('guest_review_offer_clicked', {
+      count_wrong: 2,
+      entry: 'direct',
+      target: 'register',
+    });
+    expect(signInMock).not.toHaveBeenCalled();
+  });
+
+  it('reports the register click without marking a claim when there is no attemptId', () => {
+    renderOff({ wrongCount: 2, attemptId: null });
+
+    fireEvent.click(screen.getByRole('link', { name: 'guestReviewOfferCreate' }));
+
+    expect(window.localStorage.getItem(GUEST_CLAIMS_STORAGE_KEY)).toBeNull();
+    expect(captureMock).toHaveBeenCalledWith('guest_review_offer_clicked', {
+      count_wrong: 2,
+      entry: 'direct',
+      target: 'register',
+    });
+  });
+
+  it('sends no offer click for the plain save card', () => {
+    storeClaim();
+    renderOff({ variant: 'scoreOnly', wrongCount: 3 });
+
+    fireEvent.click(screen.getByRole('link', { name: 'guestSaveCreateToSave' }));
+
+    expect(window.localStorage.getItem(GUEST_CLAIMS_STORAGE_KEY)).not.toContain('reviewOptIn');
+    expect(captureMock).not.toHaveBeenCalledWith('guest_review_offer_clicked', expect.anything());
   });
 });

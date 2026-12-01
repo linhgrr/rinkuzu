@@ -93,6 +93,8 @@ module.exports = {
       settings: {
         chromeFlags: '--no-sandbox --disable-dev-shm-usage',
         throttlingMethod: 'provided',
+        // RIN-2031: Lighthouse rejects Content-Signal, which robots.test.ts verifies in the output.
+        skipAudits: ['robots-txt'],
       },
     },
     assert: {

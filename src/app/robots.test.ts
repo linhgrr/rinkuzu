@@ -1,3 +1,4 @@
+import { resolveRobots } from 'next/dist/build/webpack/loaders/metadata/resolve-route-data';
 import { describe, expect, it } from 'vitest';
 import { isAllowedByRule, robotsRuleFor } from '../../tests/helpers/robots-match';
 import robots from './robots';
@@ -104,16 +105,54 @@ describe('robots', () => {
     }
   });
 
-  it('publishes the wildcard content signal and sitemap without a Host directive', () => {
-    const policy = robots();
-    expect(policy.rules).toContainEqual(
-      expect.objectContaining({
-        userAgent: '*',
-        other: { 'Content-Signal': 'search=yes,ai-input=yes,ai-train=no' },
-      }),
+  it('serializes the complete public robots.txt policy', () => {
+    const disallowLines = [
+      '/admin',
+      '/dashboard',
+      '/profile',
+      '/history',
+      '/review',
+      '/subscription',
+      '/create',
+      '/adaptive/upload',
+      '/adaptive/processing',
+      '/adaptive/exercise',
+      '/adaptive/subject',
+      '/adaptive/result',
+      '/draft',
+      '/edit',
+      '/payment',
+      '/quiz/*/result',
+      '/test-image-upload',
+      '/try/pdf/play',
+      '/try/text/play',
+      '/try/slides/play',
+      '/try/photo/play',
+      '/quiz/*/flashcards',
+      '/explore?',
+    ].flatMap((path) => [`Disallow: /vi${path}`, `Disallow: /en${path}`]);
+    const sitemap = new URL('/sitemap.xml', process.env['NEXT_PUBLIC_SITE_URL']);
+
+    expect(resolveRobots(robots())).toBe(
+      [
+        'User-Agent: *',
+        'Allow: /',
+        ...disallowLines,
+        'Disallow: /api/',
+        'Content-Signal: search=yes,ai-input=yes,ai-train=no',
+        '',
+        ...SEARCH_CRAWLERS.map((userAgent) => `User-Agent: ${userAgent}`),
+        'Allow: /',
+        ...disallowLines,
+        'Disallow: /api/',
+        '',
+        ...TRAINING_CRAWLERS.map((userAgent) => `User-Agent: ${userAgent}`),
+        'Disallow: /',
+        '',
+        `Sitemap: ${sitemap.href}`,
+        '',
+      ].join('\n'),
     );
-    expect(policy.sitemap).toMatch(/\/sitemap\.xml$/);
-    expect(policy).not.toHaveProperty('host');
   });
 
   it('allows auth pages to be crawled so their noindex metadata can be read', () => {

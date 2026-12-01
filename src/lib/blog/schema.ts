@@ -53,6 +53,8 @@ export const blogFrontmatterSchema = z
     heroImage: z.string().trim().min(1, 'heroImage is required'),
     heroImageAlt: z.string().trim().min(1, 'heroImageAlt is required'),
     locale: z.enum(locales, { message: `locale must be one of: ${locales.join(', ')}` }),
+    /** Slug of this article's counterpart in the other locale. Declare it on one post. */
+    translationOf: optionalText,
     author: z.string().trim().min(1, 'author is required'),
     /**
      * `true` keeps the post off every list, the sitemap and its own route

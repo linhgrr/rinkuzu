@@ -42,6 +42,7 @@ export default function LearnMore({ locale }: LearnMoreProps) {
           <li key={post.slug}>
             <Link
               href={`/blog/${post.slug}`}
+              locale="en"
               className="block h-full rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors hover:border-[#ff541b] hover:bg-white/10"
             >
               <span className="text-xs font-semibold uppercase tracking-widest text-[#ff541b]">

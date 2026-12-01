@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import { canonicalFor } from '@/lib/seo';
 import { getBlogAuthor } from './authors';
-import { getBlogArticle, getBlogIndexPosts } from './posts';
+import { getBlogIndexPosts } from './posts';
 
 /** Path of a locale's blog feed, under `/<locale>` (RIN-1330). */
 export const BLOG_FEED_PATH = '/blog/rss.xml';
@@ -59,9 +59,7 @@ const element = (name: string, text: string): string => `<${name}>${escapeXml(te
  */
 export const buildBlogFeed = (locale: Locale, now: Date = new Date()): string => {
   const copy = FEED_COPY[locale];
-  const posts = getBlogIndexPosts(locale, now).filter((post) =>
-    getBlogArticle(locale, post.slug, now),
-  );
+  const posts = getBlogIndexPosts(locale, now);
   const items = posts.map((post) => {
     const url = canonicalFor(locale, `/blog/${post.slug}`);
     const author = getBlogAuthor(post.author, locale)?.name ?? post.author;

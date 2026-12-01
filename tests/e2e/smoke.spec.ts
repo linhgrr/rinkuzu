@@ -7,12 +7,20 @@ test.describe('marketing smoke', () => {
     await expect(page.locator('body')).toBeVisible();
   });
 
-  for (const [locale, otherLocale] of [
-    ['en', 'vi'],
-    ['vi', 'en'],
+  for (const [locale, otherLocale, expectedCrossLocaleLinks] of [
+    ['en', 'vi', []],
+    [
+      'vi',
+      'en',
+      [
+        '/en/blog/ai-powered-quiz-generation-guide',
+        '/en/blog/knowledge-graphs-adaptive-learning-pdfs',
+      ],
+    ],
   ] as const) {
-    // RIN-408: the force-static homepage must not fall back to /vi links on /en.
-    test(`static homepage links stay on /${locale}`, async ({ page }) => {
+    // RIN-408: force-static homepages must localize navigation.
+    // RIN-2008: Vietnamese readers can follow direct links to the two English-only guides.
+    test(`static homepage links use the expected locales on /${locale}`, async ({ page }) => {
       const response = await page.goto(`/${locale}`);
       expect(response?.ok()).toBeTruthy();
 
@@ -22,8 +30,10 @@ test.describe('marketing smoke', () => {
 
       expect(hrefs.some((href) => href.startsWith(`/${locale}/register`))).toBeTruthy();
       expect(
-        hrefs.filter((href) => href === `/${otherLocale}` || href.startsWith(`/${otherLocale}/`)),
-      ).toEqual([]);
+        hrefs
+          .filter((href) => href === `/${otherLocale}` || href.startsWith(`/${otherLocale}/`))
+          .sort(),
+      ).toEqual(expectedCrossLocaleLinks);
     });
   }
 

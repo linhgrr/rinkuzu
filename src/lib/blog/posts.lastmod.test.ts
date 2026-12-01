@@ -30,7 +30,8 @@ const post = (slug: string, overrides: Partial<BlogPost> = {}): BlogPost => ({
 
 const NOW = new Date('2026-11-10T12:00:00.000Z');
 const lastModifiedOf = (path: string) =>
-  getBlogSitemapRoutes(NOW).find((route) => route.path === path)?.lastModified;
+  getBlogSitemapRoutes(NOW).find((route) => Object.values(route.paths ?? {}).includes(path))
+    ?.lastModified;
 
 describe('blog sitemap lastmod (RIN-1499)', () => {
   beforeEach(() => {
@@ -50,10 +51,14 @@ describe('blog sitemap lastmod (RIN-1499)', () => {
   it('takes the newest change across the locales of one article', () => {
     store.posts = [
       post('guide', { date: '2026-03-01' }),
-      post('guide', { locale: 'vi', date: '2026-03-01', updated: '2026-09-15', content: '' }),
+      {
+        ...post('huong-dan', { locale: 'vi', date: '2026-03-01', updated: '2026-09-15' }),
+        translationOf: 'guide',
+      },
     ];
 
     expect(lastModifiedOf('/blog/guide')).toBe('2026-09-15');
+    expect(lastModifiedOf('/blog/huong-dan')).toBe('2026-09-15');
   });
 
   it('dates an author route, /blog and /blog/authors by the newest published change', () => {

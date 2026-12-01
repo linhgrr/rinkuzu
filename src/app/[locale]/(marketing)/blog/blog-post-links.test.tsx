@@ -20,13 +20,14 @@ vi.mock('@/components/blog/ShareButtons', () => ({ ShareButtons: () => null }));
 vi.mock('@/components/blog/TableOfContents', () => ({ TableOfContents: () => null }));
 vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
 
-// The two posts migrated to content/blog in RIN-404 keep their URLs.
-const posts = [
-  { slug: 'ai-powered-quiz-generation-guide' },
-  { slug: 'knowledge-graphs-adaptive-learning-pdfs' },
-];
-
 describe.each(locales)('blog posts on /%s', (locale) => {
+  const posts =
+    locale === 'vi'
+      ? [{ slug: 'tao-quiz-tu-pdf' }, { slug: 'cach-on-thi-trac-nghiem-hieu-qua' }]
+      : [
+          { slug: 'ai-powered-quiz-generation-guide' },
+          { slug: 'knowledge-graphs-adaptive-learning-pdfs' },
+        ];
   it.each(posts)('$slug links back to the faq and the upload CTA', async ({ slug }) => {
     const params = Promise.resolve({ locale, slug });
     const { container } = render(

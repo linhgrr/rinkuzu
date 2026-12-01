@@ -124,6 +124,25 @@ export const loadBlogPosts = (contentRoot: string = getContentRoot()): BlogPost[
     }
   }
 
+  const paired = new Set<BlogPost>();
+  for (const post of posts) {
+    if (!post.translationOf) continue;
+    const target = posts.find(
+      (candidate) => candidate.locale !== post.locale && candidate.slug === post.translationOf,
+    );
+    const source = `${post.locale}/${post.slug}.mdx`;
+    if (!post.content.trim() || !target?.content.trim()) {
+      throw new BlogContentError(
+        `${source}: translationOf "${post.translationOf}" requires a body in both locales`,
+      );
+    }
+    if (paired.has(post) || paired.has(target)) {
+      throw new BlogContentError(`${source}: translationOf must declare each pair only once`);
+    }
+    paired.add(post);
+    paired.add(target);
+  }
+
   return posts;
 };
 

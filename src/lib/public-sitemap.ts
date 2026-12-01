@@ -3,22 +3,17 @@ import { defaultLocale, locales } from '@/i18n/config';
 import { getBlogLastModified, getBlogSitemapRoutes } from '@/lib/blog/posts';
 import { serializeDate } from '@/lib/date-serialization';
 import { loadPublicQuizSitemapEntries } from '@/lib/public-quiz-sitemap';
-import { canonicalFor, languageAlternates } from '@/lib/seo';
+import { canonicalFor, languageAlternates, languageAlternatesForPaths } from '@/lib/seo';
 import { INDEXABLE_STATIC_PUBLIC_ROUTES } from '@/lib/seo.routes';
 import { STATIC_ROUTE_LASTMOD } from '@/lib/seo/static-lastmod';
 import { loadIndexableTopicHubs, topicHubPath } from '@/lib/seo/topic-hub';
 
-function toEntry(
-  locale: string,
-  path: string,
-  lastModified: Date,
-  pageLocales: readonly string[] = locales,
-): MetadataRoute.Sitemap[number] {
+function toEntry(locale: string, path: string, lastModified: Date): MetadataRoute.Sitemap[number] {
   return {
     url: canonicalFor(locale, path),
     lastModified,
     alternates: {
-      languages: languageAlternates(path, pageLocales),
+      languages: languageAlternates(path),
     },
   };
 }
@@ -74,12 +69,12 @@ export async function buildPublicSitemapEntries(
     }
   }
 
-  for (const route of getBlogSitemapRoutes()) {
-    const lastModified = fromDateKey(route.lastModified);
-    // An article is listed only in the locales it renders in (RIN-1312).
-    const routeLocales = route.locales ?? locales;
-    for (const locale of routeLocales) {
-      pushEntry(toEntry(locale, route.path, lastModified, routeLocales));
+  for (const { paths, lastModified } of getBlogSitemapRoutes()) {
+    const date = fromDateKey(lastModified);
+    const alternates = { languages: languageAlternatesForPaths(paths) };
+    for (const locale of locales) {
+      const path = paths[locale];
+      if (path) pushEntry({ url: canonicalFor(locale, path), lastModified: date, alternates });
     }
   }
 

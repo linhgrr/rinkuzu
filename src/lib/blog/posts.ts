@@ -1,13 +1,7 @@
-import { locales, type Locale } from '@/i18n/config';
+import { defaultLocale, type Locale } from '@/i18n/config';
+import type { LocalePaths } from '@/lib/seo';
 import { getBlogAuthor } from './authors';
 import { getAllBlogPosts, getBlogPostBySlug, getBlogPostsByLocale, type BlogPost } from './content';
-
-/**
- * Locale that holds the full article bodies. A post in another locale may be
- * a listing-only translation (frontmatter, no body): it localizes the blog
- * index and author cards, and its article page falls back to this locale.
- */
-const ARTICLE_SOURCE_LOCALE: Locale = 'en';
 
 /** Route `locale` param → content locale; anything but `vi` reads as English. */
 export const toBlogLocale = (locale: string): Locale => (locale === 'vi' ? 'vi' : 'en');
@@ -29,10 +23,7 @@ export const isPublished = (post: BlogPost, now: Date = new Date()): boolean =>
   post.draft !== true && post.date <= utcDateKey(now);
 
 const published = (posts: BlogPost[], now: Date): BlogPost[] =>
-  posts.filter((post) => isPublished(post, now));
-
-const publishedPost = (post: BlogPost | undefined, now: Date): BlogPost | undefined =>
-  post && isPublished(post, now) ? post : undefined;
+  posts.filter((post) => hasBody(post) && isPublished(post, now));
 
 const byNewestFirst = (a: BlogPost, b: BlogPost): number =>
   b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug);
@@ -53,42 +44,37 @@ export const getBlogAuthorSlugs = (now: Date = new Date()): string[] => [
   ...new Set(published(getAllBlogPosts(), now).map((post) => post.author)),
 ];
 
-/**
- * The article rendered at `/<locale>/blog/<slug>`: the locale's own published
- * post when it has a body, otherwise the published post from
- * {@link ARTICLE_SOURCE_LOCALE}.
- */
+/** The published article with a body at `/<locale>/blog/<slug>`. */
 export const getBlogArticle = (
   locale: Locale,
   slug: string,
   now: Date = new Date(),
 ): BlogPost | undefined => {
-  const localized = publishedPost(getBlogPostBySlug(locale, slug), now);
-  if (localized && hasBody(localized)) {
-    return localized;
-  }
-  const source = publishedPost(getBlogPostBySlug(ARTICLE_SOURCE_LOCALE, slug), now);
-  return source && hasBody(source) ? source : undefined;
+  const post = getBlogPostBySlug(locale, slug);
+  return post && hasBody(post) && isPublished(post, now) ? post : undefined;
 };
 
 /** Every slug that has a published article page, for `generateStaticParams`. */
 export const getBlogArticleSlugs = (now: Date = new Date()): string[] => [
-  ...new Set(
-    published(getAllBlogPosts(), now)
-      .filter(hasBody)
-      .map((post) => post.slug),
-  ),
+  ...new Set(published(getAllBlogPosts(), now).map((post) => post.slug)),
 ];
 
-/**
-/**
- * Locales whose `/<locale>/blog/<slug>` renders a published article, in
- * {@link locales} order. A listing-only translation counts, since its page
- * falls back to the source article; a post with no source-locale body exists
- * only in its own.
- */
-export const getBlogArticleLocales = (slug: string, now: Date = new Date()): Locale[] =>
-  locales.filter((locale) => getBlogArticle(locale, slug, now) !== undefined);
+const findTranslation = (post: BlogPost, posts: BlogPost[]): BlogPost | undefined =>
+  posts.find(
+    (candidate) =>
+      candidate.locale !== post.locale &&
+      (candidate.slug === post.translationOf || candidate.translationOf === post.slug),
+  );
+
+const articlePaths = (post: BlogPost, translation: BlogPost | undefined): LocalePaths => {
+  const paths: LocalePaths = { [post.locale]: `/blog/${post.slug}` };
+  if (translation) paths[translation.locale] = `/blog/${translation.slug}`;
+  return paths;
+};
+
+/** Canonical paths for this article and its translation, once both are published. */
+export const getBlogArticlePaths = (post: BlogPost, now: Date = new Date()): LocalePaths =>
+  articlePaths(post, findTranslation(post, published(getAllBlogPosts(), now)));
 
 /**
  * Neighbours of an article among the published articles in its locale, newest
@@ -98,7 +84,7 @@ export const getAdjacentBlogArticles = (
   article: BlogPost,
   now: Date = new Date(),
 ): { previous: BlogPost | undefined; next: BlogPost | undefined } => {
-  const articles = getBlogIndexPosts(article.locale, now).filter(hasBody);
+  const articles = getBlogIndexPosts(article.locale, now);
   const index = articles.findIndex((post) => post.slug === article.slug);
   if (index === -1) {
     return { previous: undefined, next: undefined };
@@ -120,10 +106,8 @@ const byRelevance = (a: RelatedCandidate, b: RelatedCandidate): number =>
 
 /**
  * Posts related to `post` in its own locale (RIN-1331): a candidate shares at
- * least one tag or the category, and has an article page (its own body or the
- * English one). Most shared tags first, then same category, then newest; never
- * the post itself, and never a draft or scheduled post ({@link isPublished}). Pass
- * the locale's listing post, so a `vi` page gets `vi` cards.
+ * least one tag or the category and has a published body in that locale. Most
+ * shared tags first, then same category, then newest. Excludes the post itself.
  */
 export const getRelatedBlogArticles = (
   post: BlogPost,
@@ -132,10 +116,7 @@ export const getRelatedBlogArticles = (
 ): BlogPost[] => {
   const tags = tagsOf(post);
   return published(getBlogPostsByLocale(post.locale), now)
-    .filter(
-      (candidate) =>
-        candidate.slug !== post.slug && getBlogArticle(candidate.locale, candidate.slug, now),
-    )
+    .filter((candidate) => candidate.slug !== post.slug)
     .map((candidate) => ({
       post: candidate,
       sharedTags: [...tagsOf(candidate)].filter((tag) => tags.has(tag)).length,
@@ -148,11 +129,10 @@ export const getRelatedBlogArticles = (
 };
 
 /**
- * A blog route for the sitemap, dated by the newest post behind it (`YYYY-MM-DD`).
- * `locales` limits an article to the locales it exists in; without it the route
- * exists in every locale.
+ * The canonical paths for a blog sitemap entry and its alternates, dated by
+ * the newest post behind them (`YYYY-MM-DD`).
  */
-type BlogSitemapRoute = { path: string; lastModified: string; locales?: Locale[] };
+type BlogSitemapRoute = { paths: LocalePaths; lastModified: string };
 
 /** A post's last real change: `updated` when set, else `date` (RIN-1499). */
 const lastChangeOf = (post: BlogPost): string => post.updated ?? post.date;
@@ -172,22 +152,30 @@ export const getBlogLastModified = (now: Date = new Date()): string | undefined 
 
 /**
  * Article and author routes for the sitemap, derived from the published posts
- * in content/blog: one per article slug and one per author with a profile, so
+ * in content/blog: one per article or translation pair and one per author, so
  * a new post needs no hand-written sitemap entry.
  */
 export const getBlogSitemapRoutes = (now: Date = new Date()): BlogSitemapRoute[] => {
   const posts = published(getAllBlogPosts(), now);
-  const articles = getBlogArticleSlugs(now).map((slug) => ({
-    path: `/blog/${slug}`,
-    lastModified: newestDate(posts.filter((post) => post.slug === slug)),
-    locales: getBlogArticleLocales(slug, now),
-  }));
+  const articles = posts.flatMap((post) => {
+    const translation = findTranslation(post, posts);
+    if (translation?.locale === defaultLocale) return [];
+    return [
+      {
+        paths: articlePaths(post, translation),
+        lastModified: translation ? newestDate([post, translation]) : lastChangeOf(post),
+      },
+    ];
+  });
   const authors = getBlogAuthorSlugs(now)
     .filter((author) => getBlogAuthor(author))
-    .map((author) => ({
-      path: `/blog/authors/${author}`,
-      lastModified: newestDate(posts.filter((post) => post.author === author)),
-    }));
+    .map((author) => {
+      const path = `/blog/authors/${author}`;
+      return {
+        paths: { vi: path, en: path },
+        lastModified: newestDate(posts.filter((post) => post.author === author)),
+      };
+    });
   return [...articles, ...authors];
 };
 

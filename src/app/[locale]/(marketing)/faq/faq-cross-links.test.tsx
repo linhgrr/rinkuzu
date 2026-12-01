@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { locales } from '@/i18n/config';
 import FAQPage from './page';
 
-// RIN-504 AC3: the FAQ links into the blog guide and premium quizzes on its own locale.
+// The FAQ links directly to the English blog guide and the locale's premium quizzes.
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -31,12 +31,10 @@ describe.each(locales)('faq cross-links on /%s', (locale) => {
 
     expect(hrefs).toEqual(
       expect.arrayContaining([
-        `/${locale}/blog/ai-powered-quiz-generation-guide`,
+        '/en/blog/ai-powered-quiz-generation-guide',
         `/${locale}/premium-quizzes`,
       ]),
     );
-    for (const href of hrefs) {
-      expect(href === `/${locale}` || href?.startsWith(`/${locale}/`)).toBe(true);
-    }
+    expect(hrefs).not.toContain('/vi/blog/ai-powered-quiz-generation-guide');
   });
 });

@@ -56,6 +56,12 @@ describe('loadBlogPosts', () => {
     expect(() => loadBlogPosts(fixtureRoot('bad-slug'))).toThrow(/Invalid slug "Bad_Slug"/);
   });
 
+  it('throws when translationOf has no article with a body in the other locale', () => {
+    expect(() => loadBlogPosts(fixtureRoot('invalid-translation'))).toThrow(
+      /translationOf.*missing-original/,
+    );
+  });
+
   it('returns an empty array when the content root does not exist', () => {
     expect(loadBlogPosts(fixtureRoot('does-not-exist'))).toEqual([]);
   });

@@ -6,7 +6,28 @@ import {
   classifyGuestTextDraftError,
   createGuestImageDraft,
   createGuestTextDraft,
+  fetchGuestDraftProgress,
 } from './guest-draft-api';
+
+it('keeps the failure reason returned by draft polling', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      success: true,
+      data: {
+        status: 'failed',
+        progressPercent: 0,
+        questionCount: 0,
+        title: null,
+        failureReason: 'ocr_failed',
+      },
+    }),
+  );
+
+  expect(await fetchGuestDraftProgress('T'.repeat(43))).toMatchObject({
+    status: 'failed',
+    failureReason: 'ocr_failed',
+  });
+});
 
 const refused = (status: number, meta: Record<string, unknown> = {}, code: string | null = null) =>
   new ApiResponseError({ message: 'refused', status, payload: null, meta, code });
@@ -75,7 +96,13 @@ describe('createGuestTextDraft (RIN-1538)', () => {
       entry: 'create',
     });
 
-    expect(progress).toEqual({ status: 'processing', percent: 13, questionCount: 0, title: null });
+    expect(progress).toEqual({
+      status: 'processing',
+      percent: 13,
+      questionCount: 0,
+      title: null,
+      failureReason: null,
+    });
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(String(url)).toBe('/api/guest-drafts/text');
     expect(init?.method).toBe('POST');

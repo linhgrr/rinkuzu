@@ -34,10 +34,10 @@ describe('/try play-first landing redirect (RIN-1178)', () => {
     vi.clearAllMocks();
   });
 
-  it('opens the starter for the page locale with entry=landing', async () => {
+  it.each(['', '?entry=unknown'])('opens the landing starter for %s', async (query) => {
     getLandingStarterHref.mockResolvedValue('/quiz/fake-vi-starter?entry=landing');
 
-    await expectRedirect(requestTry('vi'), '/vi/quiz/fake-vi-starter?entry=landing');
+    await expectRedirect(requestTry('vi', query), '/vi/quiz/fake-vi-starter?entry=landing');
     expect(getLandingStarterHref).toHaveBeenCalledWith('vi');
   });
 
@@ -51,6 +51,30 @@ describe('/try play-first landing redirect (RIN-1178)', () => {
     const res = await requestTry('xx');
     expect(res.status).toBe(404);
     expect(getLandingStarterHref).not.toHaveBeenCalled();
+  });
+});
+
+describe('/try?entry=draft_failed from a guest draft failure', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('opens the same starter for the page locale with the failed-draft entry', async () => {
+    getLandingStarterHref.mockResolvedValue('/quiz/fake-vi-starter?entry=draft_failed');
+
+    await expectRedirect(
+      requestTry('vi', '?entry=draft_failed'),
+      '/vi/quiz/fake-vi-starter?entry=draft_failed',
+    );
+    expect(getLandingStarterHref).toHaveBeenCalledWith('vi', 'draft_failed');
+    expect(getBlogTryHref).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the public quiz list when no starter is eligible', async () => {
+    getLandingStarterHref.mockResolvedValue(null);
+
+    await expectRedirect(requestTry('en', '?entry=draft_failed'), '/en/quizzes');
+    expect(getLandingStarterHref).toHaveBeenCalledWith('en', 'draft_failed');
   });
 });
 

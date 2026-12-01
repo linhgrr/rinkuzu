@@ -379,19 +379,44 @@ describe('GuestPhotoPage (RIN-1793)', () => {
     expect(screen.getByText('1/5 photos · 0.1 MB')).toBeInTheDocument();
   });
 
-  it('service_unavailable shows the paused card with a text link, no retry and no kept photos', async () => {
+  it('service_unavailable leads with a ready quiz, with no retry or kept photos', async () => {
     createGuestImageDraft.mockRejectedValue(apiError(503, 'service_unavailable'));
     renderPage();
     await pick(photo('a.jpg'));
     await screen.findByText('1/5 photos · 0.1 MB');
     await make();
     expect(await screen.findByText('Quiz from photos is paused right now')).toBeInTheDocument();
+    const readyQuiz = screen.getByRole('link', { name: 'Play a ready quiz now' });
+    expect(screen.getByRole('alert').querySelector('a')).toBe(readyQuiz);
+    expect(readyQuiz).toHaveAttribute('href', '/try?entry=draft_failed');
+    expect(readyQuiz).toHaveClass('btn-primary');
     expect(screen.getByRole('link', { name: 'Paste text instead' })).toHaveAttribute(
       'href',
       '/try/text',
     );
     expect(screen.queryByRole('button', { name: /try again|make quiz/i })).not.toBeInTheDocument();
     await waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:thumb-a.jpg'));
+  });
+
+  it('shows the paused variant when the draft poll reports an OCR outage', async () => {
+    createGuestImageDraft.mockResolvedValue(processing);
+    fetchGuestDraftProgress.mockResolvedValueOnce({
+      ...processing,
+      status: 'failed',
+      failureReason: 'ocr_failed',
+    });
+    renderPage();
+    await pick(photo('a.jpg'));
+    await make();
+
+    const link = await screen.findByRole(
+      'link',
+      { name: 'Play a ready quiz now' },
+      { timeout: 4000 },
+    );
+    expect(link).toHaveClass('btn-primary');
+    expect(screen.getByRole('alert')).toHaveTextContent('Quiz creation is temporarily paused');
+    expect(screen.getByRole('button', { name: 'Change photos' })).toBeEnabled();
   });
 
   it('shows the cap card with the photo copy when a guest cap is hit', async () => {

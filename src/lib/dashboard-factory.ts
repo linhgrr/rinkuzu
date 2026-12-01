@@ -10,6 +10,7 @@ import {
   LandingStarterResolver,
   type BlogTryInput,
 } from '@/services/quiz/landing-starter';
+import { DRAFT_FAILED_ENTRY, LANDING_ENTRY } from '@/shared/constants/starter-quiz';
 
 const dashboardRepository = new DashboardRepository();
 const dashboardService = new DashboardService(
@@ -34,9 +35,12 @@ export async function getDashboardStats(userId: string): Promise<DashboardStatsD
   return dashboardService.getStats(userId);
 }
 
-/** Locale-unprefixed href of the homepage play-first starter (RIN-1178); null when none; never throws. */
-export async function getLandingStarterHref(locale: string): Promise<string | null> {
-  return landingStarterResolver.resolveHref(locale);
+/** Locale-unprefixed href of the locale's play-first starter; null when none; never throws. */
+export async function getLandingStarterHref(
+  locale: string,
+  entry: typeof LANDING_ENTRY | typeof DRAFT_FAILED_ENTRY = LANDING_ENTRY,
+): Promise<string | null> {
+  return landingStarterResolver.resolveHref(locale, { entry });
 }
 
 /**

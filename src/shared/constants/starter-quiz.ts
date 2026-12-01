@@ -22,6 +22,9 @@ export const HUB_ENTRY = 'hub';
 /** A blog post's quiz CTA opens the quiz with this entry and `?post=<slug>` (RIN-1242). */
 export const BLOG_ENTRY = 'blog';
 
+/** The ready quiz linked from a failed guest draft (RIN-1991). */
+export const DRAFT_FAILED_ENTRY = 'draft_failed';
+
 /**
  * `?entry=` values the quiz player forwards on `quiz_started`/`quiz_completed`
  * and the attempt API stores on the attempt (RIN-1256); anything else is dropped.
@@ -33,6 +36,7 @@ export const TRACKED_QUIZ_ENTRIES: readonly string[] = [
   QUIZ_LANDING_ENTRY,
   HUB_ENTRY,
   BLOG_ENTRY,
+  DRAFT_FAILED_ENTRY,
 ];
 
 /** A public blog post slug as `?post=` carries it; anything else is dropped (RIN-1242). */

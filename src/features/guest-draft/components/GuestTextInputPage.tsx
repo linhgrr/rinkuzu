@@ -88,6 +88,7 @@ function FlowBody({ flow, text, onTextChange }: TextFormProps) {
     return (
       <GuestDraftFailedCard
         source="text"
+        failureReason={state.progress?.failureReason}
         onRetry={() => void flow.submit(text)}
         onChooseAnother={flow.edit}
       />

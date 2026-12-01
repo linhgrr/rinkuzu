@@ -14,7 +14,14 @@ describe('quiz entry attribution (RIN-1256)', () => {
       'quiz_landing',
       'hub',
       'blog',
+      'draft_failed',
     ]);
+  });
+
+  it('keeps attribution for the ready quiz opened from a failed draft', () => {
+    expect(resolveQuizEntryAttribution('draft_failed', undefined)).toEqual({
+      entry: 'draft_failed',
+    });
   });
 
   it('keeps a tracked entry and a well-formed blog post', () => {

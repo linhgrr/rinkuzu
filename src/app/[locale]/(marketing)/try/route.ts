@@ -3,7 +3,7 @@ import { routing } from '@/i18n/routing';
 import { getBlogTryHref, getLandingStarterHref } from '@/lib/dashboard-factory';
 import { toBrowserPath } from '@/lib/routing/pathname';
 import { ROUTES } from '@/shared/constants/routes';
-import { BLOG_ENTRY, isBlogPostSlug } from '@/shared/constants/starter-quiz';
+import { BLOG_ENTRY, DRAFT_FAILED_ENTRY, isBlogPostSlug } from '@/shared/constants/starter-quiz';
 
 type Context = { params: Promise<{ locale: string }> };
 
@@ -30,7 +30,9 @@ const slugParam = (query: URLSearchParams, name: string): string | undefined => 
 };
 
 const resolveHref = async (locale: string, query: URLSearchParams): Promise<string | null> => {
-  if (query.get('entry') !== BLOG_ENTRY) return getLandingStarterHref(locale);
+  const entry = query.get('entry');
+  if (entry === DRAFT_FAILED_ENTRY) return getLandingStarterHref(locale, entry);
+  if (entry !== BLOG_ENTRY) return getLandingStarterHref(locale);
   const post = slugParam(query, 'post');
   const quiz = slugParam(query, 'quiz');
   return getBlogTryHref(locale, {

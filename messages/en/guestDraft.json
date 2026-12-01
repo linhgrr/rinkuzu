@@ -60,6 +60,10 @@
     "reading": "Reading the text in your photos…",
     "readingHint": "Can take up to 20 seconds. Keep this page open."
   },
+  "recovery": {
+    "playReadyQuiz": "Play a ready quiz now",
+    "pausedBody": "Quiz creation is temporarily paused. This try doesn't count."
+  },
   "failed": {
     "title": "We couldn't make a quiz from this PDF",
     "body": "This try doesn't count. Try again, or pick another PDF (scanned image PDFs are harder to read).",
@@ -327,7 +331,7 @@
     "sendError": "We couldn't send your photos. Check your connection and try again.",
     "progressLabel": "{count, plural, one {# photo} other {# photos}} · {size} MB",
     "unavailableTitle": "Quiz from photos is paused right now",
-    "unavailableBody": "Paste your text and Rin will make the quiz from it. This try doesn't count."
+    "unavailableBody": "This try doesn't count. You can try creating a quiz from photos again later."
   },
   "photoSeo": {
     "howTitle": "How it works",

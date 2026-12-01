@@ -11,8 +11,11 @@ import {
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import type { GuestDraftProgress } from '@/features/guest-draft/types/guest-draft-view-model';
+import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 import type { GuestDraftSource } from '@/shared/constants/guest-draft';
+import { ROUTES } from '@/shared/constants/routes';
+import { DRAFT_FAILED_ENTRY } from '@/shared/constants/starter-quiz';
 
 interface GuestDraftProgressCardProps {
   phase: 'uploading' | 'processing' | 'ready';
@@ -138,15 +141,34 @@ interface GuestDraftFailedCardProps {
   source?: GuestDraftSource;
   /** A Word or PowerPoint file: its own copy, "choose another file" (RIN-1786). */
   office?: boolean;
+  failureReason?: GuestDraftProgress['failureReason'];
 }
 
-/** Failed extraction (RIN-1448 AC8): the try does not count; retry with the same file or text. */
+export function GuestDraftReadyQuizLink({ primary = false }: { primary?: boolean }) {
+  const t = useTranslations('guestDraft.recovery');
+  return (
+    <Link
+      href={`${ROUTES.TRY}?entry=${DRAFT_FAILED_ENTRY}`}
+      prefetch={false}
+      className={cn(
+        'btn w-full sm:w-auto',
+        primary ? 'btn-primary hover:transform-none' : 'btn-secondary',
+      )}
+    >
+      {t('playReadyQuiz')}
+    </Link>
+  );
+}
+
+/** Recover from a failed extraction by trying again, changing material, or opening a ready quiz. */
 export function GuestDraftFailedCard({
   onRetry,
   onChooseAnother,
   source = 'pdf',
   office = false,
+  failureReason,
 }: GuestDraftFailedCardProps) {
+  const paused = failureReason === 'ocr_failed' || failureReason === 'provider_unavailable';
   const t = useTranslations(
     office
       ? 'guestDraft.failedOffice'
@@ -156,22 +178,37 @@ export function GuestDraftFailedCard({
           ? 'guestDraft.failedPhoto'
           : 'guestDraft.failed',
   );
+  const recovery = useTranslations('guestDraft.recovery');
   return (
     <Card variant="bordered" role="alert" className="space-y-4 border-red-200 bg-red-50 p-5 sm:p-6">
-      <div className="flex items-start gap-3 text-red-700">
-        <HiOutlineExclamationCircle className="mt-0.5 size-6 flex-shrink-0" aria-hidden="true" />
+      <div className="flex items-start justify-between gap-3 text-red-700">
         <div className="min-w-0">
           <h2 className="font-semibold">{t('title')}</h2>
-          <p className="mt-1 text-sm">{t('body')}</p>
+          <p className="mt-2 text-sm leading-normal">
+            {paused ? recovery('pausedBody') : t('body')}
+          </p>
         </div>
+        <HiOutlineExclamationCircle className="size-6 shrink-0" aria-hidden="true" />
       </div>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button onClick={onRetry} className="w-full sm:w-auto">
-          {t('retry')}
-        </Button>
-        <Button variant="ghost" onClick={onChooseAnother} className="w-full sm:w-auto">
-          {t('chooseAnother')}
-        </Button>
+      <div className="flex flex-col items-start gap-2">
+        {paused && <GuestDraftReadyQuizLink primary />}
+        <div className="flex w-full flex-col gap-2 sm:flex-row">
+          <Button
+            variant={paused ? 'secondary' : 'primary'}
+            onClick={onRetry}
+            className="w-full hover:transform-none sm:w-auto [&>span]:contents"
+          >
+            {t('retry')}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={onChooseAnother}
+            className="w-full sm:w-auto [&>span]:contents"
+          >
+            {t('chooseAnother')}
+          </Button>
+        </div>
+        {!paused && <GuestDraftReadyQuizLink />}
       </div>
     </Card>
   );

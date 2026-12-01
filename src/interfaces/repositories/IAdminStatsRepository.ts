@@ -124,6 +124,7 @@ export interface AdminActivationEntryCounts {
   activation_email: number;
   /** A topic hub card (`entry=hub`, RIN-1417). */
   hub: number;
+  draft_failed: number;
   none: number;
 }
 

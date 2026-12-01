@@ -60,6 +60,10 @@
     "reading": "Đang đọc chữ trong ảnh…",
     "readingHint": "Có thể mất tới 20 giây. Giữ trang này mở."
   },
+  "recovery": {
+    "playReadyQuiz": "Làm thử một bài quiz có sẵn",
+    "pausedBody": "Tính năng tạo quiz đang tạm nghỉ. Lượt này không bị tính."
+  },
   "failed": {
     "title": "Chưa tạo được quiz từ PDF này",
     "body": "Lượt này không bị tính. Thử lại, hoặc chọn một PDF khác (PDF dạng ảnh scan thường khó đọc hơn).",
@@ -327,7 +331,7 @@
     "sendError": "Không gửi được ảnh. Kiểm tra kết nối rồi thử lại.",
     "progressLabel": "{count} ảnh · {size} MB",
     "unavailableTitle": "Tính năng tạo quiz từ ảnh đang tạm nghỉ",
-    "unavailableBody": "Hãy dán văn bản của bạn, Rin sẽ tạo quiz từ đó. Lượt dùng thử không bị tính."
+    "unavailableBody": "Lượt này không bị tính. Bạn có thể thử tạo quiz từ ảnh vào lúc khác."
   },
   "photoSeo": {
     "howTitle": "Cách hoạt động",

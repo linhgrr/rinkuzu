@@ -201,6 +201,7 @@
   "guestDraftSaveWithGoogle": "Save with Google",
   "guestReviewUnavailable": "We can't open the question review on this device. Your score is still shown above.",
   "landing": {
+    "tryPdf": "Make a quiz from your own notes",
     "cta": "Play now – no account needed",
     "ctaSignedIn": "Play now",
     "quickHint": "10 questions, about 3 minutes",

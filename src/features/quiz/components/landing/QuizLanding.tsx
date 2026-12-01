@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { QuizCard } from '@/features/quiz/components/QuizCard';
 import { ReportQuizPageLink } from '@/features/quiz/components/ReportQuizPageLink';
 import { HUB_ENTRY, QUIZ_LANDING_ENTRY } from '@/shared/constants/starter-quiz';
+import { ROUTES } from '@/shared/constants/routes';
 import type {
   QuizLandingPreviewQuestion,
   QuizLandingViewModel,
@@ -126,6 +127,12 @@ export async function QuizLanding({
         {landing.description ? (
           <p className="line-clamp-3 break-words text-ink-muted">{landing.description}</p>
         ) : null}
+        <a
+          href={`/${locale}${ROUTES.TRY_PDF}`}
+          className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm font-medium leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
+        >
+          {t('tryPdf')}
+        </a>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="purple">
             {tQuiz('quickRound.questionCount', { count: landing.questionCount })}

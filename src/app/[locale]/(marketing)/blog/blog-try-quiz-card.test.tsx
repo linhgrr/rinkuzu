@@ -140,6 +140,26 @@ describe('blog post quiz card', () => {
 });
 
 describe.each(locales)('blog index quiz card on /%s', (locale) => {
+  it('puts one clean PDF tool link immediately below the hero', async () => {
+    const page = await BlogIndexPage({ params: Promise.resolve({ locale }) });
+    const { container } = render(
+      <NextIntlClientProvider locale={locale} messages={{}}>
+        {page}
+      </NextIntlClientProvider>,
+    );
+    const label =
+      locale === 'vi'
+        ? 'Thử tạo quiz từ PDF — không cần tài khoản'
+        : 'Try making a quiz from a PDF — no account needed';
+    const link = screen.getByRole('link', { name: label });
+
+    expect(link).toHaveAttribute('href', `/${locale}/try/pdf`);
+    expect(container.querySelectorAll('a[href*="/try/pdf"]')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 }).closest('header')).not.toContainElement(link);
+    expect(isBefore(screen.getByRole('heading', { level: 1 }), link)).toBe(true);
+    expect(isBefore(link, at(cards(), 0))).toBe(true);
+  });
+
   it('shows the card once, above the posts, without a post', async () => {
     const page = await BlogIndexPage({ params: Promise.resolve({ locale }) });
     render(

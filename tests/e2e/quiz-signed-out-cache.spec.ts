@@ -147,6 +147,7 @@ test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
       expect(signedOut.public.body).toContain(`/quiz/${publicSlug}"`);
       expect(signedOut.public.body).not.toContain('/signed-out/');
       expect(signedOut.public.body).toContain('E2E Cache Public Quiz');
+      expect(signedOut.public.body).toContain('href="/vi/try/pdf"');
       expect(signedOut.premium.body).toContain('E2E Cache Premium Quiz');
       expect(miss.status()).toBe(missDynamic.status());
       expect(missDynamic.headers()['cache-control'] ?? '').not.toContain('s-maxage');
@@ -173,6 +174,7 @@ test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
       for (const [index, session] of sessions.entries()) {
         const other = sessions[1 - index];
         expect(session.cacheControl).not.toContain('s-maxage');
+        expect(session.body).toContain('href="/vi/try/pdf"');
         expect(session.body).toContain(session.user.email);
         expect(session.body).not.toContain(other?.user.email ?? 'missing');
       }

@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { TryQuizCard } from '@/features/landing/components/TryQuizCard';
 import { buildLocalizedMetadata } from '@/lib/seo';
 import { BLOG_FEED_PATH, blogFeedAlternates } from '@/lib/blog/feed';
+import { ROUTES } from '@/shared/constants/routes';
 import {
   blogImageAt,
   formatBlogDate,
@@ -78,8 +79,13 @@ export default async function BlogIndexPage({ params }: Props) {
         </div>
       </header>
 
-      {/* Post list, after the quiz card (RIN-1258: no post on the index) */}
       <div className="max-w-3xl mx-auto px-6 py-16 space-y-12">
+        <a
+          href={`/${blogLocale}${ROUTES.TRY_PDF}`}
+          className="flex min-h-11 items-center rounded-xl border border-line bg-[var(--bg-section)] px-4 py-3 text-sm font-semibold leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust sm:px-5"
+        >
+          {t('tryPdf')}
+        </a>
         <TryQuizCard
           labels={{
             heading: t('tryQuiz.heading'),

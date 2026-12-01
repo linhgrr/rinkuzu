@@ -72,6 +72,14 @@ async function render(landing: QuizLandingViewModel, signedIn = false): Promise<
 }
 
 describe('QuizLanding (RIN-1247)', () => {
+  it('renders a clean PDF tool link below the quiz description', async () => {
+    const html = await render(landingWith());
+
+    expect(html).toMatch(
+      /<header\b[^>]*>[\s\S]*Đề trắc nghiệm Sinh học 10\.[\s\S]*<a\b[^>]*href="\/vi\/try\/pdf"[^>]*>Tạo quiz từ tài liệu của bạn<\/a>/u,
+    );
+  });
+
   it('starts a quick round and offers the full quiz, both as plain tracked links', async () => {
     const html = await render(landingWith());
 

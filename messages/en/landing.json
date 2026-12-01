@@ -191,6 +191,13 @@
       "terms": "Terms of Service",
       "cookie": "Cookie Policy"
     },
+    "freeTools": {
+      "title": "Free tools",
+      "pdf": "Quiz from PDF",
+      "text": "From text",
+      "photo": "From a photo",
+      "slides": "From slides"
+    },
     "newsletter": {
       "title": "Newsletter",
       "description": "Subscribe to receive the latest news and offers from RinKuzu.",

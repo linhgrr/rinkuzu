@@ -41,6 +41,23 @@ function internalHrefs(container: HTMLElement): string[] {
 describe.each(locales)('homepage links on /%s', (locale) => {
   const otherLocales = locales.filter((candidate) => candidate !== locale);
 
+  it('renders the four free tools with clean localized links in the footer', () => {
+    const { getByRole } = renderHomepageLinks(locale, false);
+    const footer = getByRole('contentinfo');
+    const heading = locale === 'vi' ? 'Công cụ miễn phí' : 'Free tools';
+    const labels =
+      locale === 'vi'
+        ? ['Tạo quiz từ PDF', 'Từ văn bản', 'Từ ảnh chụp', 'Từ slide']
+        : ['Quiz from PDF', 'From text', 'From a photo', 'From slides'];
+
+    expect(footer).toHaveTextContent(heading);
+    const tools = Array.from(footer.querySelectorAll('a[href*="/try/"]'));
+    expect(tools.map((link) => link.textContent)).toEqual(labels);
+    expect(tools.map((link) => link.getAttribute('href'))).toEqual(
+      ['pdf', 'text', 'photo', 'slides'].map((tool) => `/${locale}/try/${tool}`),
+    );
+  });
+
   it.each([false, true])(
     'prefixes every internal href with the route locale (authenticated: %s)',
     (isAuthenticated) => {

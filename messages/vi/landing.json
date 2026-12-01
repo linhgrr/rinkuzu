@@ -191,6 +191,13 @@
       "terms": "Điều khoản sử dụng",
       "cookie": "Chính sách Cookie"
     },
+    "freeTools": {
+      "title": "Công cụ miễn phí",
+      "pdf": "Tạo quiz từ PDF",
+      "text": "Từ văn bản",
+      "photo": "Từ ảnh chụp",
+      "slides": "Từ slide"
+    },
     "newsletter": {
       "title": "Bản tin",
       "description": "Đăng ký nhận tin tức và ưu đãi mới nhất từ RinKuzu.",

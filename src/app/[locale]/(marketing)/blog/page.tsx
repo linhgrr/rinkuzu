@@ -83,7 +83,7 @@ export default async function BlogIndexPage({ params }: Props) {
         <div className="rounded-xl border border-line bg-[var(--bg-section)] p-4 sm:px-5">
           <a
             href={`/${blogLocale}${ROUTES.TRY_PDF}`}
-            className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm font-semibold leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
+            className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm font-semibold leading-5 text-pretty text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
           >
             {t('tryPdf')}
           </a>

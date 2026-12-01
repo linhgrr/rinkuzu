@@ -52,6 +52,7 @@ export const PRIVATE_ROUTE_PREFIXES = [
 export const NON_INDEXABLE_CRAWL_PREFIXES = [
   '/try/pdf/play',
   '/try/text/play',
+  '/try/slides/play',
   '/try/photo/play',
   '/quiz/*/flashcards',
   // Search and filter variants of the explore list; `/explore` and the topic

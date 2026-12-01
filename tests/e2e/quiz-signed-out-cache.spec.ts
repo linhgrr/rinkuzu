@@ -44,6 +44,8 @@ const question = (text: string) => ({
   type: 'single',
 });
 
+const publicDescription = 'A sample quiz description with a PDF tool link below it.';
+
 test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
   let client: MongoClient;
   let db: Db;
@@ -67,6 +69,7 @@ test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
       // An owner outside the test accounts keeps the quiz indexable, so the landing shows.
       author: new ObjectId(),
       createdAt: now,
+      description: publicDescription,
       questions: Array.from({ length: 6 }, (_, index) => question(`Cache question ${index + 1}?`)),
       slug: publicSlug,
       title: 'E2E Cache Public Quiz',
@@ -112,6 +115,31 @@ test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
     await client.close();
   });
 
+  test.describe('PDF tool link spacing', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('keeps at least 16 px between the quiz description and PDF link', async ({ page }) => {
+      for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/vi/quiz/${publicSlug}`);
+
+        const description = page.getByText(publicDescription, { exact: true });
+        const pdfLink = page.getByRole('link', {
+          name: 'Tạo quiz từ tài liệu của bạn',
+          exact: true,
+        });
+        await expect(description).toBeVisible();
+        await expect(pdfLink).toBeVisible();
+
+        const [descriptionBottom, linkTop] = await Promise.all([
+          description.evaluate((element) => element.getBoundingClientRect().bottom),
+          pdfLink.evaluate((element) => element.getBoundingClientRect().top),
+        ]);
+        expect.soft(linkTop - descriptionBottom, `${width} px viewport`).toBeGreaterThanOrEqual(16);
+      }
+    });
+  });
+
   test('the signed-out HTML is shared and session-free; each session sees only itself', async ({
     browser,
     playwright,
@@ -147,6 +175,7 @@ test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
       expect(signedOut.public.body).toContain(`/quiz/${publicSlug}"`);
       expect(signedOut.public.body).not.toContain('/signed-out/');
       expect(signedOut.public.body).toContain('E2E Cache Public Quiz');
+      expect(signedOut.public.body).toContain('href="/vi/try/pdf"');
       expect(signedOut.premium.body).toContain('E2E Cache Premium Quiz');
       expect(miss.status()).toBe(missDynamic.status());
       expect(missDynamic.headers()['cache-control'] ?? '').not.toContain('s-maxage');
@@ -173,6 +202,7 @@ test.describe('signed-out quiz page from the cache (RIN-1647)', () => {
       for (const [index, session] of sessions.entries()) {
         const other = sessions[1 - index];
         expect(session.cacheControl).not.toContain('s-maxage');
+        expect(session.body).toContain('href="/vi/try/pdf"');
         expect(session.body).toContain(session.user.email);
         expect(session.body).not.toContain(other?.user.email ?? 'missing');
       }

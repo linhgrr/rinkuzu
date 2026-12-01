@@ -12,6 +12,7 @@ const appChrome = read('src/components/app-chrome/AppChrome.tsx');
 const sectionHeading = read('src/components/ui/SectionHeading.tsx');
 const explore = read('src/features/explore/components/ExplorePageClient.tsx');
 const topicHub = read('src/app/[locale]/(app)/explore/[topic]/page.tsx');
+const globalFooter = read('src/components/GlobalFooter.tsx');
 const footer = read('src/features/landing/components/new-landing/Footer.tsx');
 const faq = read('src/app/[locale]/(marketing)/faq/page.tsx');
 const shareButtons = read('src/components/blog/ShareButtons.tsx');
@@ -65,9 +66,13 @@ describe('shared chrome touch targets', () => {
   it('footer links are 44 px rows with 8 px between them', () => {
     expect(
       footer.match(/className="inline-flex min-h-11 min-w-11 items-center rounded-sm/g),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(footer).not.toContain('space-y-3.5');
-    expect(footer.match(/<ul className="space-y-2">/g)).toHaveLength(2);
+    expect(footer.match(/<ul className="space-y-2">/g)).toHaveLength(3);
+  });
+
+  it('hides the global footer below the desktop breakpoint', () => {
+    expect(globalFooter).toContain('<div className="hidden md:block">');
   });
 
   it('FAQ category chips are 44 px tall', () => {

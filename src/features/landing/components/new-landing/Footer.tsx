@@ -1,16 +1,18 @@
 import { Link } from '@/i18n/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ROUTES } from '@/shared/constants/routes';
 
 export function Footer() {
+  const locale = useLocale();
   const t = useTranslations('landing.footer');
 
   return (
     <footer className="border-t border-white/10 bg-black text-white/70">
       <div className="max-w-7xl mx-auto px-6 py-16 md:py-20">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-12 lg:grid-cols-4 lg:gap-14 mb-14 md:mb-16">
+        <div className="mb-14 grid grid-cols-1 gap-10 md:mb-16 md:grid-cols-2 md:gap-12 lg:grid-cols-6 lg:gap-8">
           {/* Brand */}
           <div className="space-y-5">
             <Link href="/" className="inline-flex min-h-11 items-center">
@@ -29,9 +31,9 @@ export function Footer() {
 
           {/* Links */}
           <div>
-            <h4 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
               {t('links.title')}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {[
                 { label: t('links.home'), href: '/' },
@@ -54,9 +56,9 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h4 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
               {t('legal.title')}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {[
                 { label: t('legal.privacy'), href: '/privacy' },
@@ -76,17 +78,40 @@ export function Footer() {
             </ul>
           </div>
 
+          <div>
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+              {t('freeTools.title')}
+            </h2>
+            <ul className="space-y-2">
+              {[
+                { label: t('freeTools.pdf'), href: ROUTES.TRY_PDF },
+                { label: t('freeTools.text'), href: ROUTES.TRY_TEXT },
+                { label: t('freeTools.photo'), href: ROUTES.TRY_PHOTO },
+                { label: t('freeTools.slides'), href: ROUTES.TRY_SLIDES },
+              ].map((tool) => (
+                <li key={tool.href}>
+                  <a
+                    href={`/${locale}${tool.href}`}
+                    className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm font-medium leading-6 text-white/60 transition-colors hover:text-green-400 focus-visible:text-green-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400"
+                  >
+                    {tool.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
           {/* Newsletter */}
-          <div className="space-y-6">
-            <h4 className="text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+          <div className="space-y-6 lg:col-span-2">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
               {t('newsletter.title')}
-            </h4>
+            </h2>
             <p className="text-sm leading-6 text-white/55">{t('newsletter.description')}</p>
             <form
               action="mailto:support@rinkuzu.app"
               method="post"
               encType="text/plain"
-              className="flex gap-3"
+              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3"
             >
               <Input
                 type="email"
@@ -95,7 +120,7 @@ export function Footer() {
                 placeholder={t('newsletter.placeholder')}
                 aria-label={t('newsletter.placeholder')}
                 autoComplete="email"
-                className="h-11 flex-1 rounded-lg border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/40 focus-visible:border-green-500/50"
+                className="h-11 rounded-lg border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/60 focus-visible:border-green-500/50"
               />
               <Button
                 type="submit"

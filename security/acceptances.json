@@ -11,9 +11,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-fingerprinted (RIN-892, 2026-11-05): npm audit now reports the chain as via [@lhci/utils, lighthouse], so the hash moved; same lockfile, same advisories, same dev-only exposure.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-fingerprinted (RIN-892, 2026-11-05): npm audit now reports the chain as via [@lhci/utils, lighthouse], so the hash moved; same lockfile, same advisories, same dev-only exposure. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "1840439355dd5ee4296b1f8fe8af0e6144a3624e9716e1b6369243c2f9b223a2",
@@ -25,9 +25,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-fingerprinted 2026-11-03 (RIN-654): the @lhci/utils 0.16.0 release (patched lighthouse 13.6.0) narrowed the computed vulnerable range of the installed 0.15.1 to 0.13.0 - 0.15.1; same advisories, same dev-only exposure; upgrading to 0.16.0 is tracked in RIN-606.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-fingerprinted 2026-11-03 (RIN-654): the @lhci/utils 0.16.0 release (patched lighthouse 13.6.0) narrowed the computed vulnerable range of the installed 0.15.1 to 0.13.0 - 0.15.1; same advisories, same dev-only exposure; upgrading to 0.16.0 is tracked in RIN-606. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "a0cd3b9e0ee140dfdc3bebff4bac576d6d644f63d512eb2ea9403763ffe9261f",
@@ -39,9 +39,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "92dd43c4e9955237d0b6152446985651b7a8354fd77cd58f67f0f007df279b1e",
@@ -53,9 +53,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "646b62b381055eeec05f432077f7380dadc09d6667a6f02a9dfea729adfa33cb",
@@ -67,9 +67,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "8000f944c8f333bb11aded1c88a052d3bbdaaf9e40cdc64002d46532fb0f6428",
@@ -81,9 +81,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "33f8cb3ac995aa5a6ab960b44f815ac5205965058666a85fd557fdf53f927577",
@@ -95,9 +95,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "1ce58c9430b839f426faabc44130ff2deeb10aa72babde04d1993b4f1042b032",
@@ -109,9 +109,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "def8d29ae8df0a91e659d6c911d6fdfc00b58ea0dc43396d910eb46c97ec7952",
@@ -123,9 +123,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     },
     {
       "fingerprint": "6d3a02e04a25392aec10696b91431a08cedb8e33a63bd77792685aaf27b25127",
@@ -137,9 +137,9 @@
       "toolVersion": "10.9.8",
       "advisory": "GHSA-jmr9-qjv8-65gv",
       "owner": "linhgrr",
-      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it.",
-      "createdAt": "2026-11-02",
-      "expiresAt": "2026-12-02"
+      "reason": "GHSA-jmr9-qjv8-65gv and GHSA-7pqw-9j4j-h8q3 in extract-zip: symlink path traversal / arbitrary file writes when unpacking an archive. Reached only through the Lighthouse and size-limit toolchain, which uses it to unpack a Chrome build downloaded from Google over TLS during a performance run. No archive here is attacker-supplied, and none of these packages ship in the application bundle. Upstream has no patched release (extract-zip latest is 2.0.1, range <=2.0.1), and the only fix npm proposes is a semver-major change of @lhci/cli, which would take the performance gate below the version its evidence format depends on. Re-review when extract-zip publishes a fix or @puppeteer/browsers drops it. Re-checked 2026-12-01 (RIN-606): chain still dev-only (npm ls extract-zip), extract-zip latest still 2.0.1, no patched release; renewed 30 days.",
+      "createdAt": "2026-12-01",
+      "expiresAt": "2026-12-31"
     }
   ]
 }

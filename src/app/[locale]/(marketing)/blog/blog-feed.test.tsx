@@ -72,15 +72,27 @@ describe('blog feed discovery', () => {
   );
 
   it.each([
-    { locale: 'vi', name: /Theo dõi qua RSS/ },
-    { locale: 'en', name: /Subscribe via RSS/ },
-  ])('shows a visible feed link on /$locale/blog', async ({ locale, name }) => {
-    render(
-      <NextIntlClientProvider locale={locale} messages={{}}>
-        {await BlogIndexPage({ params: Promise.resolve({ locale }) })}
-      </NextIntlClientProvider>,
-    );
+    { locale: 'vi', homeLabel: 'Trang chủ', feedLabel: 'Theo dõi qua RSS' },
+    { locale: 'en', homeLabel: 'Home', feedLabel: 'Subscribe via RSS' },
+  ])(
+    'shows keyboard-visible breadcrumb and feed targets on /$locale/blog',
+    async ({ locale, homeLabel, feedLabel }) => {
+      render(
+        <NextIntlClientProvider locale={locale} messages={{}}>
+          {await BlogIndexPage({ params: Promise.resolve({ locale }) })}
+        </NextIntlClientProvider>,
+      );
 
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', `/${locale}/blog/rss.xml`);
-  });
+      const home = screen.getByRole('link', { name: homeLabel });
+      const feed = screen.getByRole('link', { name: feedLabel });
+
+      expect(home).toHaveAttribute('href', `/${locale}`);
+      expect(feed).toHaveAttribute('href', `/${locale}/blog/rss.xml`);
+      expect(feed).toHaveClass('mt-6', 'text-brand-trust');
+      for (const link of [home, feed]) {
+        expect(link).toHaveClass('inline-flex', 'min-h-11', 'min-w-11');
+        expect(link).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-offset-2');
+      }
+    },
+  );
 });

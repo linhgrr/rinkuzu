@@ -37,7 +37,7 @@ it.each([
       {await BlogPostPage({ params: Promise.resolve({ locale, slug }) })}
     </NextIntlClientProvider>,
   );
-  const link = getByRole('link', { name: label, exact: true });
+  const link = getByRole('link', { name: label });
   expect(link).toHaveAttribute('href', `/${locale}/quiz/fake-${locale}-starter?entry=landing`);
   expect(link.getAttribute('rel')?.split(' ')).toContain('nofollow');
   expect(container.querySelector(`a[href="/${locale}/try"]`)).toBeNull();

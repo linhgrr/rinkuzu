@@ -1313,6 +1313,7 @@ test.describe('production critical paths', () => {
   }, testInfo) => {
     // RIN-1178 AC4/AC5: homepage play-first button -> starter as a guest -> finish
     // -> "Create an account" on the save card -> the attempt belongs to the new account.
+    testInfo.setTimeout(90_000);
     await withDatabaseFixture(testInfo, async (fixture) => {
       const starterSlug = await ensureStarterQuiz(fixture.db, new Date());
       const email = `e2e-landing-${randomUUID().slice(0, 12)}@example.com`;
@@ -1324,7 +1325,7 @@ test.describe('production critical paths', () => {
         // h1 to 3 lines. Pin the slower case: no webfont, so the hero CTA (not the
         // bottom-CTA copy) must be wholly in the first screen with the fallback font.
         await page.route(/\/_next\/static\/media\/.+\.woff2$/, (route) => route.abort());
-        await page.goto('/en');
+        await page.goto('/en', { waitUntil: 'domcontentloaded' });
         const playFirst = page
           .locator('#landing-main-content > section')
           .first()

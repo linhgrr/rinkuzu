@@ -82,11 +82,10 @@ export class QuizTopicHubService {
         indexableQuizCount: quizzes.length,
       });
       if (!indexable) return [];
-      // Spec D15: the newest change of the topic itself or of one of its quizzes.
-      const newest = Math.max(
-        ...quizzes.map(({ lastModified }) => lastModified.getTime()),
-        topic.updatedAt?.getTime() ?? 0,
-      );
+      // The newest content change among its quizzes (RIN-2021). Not the topic's own
+      // `updatedAt`: creating a topic renumbers the others and bumps it in bulk.
+      // An indexable hub always has quizzes, so the max is finite.
+      const newest = Math.max(...quizzes.map(({ lastModified }) => lastModified.getTime()));
       return [
         {
           slug: topic.slug,
@@ -146,7 +145,7 @@ function isHubQuizIndexable(
 }
 
 function toIndexableQuiz(quiz: QuizTopicHubQuizRecord): IndexableQuiz {
-  const lastModified = quiz.updatedAt ?? quiz.createdAt;
+  const lastModified = quiz.contentUpdatedAt ?? quiz.createdAt;
   return {
     quizId: quiz.id,
     dto: {

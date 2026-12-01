@@ -57,6 +57,7 @@ export interface QuizPersistenceRecord {
   questionCount?: number;
   contentFlags?: QuizContentFlagsPersistenceRecord;
   indexHold?: QuizIndexHoldPersistenceRecord;
+  contentUpdatedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -67,7 +67,8 @@ export interface PublicQuizSitemapRecord {
   /** Texts of the first (up to 3) questions, for the content locale (RIN-1241). */
   leadQuestionTexts: readonly string[];
   createdAt: Date;
-  updatedAt?: Date;
+  /** Last content edit (RIN-2021); absent on quizzes not edited since the field existed. */
+  contentUpdatedAt?: Date;
   /** Read only with `withAuthor`; null for a deleted author. */
   author?: PublicQuizAuthorRecord | null;
 }
@@ -92,6 +93,8 @@ export interface CreateQuizData {
   tags?: string[];
   sourceDraftId?: string;
   contentFlags?: QuizContentFlags;
+  /** Set by the service on create and on title, description or question edits only (RIN-2021). */
+  contentUpdatedAt?: Date;
 }
 
 export type UpdateQuizData = Partial<
@@ -105,6 +108,7 @@ export type UpdateQuizData = Partial<
     | 'pdfUrl'
     | 'tags'
     | 'contentFlags'
+    | 'contentUpdatedAt'
   >
 >;
 

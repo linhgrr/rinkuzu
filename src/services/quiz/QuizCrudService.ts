@@ -30,6 +30,7 @@ import { QuizListDtoMapper } from '@/mappers/quiz/QuizListDtoMapper';
 import { copyQuizQuestionContentFields } from '@/lib/quiz/question-fields';
 import { revalidateQuizPages } from '@/lib/cache/quiz-page-cache';
 import { isPersonalDataFlagged, resolveQuizContentFlags } from '@/lib/quiz/personal-data';
+import { quizContentChanged } from '@/services/quiz/quiz-content-change';
 
 const MAX_SLUG_CREATE_ATTEMPTS = 20;
 
@@ -130,10 +131,11 @@ export class QuizCrudService {
     const baseSlug = generateSlug(title);
     const quizQuestions = questions.map(toQuizQuestionContent);
     // RIN-1338: kind names only; matched values are never stored or logged.
+    const now = new Date();
     const contentFlags = resolveQuizContentFlags(
       { title, description, questions: quizQuestions },
       undefined,
-      new Date(),
+      now,
     );
 
     for (let attempt = 0; attempt < MAX_SLUG_CREATE_ATTEMPTS; attempt += 1) {
@@ -150,6 +152,7 @@ export class QuizCrudService {
           questions: quizQuestions,
           visibility: submitToPremium ? 'personal' : 'public',
           contentFlags,
+          contentUpdatedAt: now,
           ...(pdfUrl !== undefined && { pdfUrl }),
           ...(sourceDraftId !== undefined && { sourceDraftId }),
         });
@@ -303,6 +306,11 @@ export class QuizCrudService {
       }
       if (current && touchesQuizContent(updateData)) {
         updateData.contentFlags = this.recheckContentFlags(current, updateData);
+      }
+      // RIN-2021: only a real title, description or question change dates the quiz
+      // for the sitemap; visibility, folder and PDF changes leave it alone.
+      if (current && quizContentChanged(current, updateData)) {
+        updateData.contentUpdatedAt = new Date();
       }
 
       if (makesPublic && withdrawal) {

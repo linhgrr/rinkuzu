@@ -7,7 +7,7 @@ export interface QuizTopicHubQuizDto {
   questionCount: number;
   /** For the card's author line (RIN-1469). */
   author: PublicQuizAuthorDto | null;
-  /** ISO date of the last change, for the hub's sitemap `lastModified`. */
+  /** ISO date of the last content edit, else creation (RIN-2021), for the hub's sitemap `lastModified`. */
   updatedAt: string;
 }
 

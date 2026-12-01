@@ -71,7 +71,7 @@ interface FakeQuiz {
   slug: string;
   authorId: string;
   createdAt: Date;
-  updatedAt?: Date;
+  contentUpdatedAt?: Date;
   title?: string;
   questionCount?: number;
   leadQuestionTexts?: string[];
@@ -83,13 +83,13 @@ function serveQuizzes(quizzes: FakeQuiz[]) {
       quizzes
         .filter((quiz) => !excludeAuthorIds.includes(quiz.authorId))
         .slice(0, limit)
-        .map(({ slug, createdAt, updatedAt, title, questionCount, leadQuestionTexts }) => ({
+        .map(({ slug, createdAt, contentUpdatedAt, title, questionCount, leadQuestionTexts }) => ({
           slug,
           title: title ?? 'Ôn tập sinh học',
           questionCount: questionCount ?? 10,
           leadQuestionTexts: leadQuestionTexts ?? ['Quang hợp diễn ra ở đâu?'],
           createdAt,
-          ...(updatedAt ? { updatedAt } : {}),
+          ...(contentUpdatedAt ? { contentUpdatedAt } : {}),
         })),
   );
 }
@@ -131,7 +131,7 @@ describe('sitemap', () => {
         slug: 'cach-ghi-nho-quiz-096007',
         authorId: 'learner-1',
         createdAt: new Date('2026-11-01T00:00:00.000Z'),
-        updatedAt: new Date('2026-11-02T00:00:00.000Z'),
+        contentUpdatedAt: new Date('2026-11-02T00:00:00.000Z'),
       },
     ]);
 
@@ -219,7 +219,8 @@ describe('sitemap', () => {
   });
 
   // RIN-1249 B5/D15: only hubs that pass `isTopicIndexable`, one vi URL each,
-  // dated by the newest change of the topic or its quizzes.
+  // dated by the newest content change of its quizzes, never by the topic's own
+  // `updatedAt`, which topic reorders bump in bulk (RIN-2021).
   it('lists eligible topic hubs only, without hreflang', async () => {
     serveQuizzes([]);
     const intro = Array.from({ length: 130 }, (_, i) => `từ${i}`).join(' ');
@@ -254,6 +255,7 @@ describe('sitemap', () => {
         personalDataFlagged: false,
         indexHold: false,
         createdAt: new Date('2026-11-01T00:00:00.000Z'),
+        ...(id === 's2' ? { contentUpdatedAt: new Date('2026-11-05T00:00:00.000Z') } : {}),
       }));
 
     const hubEntries = (await sitemap()).filter((entry) => entry.url.includes('/explore/'));
@@ -262,7 +264,7 @@ describe('sitemap', () => {
     expect(hubEntries).toEqual([
       {
         url: expect.stringMatching(/\/vi\/explore\/sinh-hoc$/),
-        lastModified: new Date('2026-11-08T00:00:00.000Z'),
+        lastModified: new Date('2026-11-05T00:00:00.000Z'),
       },
     ]);
     expect(xml).toContain('/vi/explore/sinh-hoc');
@@ -293,7 +295,7 @@ describe('sitemap', () => {
           slug: 'on-tap-sinh-hoc-000020',
           authorId: 'learner-1',
           createdAt: new Date('2026-10-01T00:00:00.000Z'),
-          updatedAt: new Date('2026-10-05T08:30:00.000Z'),
+          contentUpdatedAt: new Date('2026-10-05T08:30:00.000Z'),
         },
       ]);
       vi.useFakeTimers({ toFake: ['Date'] });
@@ -312,6 +314,31 @@ describe('sitemap', () => {
       }
       const quizUrl = [...first.keys()].find((url) => url.includes('/quiz/'));
       expect(quizUrl && first.get(quizUrl)).toBe('2026-10-05T08:30:00.000Z');
+    });
+
+    // RIN-2021: a content edit dates the quiz; a quiz never edited since the field
+    // existed falls back to its creation date, never to `updatedAt`.
+    it('dates a quiz by its last content edit, else by its creation', async () => {
+      serveQuizzes([
+        {
+          slug: 'da-sua-cau-hoi-000021',
+          authorId: 'learner-1',
+          createdAt: new Date('2026-10-01T00:00:00.000Z'),
+          contentUpdatedAt: new Date('2026-11-20T09:00:00.000Z'),
+        },
+        {
+          slug: 'chua-sua-000022',
+          authorId: 'learner-1',
+          createdAt: new Date('2026-09-15T00:00:00.000Z'),
+        },
+      ]);
+
+      const byUrl = await sitemapAt(new Date().toISOString());
+      const quizDate = (slug: string) =>
+        [...byUrl].find(([url]) => url.endsWith(`/quiz/${slug}`))?.[1];
+
+      expect(quizDate('da-sua-cau-hoi-000021')).toBe('2026-11-20T09:00:00.000Z');
+      expect(quizDate('chua-sua-000022')).toBe('2026-09-15T00:00:00.000Z');
     });
 
     it('dates every static page by its constant; blog pages by their newest post', async () => {

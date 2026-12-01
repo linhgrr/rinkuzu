@@ -264,7 +264,7 @@ export class QuizAdminService {
       slug: row.slug,
       contentLocale: detectQuizContentLocale(row.title, row.leadQuestionTexts),
       createdAt: row.createdAt.toISOString(),
-      ...(row.updatedAt ? { updatedAt: row.updatedAt.toISOString() } : {}),
+      ...(row.contentUpdatedAt ? { contentUpdatedAt: row.contentUpdatedAt.toISOString() } : {}),
     }));
   }
 

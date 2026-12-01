@@ -5,6 +5,7 @@ import { MARKETING_MESSAGE_NAMESPACES } from '@/i18n/namespaces';
 import { GlobalFooter } from '@/components/GlobalFooter';
 import { ClientOnlyMarketingAddons } from '@/components/ClientOnlyMarketingAddons';
 import { MarketingContentShell } from '@/components/marketing/MarketingContentShell';
+import { Footer } from '@/features/landing/components/new-landing/Footer';
 
 export default async function MarketingLayout({
   children,
@@ -20,7 +21,9 @@ export default async function MarketingLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <MarketingContentShell>{children}</MarketingContentShell>
-      <GlobalFooter />
+      <GlobalFooter>
+        <Footer />
+      </GlobalFooter>
       <ClientOnlyMarketingAddons />
     </NextIntlClientProvider>
   );

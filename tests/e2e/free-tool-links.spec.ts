@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+test.use({ javaScriptEnabled: false });
 
 test('home, blog index and blog post render all four localized footer links in the response', async ({
   request,
@@ -22,14 +22,21 @@ test('home, blog index and blog post render all four localized footer links in t
   }
 });
 
-test('blog PDF CTA and footer links are usable at 375 px with JavaScript disabled', async ({
-  page,
-}) => {
+test('the blog PDF CTA is visible and the footer is hidden at 375 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/en/blog');
 
   const cta = page.getByRole('link', { name: 'Try making a quiz from a PDF — no account needed' });
   await expect(cta).toBeVisible();
   await expect(cta).toHaveAttribute('href', '/en/try/pdf');
+  const footer = page.locator('footer');
+  await expect(footer).toHaveCount(1);
+  await expect(footer).toBeHidden();
+});
+
+test('the footer links are usable at 1440 px with JavaScript disabled', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/en/blog');
 
   const footer = page.getByRole('contentinfo');
   await expect(footer.getByRole('heading', { name: 'Free tools' })).toBeVisible();

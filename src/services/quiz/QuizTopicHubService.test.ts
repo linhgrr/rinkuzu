@@ -94,7 +94,7 @@ describe('QuizTopicHubService.getTopicWithIndexableQuizzes', () => {
       assignments: assign('topic-sinh', ['q3', 'q1', 'q2']),
       quizzes: [
         quiz('q1'),
-        quiz('q2', { updatedAt: new Date('2026-11-02T00:00:00.000Z') }),
+        quiz('q2', { contentUpdatedAt: new Date('2026-11-02T00:00:00.000Z') }),
         quiz('q3', { authorId: null, author: null }),
       ],
     });
@@ -228,7 +228,7 @@ describe('QuizTopicHubService.listIndexableTopics', () => {
       ],
       quizzes: [
         quiz('s1'),
-        quiz('s2', { updatedAt: new Date('2026-11-05T00:00:00.000Z') }),
+        quiz('s2', { contentUpdatedAt: new Date('2026-11-05T00:00:00.000Z') }),
         quiz('s3'),
         quiz('m1'),
         quiz('m2'),
@@ -264,16 +264,22 @@ describe('QuizTopicHubService.listIndexableTopics', () => {
     expect(calls).toEqual({ quizLookups: 1, ownerLookups: 1 });
   });
 
-  it('dates a hub by its topic edit when that is newer than every quiz (D15)', async () => {
+  // RIN-2021: creating a topic renumbers the others and bumps their `updatedAt`,
+  // so a topic's own timestamp is noise; the hub is dated by its quizzes only.
+  it('ignores a newer topic updatedAt and dates the hub by its newest quiz content', async () => {
     const { service } = buildService({
       topics: [topic({ updatedAt: new Date('2026-11-09T08:00:00.000Z') })],
       assignments: assign('topic-sinh', ['s1', 's2', 's3']),
-      quizzes: [quiz('s1'), quiz('s2'), quiz('s3')],
+      quizzes: [
+        quiz('s1'),
+        quiz('s2', { contentUpdatedAt: new Date('2026-11-03T00:00:00.000Z') }),
+        quiz('s3', { createdAt: new Date('2026-11-04T00:00:00.000Z') }),
+      ],
     });
 
     const [hub] = await service.listIndexableTopics();
 
-    expect(hub?.lastModified).toBe('2026-11-09T08:00:00.000Z');
+    expect(hub?.lastModified).toBe('2026-11-04T00:00:00.000Z');
   });
 
   it('returns an empty list when nothing is published', async () => {

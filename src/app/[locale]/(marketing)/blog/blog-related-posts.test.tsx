@@ -112,7 +112,7 @@ describe('blog post related articles', () => {
     await renderPost('vi', 'tao-quiz-tu-pdf');
 
     const section = screen.getByRole('region', { name: 'Bài viết liên quan' });
-    const link = within(section).getByRole('link');
+    const link = within(section).getByRole('link', { name: /Flashcard từ PDF/ });
     expect(link.getAttribute('href')).toBe('/vi/blog/flashcard-tu-pdf-on-thi');
     expect(link.textContent).toContain('Flashcard từ PDF');
     expect(screen.getByRole('link', { name: 'Bắt đầu miễn phí' }).getAttribute('href')).toBe(

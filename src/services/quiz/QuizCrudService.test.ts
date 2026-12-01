@@ -817,6 +817,85 @@ describe('QuizCrudService', () => {
     });
   });
 
+  // RIN-2021: the sitemap dates a quiz by its last content edit, so only a
+  // title, description or question change moves `contentUpdatedAt`.
+  describe('contentUpdatedAt', () => {
+    function editableRepository() {
+      return createQuizRepository({
+        findAccessById: vi
+          .fn()
+          .mockResolvedValue({ id: quizId, author: authorId, visibility: 'public' }),
+        findById: vi.fn().mockResolvedValue(createQuizEntity()),
+        update: vi.fn().mockResolvedValue(createQuizEntity()),
+      });
+    }
+
+    it('is set on create, from a save and from a draft', async () => {
+      const quizRepository = createQuizRepository({
+        findBySourceDraftId: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue(createQuizEntity()),
+      });
+      const service = new QuizCrudService(quizRepository);
+
+      await service.createQuiz(authorId, createRequest);
+      await service.createQuizFromDraft(authorId, 'draft-1', createRequest);
+
+      for (const [payload] of vi.mocked(quizRepository.create).mock.calls) {
+        expect(payload.contentUpdatedAt).toBeInstanceOf(Date);
+      }
+      expect(quizRepository.create).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['questions', { questions: createRequest.questions }],
+      ['title', { title: 'Renamed' }],
+      ['description', { description: 'New description' }],
+    ])('moves when an edit changes the %s', async (_field, edit) => {
+      const quizRepository = editableRepository();
+      const before = Date.now();
+
+      await new QuizCrudService(quizRepository).updateQuiz(quizId, edit, authorId);
+
+      const payload = vi.mocked(quizRepository.update).mock.calls[0]?.[1];
+      expect(payload?.contentUpdatedAt).toBeInstanceOf(Date);
+      expect(payload?.contentUpdatedAt?.getTime()).toBeGreaterThanOrEqual(before);
+    });
+
+    it.each([
+      ['a visibility toggle', { submitToPremium: true }],
+      ['a folder move', { folder: 'folder-9' }],
+      ['a PDF link change', { pdfUrl: 'https://example.com/a.pdf' }],
+      // The edit form sends every field on save; unchanged texts are not an edit.
+      [
+        'a full-form save that only ticks Premium',
+        {
+          title: ' Algebra Basics ',
+          description: '',
+          questions: [
+            { question: '2 + 2?', options: ['3', '4'], type: 'single' as const, correctIndex: 1 },
+          ],
+          submitToPremium: true,
+        },
+      ],
+    ])('stays put on %s', async (_change, edit) => {
+      const quizRepository = editableRepository();
+      const folderRepository = createFolderRepository({
+        existsOwnedById: vi.fn().mockResolvedValue(true),
+      });
+
+      await new QuizCrudService(quizRepository, folderRepository).updateQuiz(
+        quizId,
+        edit,
+        authorId,
+      );
+
+      expect(quizRepository.update).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(quizRepository.update).mock.calls[0]?.[1]).not.toHaveProperty(
+        'contentUpdatedAt',
+      );
+    });
+  });
+
   describe('deleteQuiz', () => {
     it('authorizes, deletes, and maps not-found / unexpected failures', async () => {
       const access = { id: quizId, author: authorId, visibility: 'public', slug: 'algebra-basics' };

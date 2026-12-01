@@ -22,7 +22,8 @@ export async function loadPublicQuizSitemapEntries(
     return quizzes.map((quiz) => ({
       path: `/quiz/${quiz.slug}`,
       locale: quiz.contentLocale,
-      lastModified: new Date(quiz.updatedAt ?? quiz.createdAt),
+      // RIN-2021: content edits only; `updatedAt` moves on every write and script.
+      lastModified: new Date(quiz.contentUpdatedAt ?? quiz.createdAt),
     }));
   } catch (error) {
     logger.error({ error }, failureMessage);

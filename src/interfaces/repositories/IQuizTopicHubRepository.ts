@@ -19,7 +19,8 @@ export interface QuizTopicHubQuizRecord {
   /** Under a report hold (RIN-1341). */
   indexHold: boolean;
   createdAt: Date;
-  updatedAt?: Date;
+  /** Last content edit (RIN-2021); absent on quizzes not edited since the field existed. */
+  contentUpdatedAt?: Date;
 }
 
 /** Public-side reads on `quiztopics`, `quiztopicassignments` and the assigned quizzes. */

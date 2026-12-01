@@ -187,7 +187,8 @@ export interface PublicQuizSitemapEntryDto {
   slug: string;
   contentLocale: 'vi' | 'en';
   createdAt: string;
-  updatedAt?: string;
+  /** Last content edit (RIN-2021); the sitemap falls back to `createdAt`. */
+  contentUpdatedAt?: string;
 }
 
 export type QuizQuestionDto = QuizQuestionInputDto & {

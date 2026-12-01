@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { ROUTES } from '@/shared/constants/routes';
-import { LANDING_STARTER_FALLBACK_HREF } from '@/shared/constants/starter-quiz';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/features/landing/starter-cta';
 import { imgCharacterImg, imgGroup } from './constants';
 import { LandingCtaLink } from './LandingCtaLink';
 
@@ -42,6 +42,7 @@ function GuestHeroCtas({ locale, starterHref }: { locale: string; starterHref: s
         <LandingCtaLink
           href={starterHref}
           rel="nofollow"
+          prefetch={false}
           cta="play_first"
           position="hero"
           locale={locale}

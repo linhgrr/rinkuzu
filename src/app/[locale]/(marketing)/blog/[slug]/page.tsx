@@ -8,14 +8,14 @@ import { locales } from '@/i18n/config';
 import { getLandingStarterHref } from '@/lib/dashboard-factory';
 import { toBrowserPath } from '@/lib/routing/pathname';
 import { ROUTES } from '@/shared/constants/routes';
-import { LANDING_STARTER_FALLBACK_HREF } from '@/shared/constants/starter-quiz';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/features/landing/starter-cta';
 import { buildLocalizedMetadata, canonicalFor, siteUrl } from '@/lib/seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ReadingProgressBar } from '@/components/blog/ReadingProgressBar';
 import { ShareButtons, type ShareLabels } from '@/components/blog/ShareButtons';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 import { extractHeadingsFromMarkdown } from '@/lib/blog-utils';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { MarkdownAnchor, MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { getBlogPostBySlug, type BlogPost } from '@/lib/blog/content';
 import {
   formatBlogDate,
@@ -220,8 +220,19 @@ function ArticleBody({
   starterHref: string | undefined;
 }) {
   const segments = splitBlogBody(article.content);
-  const nofollowLinkReplacements = starterHref
-    ? Object.fromEntries(BARE_TRY_HREFS.map((href) => [href, toBrowserPath(starterHref, locale)]))
+  const localizedStarterHref = starterHref ? toBrowserPath(starterHref, locale) : undefined;
+  const anchor: typeof MarkdownAnchor | undefined = localizedStarterHref
+    ? ({ href, children }) => {
+        const isBareTry = href !== undefined && BARE_TRY_HREFS.includes(href);
+        return (
+          <MarkdownAnchor
+            href={isBareTry ? localizedStarterHref : href}
+            rel={isBareTry ? 'noopener noreferrer nofollow' : undefined}
+          >
+            {children}
+          </MarkdownAnchor>
+        );
+      }
     : undefined;
   // Content-derived keys: a duplicate segment keeps its occurrence number.
   const keys = toStableContentEntries(
@@ -249,7 +260,7 @@ function ArticleBody({
             key={keys[index]}
             content={segment.content}
             headingIds
-            nofollowLinkReplacements={nofollowLinkReplacements}
+            anchor={anchor}
           />
         ) : (
           <Fragment key={keys[index]}>

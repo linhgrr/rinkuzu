@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
-import { LANDING_STARTER_FALLBACK_HREF } from '@/shared/constants/starter-quiz';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/features/landing/starter-cta';
 import { imgGroup11 } from './constants';
 import { LandingCtaLink } from './LandingCtaLink';
 
@@ -40,6 +40,7 @@ function GuestBottomCtas({ locale, starterHref }: { locale: string; starterHref:
       <LandingCtaLink
         href={starterHref}
         rel="nofollow"
+        prefetch={false}
         cta="play_first"
         position="bottom"
         locale={locale}

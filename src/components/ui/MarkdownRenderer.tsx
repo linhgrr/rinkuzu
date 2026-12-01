@@ -1,4 +1,4 @@
-import { memo, Suspense, type ReactNode } from 'react';
+import { memo, Suspense, type ComponentPropsWithoutRef } from 'react';
 import dynamic from 'next/dynamic';
 import ReactMarkdown, { defaultUrlTransform, type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -20,8 +20,7 @@ export interface MarkdownRendererProps {
    * Off by default so quiz and question markdown never gains ids.
    */
   headingIds?: boolean;
-  /** Exact markdown hrefs to replace with a parameterized URL marked nofollow. */
-  nofollowLinkReplacements?: Readonly<Record<string, string>> | undefined;
+  anchor?: Components['a'];
 }
 
 const variantClasses: Record<MarkdownRendererVariant, string> = {
@@ -63,20 +62,16 @@ function MathMarkdown(props: Options) {
 // Clear the sticky blog header when a TOC link scrolls a heading into view.
 const HEADING_ID_CLASSES = '[&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24';
 
-function MarkdownLink({
+export function MarkdownAnchor({
   href,
   children,
-  nofollow = false,
-}: {
-  href?: string | undefined;
-  children?: ReactNode;
-  nofollow?: boolean;
-}) {
+  rel = 'noopener noreferrer',
+}: Pick<ComponentPropsWithoutRef<'a'>, 'href' | 'children' | 'rel'>) {
   return (
     <a
       href={href}
       target="_blank"
-      rel={nofollow ? 'noopener noreferrer nofollow' : 'noopener noreferrer'}
+      rel={rel}
       className="text-brand-trust hover:text-green-700 underline"
     >
       {children}
@@ -125,7 +120,7 @@ const MARKDOWN_COMPONENTS: Components = {
       {children}
     </td>
   ),
-  a: MarkdownLink,
+  a: MarkdownAnchor,
 };
 
 const HEADING_DISALLOWED_ELEMENTS = [
@@ -151,7 +146,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
   variant = 'document',
   headingLevel,
   headingIds = false,
-  nofollowLinkReplacements,
+  anchor,
 }: MarkdownRendererProps) {
   const normalizedContent = normalizeMarkdownContent(content);
   const disallowedElements = headingLevel
@@ -180,22 +175,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
     rehypePlugins: headingIds ? HEADING_ID_REHYPE_PLUGINS : DEFAULT_REHYPE_PLUGINS,
     skipHtml: true,
     urlTransform: defaultUrlTransform,
-    components: nofollowLinkReplacements
-      ? {
-          ...MARKDOWN_COMPONENTS,
-          a: ({ href, children }) => {
-            const replacement =
-              href && Object.hasOwn(nofollowLinkReplacements, href)
-                ? nofollowLinkReplacements[href]
-                : undefined;
-            return (
-              <MarkdownLink href={replacement ?? href} nofollow={replacement !== undefined}>
-                {children}
-              </MarkdownLink>
-            );
-          },
-        }
-      : MARKDOWN_COMPONENTS,
+    components: anchor ? { ...MARKDOWN_COMPONENTS, a: anchor } : MARKDOWN_COMPONENTS,
     ...(disallowedElements ? { disallowedElements, unwrapDisallowed: true } : {}),
   };
 

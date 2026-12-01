@@ -1,5 +1,4 @@
 import { QUIZ_TOPIC_SLUG_PATTERN } from '@/shared/constants/quiz-topic';
-import { ROUTES } from '@/shared/constants/routes';
 
 /**
  * Post-sign-in starter quiz (RIN-913). `/start` sends a new learner to
@@ -13,9 +12,6 @@ export const ACTIVATION_EMAIL_ENTRY = 'activation_email';
 
 /** The homepage play-first button opens a guest starter quiz with this entry (RIN-1178). */
 export const LANDING_ENTRY = 'landing';
-
-/** Let the redirect retry starter resolution when the cached page has no eligible starter. */
-export const LANDING_STARTER_FALLBACK_HREF = `${ROUTES.TRY}?entry=${LANDING_ENTRY}`;
 
 /** CTAs on a public quiz's landing view start the player with this entry (RIN-1241 E17). */
 export const QUIZ_LANDING_ENTRY = 'quiz_landing';

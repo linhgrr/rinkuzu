@@ -31,6 +31,7 @@ function toProgress(dto: GuestDraftStatusDto): GuestDraftProgress {
     percent: Math.max(0, Math.min(100, Math.round(dto.progressPercent))),
     questionCount: dto.questionCount,
     title: dto.title,
+    failureReason: dto.failureReason,
     complete: dto.complete,
     completion: dto.completion,
   };

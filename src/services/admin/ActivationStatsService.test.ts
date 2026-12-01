@@ -139,10 +139,11 @@ function setup(now = NOW) {
           weekStart: new Date('2026-10-12T00:00:00.000Z'),
           activatedByEntry: {
             blog: 2,
-            landing: 1,
+            landing: 0,
             post_signin_starter: 0,
             activation_email: 0,
             hub: 0,
+            draft_failed: 1,
             none: 1,
           },
           blogPosts: [
@@ -307,10 +308,11 @@ describe('ActivationStatsService', () => {
       complete: true,
       activatedByEntry: {
         blog: 2,
-        landing: 1,
+        landing: 0,
         post_signin_starter: 0,
         activation_email: 0,
         hub: 0,
+        draft_failed: 1,
         none: 1,
       },
       blogPosts: [
@@ -348,6 +350,7 @@ describe('ActivationStatsService', () => {
         post_signin_starter: 0,
         activation_email: 0,
         hub: 0,
+        draft_failed: 0,
         none: 0,
       },
       blogPosts: [],
@@ -636,6 +639,7 @@ describe('ActivationStatsService', () => {
           expect(Object.keys(value as object).sort()).toEqual([
             'activation_email',
             'blog',
+            'draft_failed',
             'hub',
             'landing',
             'none',

@@ -2216,6 +2216,74 @@ test.describe('production critical paths', () => {
     });
   });
 
+  test('recovers from a failed guest draft with an attributed starter quiz @critical-quiz-draft-recovery', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(60_000);
+    await withDatabaseFixture(testInfo, async ({ db }) => {
+      const starterSlug = await ensureStarterQuiz(db, new Date());
+      await recordAnalyticsEvents(page);
+      await page.route('**/api/guest-drafts/text', (route) =>
+        route.fulfill({
+          status: 201,
+          json: {
+            success: true,
+            data: { status: 'processing', progressPercent: 0, questionCount: 0, title: null },
+          },
+        }),
+      );
+      await page.route('**/api/guest-drafts/status', (route) =>
+        route.fulfill({
+          json: {
+            success: true,
+            data: {
+              status: 'failed',
+              progressPercent: 0,
+              questionCount: 0,
+              title: null,
+              failureReason: null,
+            },
+          },
+        }),
+      );
+      await page.goto('/en/try/text', { waitUntil: 'domcontentloaded' });
+      const textbox = page.getByRole('textbox');
+      await expect
+        .poll(() =>
+          textbox.evaluate((node) =>
+            Object.keys(node).some((key) => key.startsWith('__reactProps$')),
+          ),
+        )
+        .toBe(true);
+      await textbox.fill('Fake e2e notes about cells. '.repeat(10));
+      await page.getByRole('button', { name: GUEST_UPLOAD_COPY.en.create, exact: true }).click();
+
+      const readyQuiz = page.getByRole('link', { name: 'Play a ready quiz now' });
+      await expect(readyQuiz).toHaveAttribute('href', '/en/try?entry=draft_failed');
+      await readyQuiz.click();
+      await expect(page).toHaveURL(`/en/quiz/${starterSlug}?entry=draft_failed`, {
+        timeout: 20_000,
+      });
+      await expect
+        .poll(() => analyticsEventProperties(page, 'quiz_started'))
+        .toMatchObject({ entry: 'draft_failed' });
+
+      let attemptId: ObjectId | undefined;
+      try {
+        await submitStarterQuiz(page, starterSlug);
+        attemptId = new ObjectId(new URL(page.url()).searchParams.get('attemptId') ?? '');
+        await expect
+          .poll(() => quizCompletedProperties(page))
+          .toMatchObject({ entry: 'draft_failed', authenticated: false });
+        expect(await db.collection('attempts').findOne({ _id: attemptId })).toMatchObject({
+          entry: 'draft_failed',
+        });
+      } finally {
+        if (attemptId) await db.collection('attempts').deleteOne({ _id: attemptId });
+      }
+    });
+  });
+
   test('refuses a legacy .ppt signed out with its own message and no request @critical-quiz-guest-draft-upload', async ({
     page,
   }) => {

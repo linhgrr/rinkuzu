@@ -12,6 +12,7 @@ import {
 import {
   GuestDraftFailedCard,
   GuestDraftProgressCard,
+  GuestDraftReadyQuizLink,
 } from '@/features/guest-draft/components/GuestDraftProgressCard';
 import { useGuestImageDraft } from '@/features/guest-draft/hooks/useGuestImageDraft';
 import type { GuestUploadState } from '@/features/guest-draft/lib/guest-upload-state';
@@ -53,16 +54,19 @@ function PhotoUnavailableCard() {
   const t = useTranslations('guestDraft.photo');
   return (
     <Card variant="bordered" role="alert" className="space-y-4 border-red-200 bg-red-50 p-5 sm:p-6">
-      <div className="flex items-start gap-3 text-red-700">
-        <HiOutlineExclamationCircle className="mt-0.5 size-6 flex-shrink-0" aria-hidden="true" />
+      <div className="flex items-start justify-between gap-3 text-red-700">
         <div className="min-w-0">
           <h2 className="font-semibold">{t('unavailableTitle')}</h2>
-          <p className="mt-1 text-sm">{t('unavailableBody')}</p>
+          <p className="mt-2 text-sm leading-normal">{t('unavailableBody')}</p>
         </div>
+        <HiOutlineExclamationCircle className="size-6 shrink-0" aria-hidden="true" />
       </div>
-      <Link href={ROUTES.TRY_TEXT} className="btn btn-primary w-full sm:w-auto">
-        {t('pasteTextLink')}
-      </Link>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <GuestDraftReadyQuizLink primary />
+        <Link href={ROUTES.TRY_TEXT} className="btn btn-ghost w-full sm:w-auto">
+          {t('pasteTextLink')}
+        </Link>
+      </div>
     </Card>
   );
 }
@@ -92,6 +96,7 @@ function FlowBody({ flow, photos }: FlowBodyProps) {
     return (
       <GuestDraftFailedCard
         source="image"
+        paused={state.progress?.failureReason === 'ocr_failed'}
         onRetry={() => void flow.submit(photos.blobs)}
         onChooseAnother={flow.edit}
       />

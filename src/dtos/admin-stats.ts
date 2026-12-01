@@ -200,6 +200,7 @@ const activationEntryCountsSchema = z
     post_signin_starter: countSchema,
     activation_email: countSchema,
     hub: countSchema,
+    draft_failed: countSchema,
     none: countSchema,
   })
   .strict();

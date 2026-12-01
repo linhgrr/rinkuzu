@@ -113,7 +113,7 @@ describe('activation by entry point', () => {
     const token = randomBytes(32).toString('base64url');
     const guestTakenAt = plus(signupAt, -HOUR);
     const recorded = await repository.recordSubmittedAttempt(
-      submission(token, guestTakenAt, { entry: 'activation_email' }),
+      submission(token, guestTakenAt, { entry: 'draft_failed' }),
     );
     const blogToken = randomBytes(32).toString('base64url');
     const blogGuest = await repository.recordSubmittedAttempt(
@@ -133,7 +133,7 @@ describe('activation by entry point', () => {
       await db.collection('attempts').findOne({ _id: new Types.ObjectId(hubGuest.id) }),
     ).toMatchObject({ entry: 'hub', topic: 'tieng-anh-lop-10' });
 
-    // P8 claims the activation-email guest attempt right after signup.
+    // P8 claims the recovery quiz attempt right after signup.
     const claimedAt = plus(signupAt, 30 * 60_000);
     const claimed = await new GuestAttemptClaimService(repository, () => claimedAt).claim(
       ids.p8.toHexString(),
@@ -143,7 +143,7 @@ describe('activation by entry point', () => {
     const stored = await db
       .collection('attempts')
       .findOne({ _id: new Types.ObjectId(recorded.id) });
-    expect(stored).toMatchObject({ user: ids.p8, claimedAt, entry: 'activation_email' });
+    expect(stored).toMatchObject({ user: ids.p8, claimedAt, entry: 'draft_failed' });
 
     await db.collection('attempts').insertMany([
       // P1: first attempt from a blog post; a later landing attempt does not change it.
@@ -187,8 +187,9 @@ describe('activation by entry point', () => {
           blog: 3,
           landing: 1,
           post_signin_starter: 0,
-          activation_email: 1,
+          activation_email: 0,
           hub: 1,
+          draft_failed: 1,
           none: 2,
         },
         blogPosts: [

@@ -116,6 +116,7 @@ function FlowBody({ flow, slides }: { flow: Flow; slides: boolean }) {
     return (
       <GuestDraftFailedCard
         office={office}
+        paused={state.progress?.failureReason === 'ocr_failed'}
         onRetry={() => void flow.submit()}
         onChooseAnother={flow.remove}
       />

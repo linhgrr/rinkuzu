@@ -134,10 +134,11 @@ function makeService() {
             weekStart: W44,
             activatedByEntry: {
               blog: 1,
-              landing: 1,
+              landing: 0,
               post_signin_starter: 1,
               activation_email: 0,
               hub: 0,
+              draft_failed: 1,
               none: 1,
             },
             blogPosts: [{ post: 'fake-post', activated: 1 }],

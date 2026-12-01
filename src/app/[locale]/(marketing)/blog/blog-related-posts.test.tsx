@@ -109,7 +109,7 @@ describe('blog post related articles', () => {
     await renderPost('vi');
 
     const section = screen.getByRole('region', { name: 'Bài viết liên quan' });
-    const link = within(section).getByRole('link');
+    const link = within(section).getByRole('link', { name: /Đồ thị kiến thức/ });
     expect(link.getAttribute('href')).toBe(`/vi/blog/${OTHER_SLUG}`);
     expect(link.textContent).toContain('Đồ thị kiến thức');
     expect(screen.getByRole('link', { name: 'Bắt đầu miễn phí' }).getAttribute('href')).toBe(

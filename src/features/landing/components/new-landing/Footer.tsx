@@ -31,9 +31,9 @@ export function Footer() {
 
           {/* Links */}
           <div>
-            <h4 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
               {t('links.title')}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {[
                 { label: t('links.home'), href: '/' },
@@ -56,9 +56,9 @@ export function Footer() {
 
           {/* Legal */}
           <div>
-            <h4 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+            <h2 className="mb-4 text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
               {t('legal.title')}
-            </h4>
+            </h2>
             <ul className="space-y-2">
               {[
                 { label: t('legal.privacy'), href: '/privacy' },
@@ -103,9 +103,9 @@ export function Footer() {
 
           {/* Newsletter */}
           <div className="space-y-6 lg:col-span-2">
-            <h4 className="text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-white/90">
               {t('newsletter.title')}
-            </h4>
+            </h2>
             <p className="text-sm leading-6 text-white/55">{t('newsletter.description')}</p>
             <form
               action="mailto:support@rinkuzu.app"
@@ -120,7 +120,7 @@ export function Footer() {
                 placeholder={t('newsletter.placeholder')}
                 aria-label={t('newsletter.placeholder')}
                 autoComplete="email"
-                className="h-11 rounded-lg border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/40 focus-visible:border-green-500/50"
+                className="h-11 rounded-lg border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/60 focus-visible:border-green-500/50"
               />
               <Button
                 type="submit"

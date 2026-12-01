@@ -80,12 +80,14 @@ export default async function BlogIndexPage({ params }: Props) {
       </header>
 
       <div className="max-w-3xl mx-auto px-6 py-16 space-y-12">
-        <a
-          href={`/${blogLocale}${ROUTES.TRY_PDF}`}
-          className="flex min-h-11 items-center rounded-xl border border-line bg-[var(--bg-section)] px-4 py-3 text-sm font-semibold leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust sm:px-5"
-        >
-          {t('tryPdf')}
-        </a>
+        <div className="rounded-xl border border-line bg-[var(--bg-section)] p-4 sm:px-5">
+          <a
+            href={`/${blogLocale}${ROUTES.TRY_PDF}`}
+            className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm font-semibold leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
+          >
+            {t('tryPdf')}
+          </a>
+        </div>
         <TryQuizCard
           labels={{
             heading: t('tryQuiz.heading'),

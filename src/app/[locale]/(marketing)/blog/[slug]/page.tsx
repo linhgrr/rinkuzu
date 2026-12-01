@@ -4,6 +4,11 @@ import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { Fragment } from 'react';
 import { notFound } from 'next/navigation';
+import { locales } from '@/i18n/config';
+import { getLandingStarterHref } from '@/lib/dashboard-factory';
+import { toBrowserPath } from '@/lib/routing/pathname';
+import { ROUTES } from '@/shared/constants/routes';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/shared/constants/starter-quiz';
 import { buildLocalizedMetadata, canonicalFor, siteUrl } from '@/lib/seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ReadingProgressBar } from '@/components/blog/ReadingProgressBar';
@@ -40,6 +45,8 @@ export const revalidate = 3600;
 const SHARE_NETWORKS = ['Twitter', 'LinkedIn', 'Facebook'] as const;
 const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
+const BARE_TRY_HREFS = [ROUTES.TRY, ...locales.map((locale) => toBrowserPath(ROUTES.TRY, locale))];
+const BARE_TRY_TARGET = /\/try(?=[\s)>]|$)/;
 
 export function generateStaticParams(): Array<{ slug: string }> {
   return getBlogArticleSlugs().map((slug) => ({ slug }));
@@ -205,12 +212,17 @@ function ArticleBody({
   article,
   locale,
   labels,
+  starterHref,
 }: {
   article: BlogPost;
   locale: string;
   labels: TryQuizCardLabels;
+  starterHref: string | undefined;
 }) {
   const segments = splitBlogBody(article.content);
+  const nofollowLinkReplacements = starterHref
+    ? Object.fromEntries(BARE_TRY_HREFS.map((href) => [href, toBrowserPath(starterHref, locale)]))
+    : undefined;
   // Content-derived keys: a duplicate segment keeps its occurrence number.
   const keys = toStableContentEntries(
     segments.map((segment) =>
@@ -233,7 +245,12 @@ function ArticleBody({
     <>
       {segments.map((segment, index) =>
         segment.kind === 'markdown' ? (
-          <MarkdownRenderer key={keys[index]} content={segment.content} headingIds />
+          <MarkdownRenderer
+            key={keys[index]}
+            content={segment.content}
+            headingIds
+            nofollowLinkReplacements={nofollowLinkReplacements}
+          />
         ) : (
           <Fragment key={keys[index]}>
             {card('blog_inline', segment.teaser ?? article.quiz?.teaser)}
@@ -260,7 +277,10 @@ export default async function BlogPostPage({ params }: Props) {
   const postUrl = canonicalFor(locale, `/blog/${article.slug}`);
   const headings = extractHeadingsFromMarkdown(article.content);
   const readTime = article.articleReadTimeMinutes ?? article.readTimeMinutes;
-  const t = await getTranslations({ locale, namespace: 'blog' });
+  const [t, starterHref] = await Promise.all([
+    getTranslations({ locale, namespace: 'blog' }),
+    BARE_TRY_TARGET.test(article.content) ? getLandingStarterHref(locale) : undefined,
+  ]);
   const tryQuizLabels = {
     heading: t('tryQuiz.heading'),
     meta: t('tryQuiz.meta'),
@@ -356,7 +376,12 @@ export default async function BlogPostPage({ params }: Props) {
 
         {/* Article content — centered */}
         <div className="max-w-3xl mx-auto">
-          <ArticleBody article={article} locale={locale} labels={tryQuizLabels} />
+          <ArticleBody
+            article={article}
+            locale={locale}
+            labels={tryQuizLabels}
+            starterHref={starterHref === null ? LANDING_STARTER_FALLBACK_HREF : starterHref}
+          />
 
           <ShareButtons url={postUrl} title={article.title} labels={shareLabels} />
 

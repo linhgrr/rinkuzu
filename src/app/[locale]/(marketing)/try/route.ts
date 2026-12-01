@@ -42,8 +42,7 @@ const resolveHref = async (locale: string, query: URLSearchParams): Promise<stri
 };
 
 /**
- * Play-first target (RIN-1178). The homepage is force-static, so the starter is picked
- * here: guests (and signed-in visitors) go straight into the first eligible starter quiz
+ * Play-first redirect (RIN-1178). Guests and signed-in visitors go to the first eligible starter quiz
  * for the page locale, or to the public quiz list when there is none. A blog card
  * (`?entry=blog&post=<slug>[&quiz=<slug>]`, RIN-1258) opens its quiz when it is playable,
  * else the same starter, keeping entry and post. A route handler, not a page, so the

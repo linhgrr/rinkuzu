@@ -1,12 +1,13 @@
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
-import { ROUTES } from '@/shared/constants/routes';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/shared/constants/starter-quiz';
 import { imgGroup11 } from './constants';
 import { LandingCtaLink } from './LandingCtaLink';
 
 interface BottomCtaProps {
   isAuthenticated?: boolean;
   locale: string;
+  starterHref?: string | null;
 }
 
 function UploadCta({ isVi }: { isVi: boolean }) {
@@ -32,12 +33,13 @@ function UploadCta({ isVi }: { isVi: boolean }) {
 }
 
 /** Signed-out bottom CTAs (RIN-1178): the play-first starter quiz first, upload second. */
-function GuestBottomCtas({ locale }: { locale: string }) {
+function GuestBottomCtas({ locale, starterHref }: { locale: string; starterHref: string }) {
   const isVi = locale === 'vi';
   return (
     <div className="flex w-full flex-col items-center gap-4 sm:w-auto sm:flex-row">
       <LandingCtaLink
-        href={ROUTES.TRY}
+        href={starterHref}
+        rel="nofollow"
         cta="play_first"
         position="bottom"
         locale={locale}
@@ -62,7 +64,11 @@ function GuestBottomCtas({ locale }: { locale: string }) {
   );
 }
 
-export default function BottomCta({ isAuthenticated = false, locale }: BottomCtaProps) {
+export default function BottomCta({
+  isAuthenticated = false,
+  locale,
+  starterHref,
+}: BottomCtaProps) {
   const isVi = locale === 'vi';
 
   return (
@@ -87,7 +93,14 @@ export default function BottomCta({ isAuthenticated = false, locale }: BottomCta
         </p>
       </div>
 
-      {isAuthenticated ? <UploadCta isVi={isVi} /> : <GuestBottomCtas locale={locale} />}
+      {isAuthenticated ? (
+        <UploadCta isVi={isVi} />
+      ) : (
+        <GuestBottomCtas
+          locale={locale}
+          starterHref={starterHref ?? LANDING_STARTER_FALLBACK_HREF}
+        />
+      )}
     </div>
   );
 }

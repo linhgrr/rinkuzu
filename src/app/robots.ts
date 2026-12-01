@@ -8,19 +8,9 @@ function localizedDisallow(path: string): string[] {
   return locales.map((locale) => (normalized === '/' ? `/${locale}` : `/${locale}${normalized}`));
 }
 
-// AI / LLM crawlers: explicitly welcome on public pages.
-const NAMED_CRAWLERS = [
-  'GPTBot',
-  'ChatGPT-User',
-  'ClaudeBot',
-  'Claude-WebBot',
-  'Google-Extended',
-  'OAI-SearchBot',
-  'PerplexityBot',
-  'Diffbot',
-  'Bytespider',
-  'Applebot-Extended',
-] as const;
+// AI search and retrieval crawlers can access public pages. Cloudflare's managed block
+// supplies the explicit rules that block training crawlers.
+const NAMED_CRAWLERS = ['ChatGPT-User', 'OAI-SearchBot', 'PerplexityBot'] as const;
 
 export default function robots(): MetadataRoute.Robots {
   const disallow = [

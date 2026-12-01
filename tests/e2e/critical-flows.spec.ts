@@ -1311,7 +1311,7 @@ test.describe('production critical paths', () => {
   test('plays the starter from the homepage as a guest and claims it on sign-up @critical-quiz-landing', async ({
     page,
   }, testInfo) => {
-    // RIN-1178 AC4/AC5: homepage play-first button -> /try -> starter as a guest -> finish
+    // RIN-1178 AC4/AC5: homepage play-first button -> starter as a guest -> finish
     // -> "Create an account" on the save card -> the attempt belongs to the new account.
     await withDatabaseFixture(testInfo, async (fixture) => {
       const starterSlug = await ensureStarterQuiz(fixture.db, new Date());
@@ -1330,6 +1330,8 @@ test.describe('production critical paths', () => {
           .first()
           .getByRole('link', { name: 'Try a 2-minute quiz, no account' });
         await expect(playFirst).toBeInViewport({ ratio: 1 });
+        await expect(playFirst).toHaveAttribute('rel', 'nofollow');
+        await expect(page.locator('a[href="/en/try"]')).toHaveCount(0);
         await expect
           .poll(() =>
             playFirst.evaluate((node) =>
@@ -1337,7 +1339,6 @@ test.describe('production critical paths', () => {
             ),
           )
           .toBe(true);
-        // A client-side navigation through the /try redirect: no new `load` event to wait for.
         await playFirst.click();
         await expect(page).toHaveURL(new RegExp(`/en/quiz/${starterSlug}\\?entry=landing$`));
         await expect

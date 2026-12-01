@@ -2,18 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isAllowedByRule, robotsRuleFor } from '../../tests/helpers/robots-match';
 import robots from './robots';
 
-const NAMED_CRAWLERS = [
-  'GPTBot',
-  'ChatGPT-User',
-  'ClaudeBot',
-  'Claude-WebBot',
-  'Google-Extended',
-  'OAI-SearchBot',
-  'PerplexityBot',
-  'Diffbot',
-  'Bytespider',
-  'Applebot-Extended',
-];
+const NAMED_CRAWLERS = ['ChatGPT-User', 'OAI-SearchBot', 'PerplexityBot'];
 
 // Pages we want indexed (RIN-1246) stay crawlable for every group.
 const ALLOWED = [
@@ -52,6 +41,14 @@ const DISALLOWED = [
 ];
 
 describe('robots', () => {
+  it('defines one group per search or retrieval crawler and one wildcard group', () => {
+    const rules = robots().rules;
+    expect((Array.isArray(rules) ? rules : [rules]).map((rule) => rule.userAgent)).toEqual([
+      ...NAMED_CRAWLERS,
+      '*',
+    ]);
+  });
+
   it.each(['*', ...NAMED_CRAWLERS])('%s may crawl the pages we want indexed', (userAgent) => {
     const rule = robotsRuleFor(robots(), userAgent);
     for (const path of ALLOWED) expect(isAllowedByRule(rule, path), path).toBe(true);

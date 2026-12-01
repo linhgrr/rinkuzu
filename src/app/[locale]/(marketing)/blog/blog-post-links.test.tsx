@@ -18,13 +18,30 @@ vi.mock('next-intl/server', () => import('../../../../../tests/helpers/blog-intl
 vi.mock('@/components/blog/ReadingProgressBar', () => ({ ReadingProgressBar: () => null }));
 vi.mock('@/components/blog/ShareButtons', () => ({ ShareButtons: () => null }));
 vi.mock('@/components/blog/TableOfContents', () => ({ TableOfContents: () => null }));
-vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
+vi.mock('@/lib/dashboard-factory', () => ({
+  getLandingStarterHref: async (locale: string) => `/quiz/fake-${locale}-starter?entry=landing`,
+}));
 
 // The two posts migrated to content/blog in RIN-404 keep their URLs.
 const posts = [
   { slug: 'ai-powered-quiz-generation-guide' },
   { slug: 'knowledge-graphs-adaptive-learning-pdfs' },
 ];
+
+it.each([
+  ['vi', 'tao-quiz-tu-pdf', 'dùng thử'],
+  ['en', 'pdf-to-quiz', 'try it first'],
+])('links the /%s article directly to the localized starter quiz', async (locale, slug, label) => {
+  const { container, getByRole } = render(
+    <NextIntlClientProvider locale={locale} messages={{}}>
+      {await BlogPostPage({ params: Promise.resolve({ locale, slug }) })}
+    </NextIntlClientProvider>,
+  );
+  const link = getByRole('link', { name: label, exact: true });
+  expect(link).toHaveAttribute('href', `/${locale}/quiz/fake-${locale}-starter?entry=landing`);
+  expect(link.getAttribute('rel')?.split(' ')).toContain('nofollow');
+  expect(container.querySelector(`a[href="/${locale}/try"]`)).toBeNull();
+});
 
 describe.each(locales)('blog posts on /%s', (locale) => {
   it.each(posts)('$slug links back to the faq and the upload CTA', async ({ slug }) => {

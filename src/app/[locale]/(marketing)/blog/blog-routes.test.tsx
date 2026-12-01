@@ -37,6 +37,7 @@ vi.mock('@/lib/blog/content', async (importOriginal) => {
   const migrated = new Set([
     'ai-powered-quiz-generation-guide',
     'knowledge-graphs-adaptive-learning-pdfs',
+    'tao-quiz-tu-pdf',
   ]);
   const getAllBlogPosts = () => actual.getAllBlogPosts().filter((post) => migrated.has(post.slug));
   return {
@@ -67,7 +68,7 @@ describe('blog routes from content/blog', () => {
     expect(authorParams()).toEqual([{ slug: 'rinkuzu-team' }]);
   });
 
-  it.each(['en', 'vi'] as const)(
+  it.each(['en'] as const)(
     'renders the AI guide article on /%s from its frontmatter',
     async (locale) => {
       renderIn(locale, await BlogPostPage({ params: Promise.resolve({ locale, slug: AI_GUIDE }) }));
@@ -91,6 +92,12 @@ describe('blog routes from content/blog', () => {
       expect(screen.getByText(blogMessages[locale].nav.noPrevious)).toBeInTheDocument();
     },
   );
+
+  it('redirects the old vi AI guide URL to its English article', async () => {
+    await expect(
+      BlogPostPage({ params: Promise.resolve({ locale: 'vi', slug: AI_GUIDE }) }),
+    ).rejects.toMatchObject({ digest: `NEXT_REDIRECT;replace;/en/blog/${AI_GUIDE};308;` });
+  });
 
   it('links the older post back to the newer one', async () => {
     renderIn(
@@ -123,11 +130,8 @@ describe('blog routes from content/blog', () => {
     },
     {
       locale: 'vi',
-      titles: [
-        'AI biến tài liệu PDF thành quiz cá nhân hóa như thế nào?',
-        'Đồ thị kiến thức và phân loại Bloom: Hướng dẫn toàn diện',
-      ],
-      meta: '27 tháng 3, 2026 · 8 phút đọc',
+      titles: ['Tạo quiz từ PDF: 4 bước biến giáo trình thành đề trắc nghiệm'],
+      meta: /9 tháng 11, 2026 ·/,
     },
   ])('lists the posts newest first on /$locale/blog', async ({ locale, titles, meta }) => {
     renderIn(locale, await BlogIndexPage({ params: Promise.resolve({ locale }) }));
@@ -138,7 +142,8 @@ describe('blog routes from content/blog', () => {
       .filter((heading) => heading.closest('a'));
     expect(cards.map((card) => card.textContent)).toEqual(titles);
     expect(screen.getByText(meta)).toBeInTheDocument();
-    expect(cards[1]?.closest('a')).toHaveAttribute('href', `/${locale}/blog/${KNOWLEDGE_GRAPHS}`);
+    const slug = locale === 'vi' ? 'tao-quiz-tu-pdf' : AI_GUIDE;
+    expect(cards[0]?.closest('a')).toHaveAttribute('href', `/${locale}/blog/${slug}`);
   });
 
   it.each(['en', 'vi'])('lists the author articles on /%s/blog/authors', async (locale) => {
@@ -148,9 +153,10 @@ describe('blog routes from content/blog', () => {
     );
 
     const articles = screen.getAllByRole('heading', { level: 3 });
-    expect(articles).toHaveLength(2);
+    expect(articles).toHaveLength(locale === 'vi' ? 1 : 2);
     expect(within(articles[0]?.closest('a') as HTMLElement).getByText(/2026/)).toBeInTheDocument();
-    expect(articles[0]?.closest('a')).toHaveAttribute('href', `/${locale}/blog/${AI_GUIDE}`);
+    const slug = locale === 'vi' ? 'tao-quiz-tu-pdf' : AI_GUIDE;
+    expect(articles[0]?.closest('a')).toHaveAttribute('href', `/${locale}/blog/${slug}`);
   });
 
   // A post scheduled by a future `date` must go live without a deploy (RIN-1329):

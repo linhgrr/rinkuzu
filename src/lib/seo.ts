@@ -42,6 +42,20 @@ export function languageAlternates(
   return map;
 }
 
+export type LocalePaths = Partial<Record<Locale, string>>;
+
+/** hreflang for translations with their own paths, using the default locale when available. */
+export function languageAlternatesForPaths(paths: LocalePaths): Record<string, string> {
+  const languages: Record<string, string> = {};
+  for (const locale of locales) {
+    const path = paths[locale];
+    if (path) languages[locale] = canonicalFor(locale, path);
+  }
+  const defaultUrl = languages[defaultLocale];
+  if (defaultUrl) languages['x-default'] = defaultUrl;
+  return languages;
+}
+
 function defaultOgImagePath(title: string, extra: LocalizedMetadataInput['ogImageParams']): string {
   const extraQuery = Object.entries(extra ?? {})
     .map(([key, value]) => `&${encodeURIComponent(key)}=${encodeURIComponent(value)}`)

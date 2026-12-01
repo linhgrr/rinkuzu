@@ -42,11 +42,11 @@ vi.mock('@/lib/blog/posts', async (importOriginal) => {
   };
 });
 
-const SLUG = 'ai-powered-quiz-generation-guide';
 const viBlog = blogMessages.vi;
 
 const renderPost = async (locale: 'en' | 'vi') => {
-  const page = await BlogPostPage({ params: Promise.resolve({ locale, slug: SLUG }) });
+  const slug = locale === 'vi' ? 'tao-quiz-tu-pdf' : 'ai-powered-quiz-generation-guide';
+  const page = await BlogPostPage({ params: Promise.resolve({ locale, slug }) });
   return render(
     <NextIntlClientProvider locale={locale} messages={{}}>
       {page}

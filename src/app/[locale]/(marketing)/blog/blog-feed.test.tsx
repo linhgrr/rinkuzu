@@ -23,6 +23,7 @@ vi.mock('@/i18n/navigation', async (importOriginal) => ({
 vi.mock('next-intl/server', () => import('../../../../../tests/helpers/blog-intl-mock'));
 
 const AI_GUIDE = 'ai-powered-quiz-generation-guide';
+const postSlug = (locale: string) => (locale === 'vi' ? 'tao-quiz-tu-pdf' : AI_GUIDE);
 
 const feedFor = async (locale: string): Promise<Response> =>
   GET(new Request(`https://example.test/${locale}/blog/rss.xml`), {
@@ -43,7 +44,9 @@ describe('blog RSS feed route', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Content-Type')).toBe('application/rss+xml; charset=utf-8');
     expect(xml).toContain('<rss version="2.0"');
-    expect(xml).toContain(`<link>${canonicalFor(locale, `/blog/${AI_GUIDE}`)}</link>`);
+    expect(xml).toContain(`<link>${canonicalFor(locale, `/blog/${postSlug(locale)}`)}</link>`);
+    expect(xml).not.toContain('/vi/blog/pdf-to-quiz');
+    expect(xml).not.toContain(`/vi/blog/${AI_GUIDE}`);
     expect(xml).not.toContain(`/${locale === 'vi' ? 'en' : 'vi'}/blog/`);
   });
 });
@@ -58,7 +61,7 @@ describe('blog feed discovery', () => {
     async (locale) => {
       const metadata = [
         await indexMetadata({ params: Promise.resolve({ locale }) }),
-        await postMetadata({ params: Promise.resolve({ locale, slug: AI_GUIDE }) }),
+        await postMetadata({ params: Promise.resolve({ locale, slug: postSlug(locale) }) }),
         await authorMetadata({ params: Promise.resolve({ locale, slug: 'rinkuzu-team' }) }),
       ];
 

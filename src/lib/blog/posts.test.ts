@@ -7,7 +7,6 @@ import {
   formatReadTime,
   getAdjacentBlogArticles,
   getBlogArticle,
-  getBlogArticleLocales,
   getBlogArticleSlugs,
   getBlogAuthorSlugs,
   getBlogIndexPosts,
@@ -37,12 +36,15 @@ describe('blog post queries', () => {
     expect(toBlogLocale('fr')).toBe('en');
   });
 
-  it('falls back to the English article when the translation has no body', () => {
-    const vi = getBlogIndexPosts('vi').find((post) => post.content.trim() === '');
-    expect(vi).toBeDefined();
-    const article = getBlogArticle('vi', vi?.slug ?? '');
-    expect(article?.locale).toBe('en');
-    expect(article?.content.trim()).not.toBe('');
+  it.each([
+    'pdf-to-quiz',
+    'ai-powered-quiz-generation-guide',
+    'how-personalized-quiz-difficulty-works',
+    'knowledge-graphs-adaptive-learning-pdfs',
+  ])('keeps %s in the English catalog and out of the Vietnamese catalog', (slug) => {
+    expect(getBlogArticle('en', slug)?.locale).toBe('en');
+    expect(getBlogArticle('vi', slug)).toBeUndefined();
+    expect(getBlogIndexPosts('vi').map((post) => post.slug)).not.toContain(slug);
   });
 
   it('has no article for an unknown slug', () => {
@@ -72,22 +74,18 @@ describe('blog post queries', () => {
     expect(getBlogSitemapRoutes()).toEqual(
       expect.arrayContaining([
         {
-          path: '/blog/ai-powered-quiz-generation-guide',
+          paths: { en: '/blog/ai-powered-quiz-generation-guide' },
           lastModified: '2026-03-27',
-          locales: ['vi', 'en'],
         },
         {
-          path: '/blog/knowledge-graphs-adaptive-learning-pdfs',
+          paths: { en: '/blog/knowledge-graphs-adaptive-learning-pdfs' },
           lastModified: '2026-03-20',
-          locales: ['vi', 'en'],
         },
-        { path: '/blog/authors/rinkuzu-team', lastModified: expect.any(String) },
+        {
+          paths: { en: '/blog/authors/rinkuzu-team', vi: '/blog/authors/rinkuzu-team' },
+          lastModified: expect.any(String),
+        },
       ]),
     );
-  });
-
-  it('lists the locales an article resolves in; a vi listing-only file counts for vi (RIN-1312)', () => {
-    expect(getBlogArticleLocales('ai-powered-quiz-generation-guide')).toEqual(['vi', 'en']);
-    expect(getBlogArticleLocales('no-such-post')).toEqual([]);
   });
 });

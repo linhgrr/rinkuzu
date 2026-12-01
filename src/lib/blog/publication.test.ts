@@ -20,9 +20,13 @@ const LIVE = post('live-post', '2026-11-01');
 const TODAY = post('today-post', '2026-11-09');
 const SCHEDULED = post('scheduled-post', '2026-11-10');
 const DRAFT = post('draft-post', '2026-11-05', { draft: true });
-// A listing-only translation of a scheduled post: no body, falls back to `en`.
+// A body-less Vietnamese listing remains unpublished when the English post goes live.
 const SCHEDULED_VI = post('scheduled-post', '2026-11-10', { locale: 'vi', content: '' });
-const ALL = [LIVE, TODAY, SCHEDULED, DRAFT, SCHEDULED_VI];
+const SCHEDULED_TRANSLATION = {
+  ...post('bai-viet-da-len-lich', '2026-11-10', { locale: 'vi' }),
+  translationOf: LIVE.slug,
+};
+const ALL = [LIVE, TODAY, SCHEDULED, DRAFT, SCHEDULED_VI, SCHEDULED_TRANSLATION];
 
 vi.mock('./content', () => ({
   getAllBlogPosts: () => ALL,
@@ -34,7 +38,6 @@ vi.mock('./content', () => ({
 const {
   getAdjacentBlogArticles,
   getBlogArticle,
-  getBlogArticleLocales,
   getBlogArticleSlugs,
   getBlogAuthorSlugs,
   getBlogIndexPosts,
@@ -81,7 +84,9 @@ describe('blog queries skip unpublished posts', () => {
     expect(getBlogArticleSlugs(NOW)).toEqual(['live-post', 'today-post']);
 
     expect(getBlogArticle('en', 'scheduled-post', NEXT_DAY)).toBe(SCHEDULED);
-    expect(getBlogArticle('vi', 'scheduled-post', NEXT_DAY)).toBe(SCHEDULED);
+    expect(getBlogArticle('vi', 'scheduled-post', NEXT_DAY)).toBeUndefined();
+    expect(getBlogArticle('vi', SCHEDULED_TRANSLATION.slug, NEXT_DAY)).toBe(SCHEDULED_TRANSLATION);
+    expect(getBlogIndexPosts('vi', NEXT_DAY)).toEqual([SCHEDULED_TRANSLATION]);
   });
 
   it('skips unpublished neighbours in previous/next links', () => {
@@ -91,21 +96,24 @@ describe('blog queries skip unpublished posts', () => {
 
   it('keeps drafts and scheduled posts out of the sitemap and author dates', () => {
     expect(getBlogSitemapRoutes(NOW)).toEqual([
-      { path: '/blog/live-post', lastModified: '2026-11-01', locales: ['vi', 'en'] },
-      { path: '/blog/today-post', lastModified: '2026-11-09', locales: ['vi', 'en'] },
-      { path: '/blog/authors/rinkuzu-team', lastModified: '2026-11-09' },
+      { paths: { en: '/blog/live-post' }, lastModified: '2026-11-01' },
+      { paths: { en: '/blog/today-post' }, lastModified: '2026-11-09' },
+      {
+        paths: { en: '/blog/authors/rinkuzu-team', vi: '/blog/authors/rinkuzu-team' },
+        lastModified: '2026-11-09',
+      },
     ]);
     expect(getBlogSitemapRoutes(NEXT_DAY)).toContainEqual({
-      path: '/blog/scheduled-post',
+      paths: { en: '/blog/scheduled-post' },
       lastModified: '2026-11-10',
-      locales: ['vi', 'en'],
     });
   });
 
-  it('lists hreflang locales only once the article is published', () => {
-    expect(getBlogArticleLocales('scheduled-post', NOW)).toEqual([]);
-    expect(getBlogArticleLocales('scheduled-post', NEXT_DAY)).toEqual(['vi', 'en']);
-    expect(getBlogArticleLocales('draft-post', NEXT_DAY)).toEqual([]);
+  it('pairs the sitemap paths only after both articles are published', () => {
+    expect(getBlogSitemapRoutes(NEXT_DAY)).toContainEqual({
+      paths: { en: '/blog/live-post', vi: '/blog/bai-viet-da-len-lich' },
+      lastModified: '2026-11-10',
+    });
   });
 
   it('leaves drafts and scheduled posts out of related posts until their day', () => {

@@ -104,6 +104,29 @@ describe('sitemap', () => {
     hubData.quizzes = [];
   });
 
+  it('publishes the PDF guide translation pair without listing the Vietnamese aliases', async () => {
+    serveQuizzes([]);
+    const en = canonicalFor('en', '/blog/pdf-to-quiz');
+    const vi = canonicalFor('vi', '/blog/tao-quiz-tu-pdf');
+    const entries = await sitemap();
+    const pair = { en, vi, 'x-default': vi };
+    for (const url of [en, vi]) {
+      expect(entries.find((entry) => entry.url === url)?.alternates?.languages).toEqual(pair);
+    }
+
+    const xml = await (await localeSitemapGET()).text();
+    for (const slug of [
+      'pdf-to-quiz',
+      'ai-powered-quiz-generation-guide',
+      'how-personalized-quiz-difficulty-works',
+      'knowledge-graphs-adaptive-learning-pdfs',
+    ]) {
+      const alias = canonicalFor('vi', `/blog/${slug}`);
+      expect(entries.some((entry) => entry.url === alias)).toBe(false);
+      expect(xml).not.toContain(alias);
+    }
+  });
+
   // RIN-1644 AC 6: robots.txt never blocks a URL the sitemap asks crawlers to index.
   it('lists no URL that robots.txt disallows', async () => {
     serveQuizzes([

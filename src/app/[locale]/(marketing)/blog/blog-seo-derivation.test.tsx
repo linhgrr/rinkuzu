@@ -27,8 +27,7 @@ const SAMPLE: BlogPost = {
   content: '## First section\n\nBody text.\n',
 };
 
-// RIN-1312: a Vietnamese article with no English file, and a Vietnamese listing-only
-// translation (no body) of an English article. Fake content.
+// A Vietnamese-only article and a translation with a different slug. Fake content.
 const VI_ONLY: BlogPost = {
   ...SAMPLE,
   slug: 'bai-viet-chi-tieng-viet',
@@ -36,10 +35,15 @@ const VI_ONLY: BlogPost = {
   locale: 'vi',
   content: '## Phần một\n\nNội dung.\n',
 };
-const VI_LISTING_ONLY: BlogPost = { ...SAMPLE, locale: 'vi', content: '' };
+const VI_TRANSLATION = {
+  ...VI_ONLY,
+  slug: 'bai-dich-tu-frontmatter',
+  translationOf: SAMPLE.slug,
+};
+const EN_ONLY = { ...SAMPLE, slug: 'english-only' };
 
 const { POSTS } = vi.hoisted(() => ({ POSTS: [] as BlogPost[] }));
-POSTS.push(SAMPLE, VI_ONLY, VI_LISTING_ONLY);
+POSTS.push(SAMPLE, VI_ONLY, VI_TRANSLATION, EN_ONLY);
 
 vi.mock('@/lib/blog/content', () => ({
   getAllBlogPosts: () => POSTS,
@@ -64,22 +68,27 @@ vi.mock('@/components/blog/ShareButtons', () => ({ ShareButtons: () => null }));
 vi.mock('@/components/blog/TableOfContents', () => ({ TableOfContents: () => null }));
 vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
 
-const params = (locale: string) => Promise.resolve({ locale, slug: SAMPLE.slug });
+const params = (locale: string) =>
+  Promise.resolve({ locale, slug: locale === 'vi' ? VI_TRANSLATION.slug : SAMPLE.slug });
+const pair = {
+  vi: canonicalFor('vi', `/blog/${VI_TRANSLATION.slug}`),
+  en: canonicalFor('en', `/blog/${SAMPLE.slug}`),
+  'x-default': canonicalFor('vi', `/blog/${VI_TRANSLATION.slug}`),
+};
 
 describe('blog SEO derived from content frontmatter', () => {
   it('lists the post and its author in the sitemap, dated by frontmatter, in every locale', async () => {
     const entries = await buildPublicSitemapEntries('test');
     const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
 
-    for (const locale of ['en', 'vi']) {
-      const post = byUrl.get(canonicalFor(locale, `/blog/${SAMPLE.slug}`));
+    for (const locale of ['en', 'vi'] as const) {
+      const post = byUrl.get(pair[locale]);
       expect(post?.lastModified).toEqual(new Date(`${SAMPLE.date}T00:00:00.000Z`));
-      expect(post?.alternates?.languages).toMatchObject({
-        en: canonicalFor('en', `/blog/${SAMPLE.slug}`),
-        vi: canonicalFor('vi', `/blog/${SAMPLE.slug}`),
-      });
+      expect(post?.alternates?.languages).toEqual(pair);
       expect(byUrl.get(canonicalFor(locale, `/blog/authors/${SAMPLE.author}`))).toBeTruthy();
     }
+    expect(byUrl.has(canonicalFor('vi', `/blog/${SAMPLE.slug}`))).toBe(false);
+    expect(byUrl.has(canonicalFor('en', `/blog/${VI_TRANSLATION.slug}`))).toBe(false);
   });
 
   it('lists a vi-only article only under /vi, with vi and x-default alternates (RIN-1312)', async () => {
@@ -94,26 +103,16 @@ describe('blog SEO derived from content frontmatter', () => {
     });
   });
 
-  it('keeps both locales, alternates and x-default for an article that exists in both (RIN-1312)', async () => {
+  it('lists an en-only article with its own alternate', async () => {
     const entries = await buildPublicSitemapEntries('test');
-    const path = `/blog/${SAMPLE.slug}`;
-    const both = {
-      vi: canonicalFor('vi', path),
-      en: canonicalFor('en', path),
-      'x-default': canonicalFor('vi', path),
-    };
+    const path = `/blog/${EN_ONLY.slug}`;
     const articleEntries = entries.filter((entry) => entry.url.endsWith(path));
 
     expect(articleEntries).toEqual([
       {
         url: canonicalFor('en', path),
         lastModified: expect.any(Date),
-        alternates: { languages: both },
-      },
-      {
-        url: canonicalFor('vi', path),
-        lastModified: expect.any(Date),
-        alternates: { languages: both },
+        alternates: { languages: { en: canonicalFor('en', path) } },
       },
     ]);
   });
@@ -134,15 +133,19 @@ describe('blog SEO derived from content frontmatter', () => {
   });
 
   it('keeps every hreflang alternate for an article in both locales (RIN-1312)', async () => {
-    const path = `/blog/${SAMPLE.slug}`;
-    for (const locale of ['en', 'vi']) {
+    for (const locale of ['en', 'vi'] as const) {
       const metadata = await generateMetadata({ params: params(locale) });
-      expect(metadata.alternates?.languages).toEqual({
-        vi: canonicalFor('vi', path),
-        en: canonicalFor('en', path),
-        'x-default': canonicalFor('vi', path),
-      });
+      expect(metadata.alternates?.languages).toEqual(pair);
+      expect(metadata.alternates?.canonical).toBe(pair[locale]);
     }
+  });
+
+  it('redirects the old vi slug to the published translation', async () => {
+    await expect(
+      BlogPostPage({ params: Promise.resolve({ locale: 'vi', slug: SAMPLE.slug }) }),
+    ).rejects.toMatchObject({
+      digest: `NEXT_REDIRECT;replace;/vi/blog/${VI_TRANSLATION.slug};308;`,
+    });
   });
 
   it('keeps no hand-written post or author routes in the static route list', () => {
@@ -172,7 +175,7 @@ describe('blog SEO derived from content frontmatter', () => {
 
   it('shares the generated card of the page locale when the post has no ogImage (RIN-1330)', async () => {
     const metadata = await generateMetadata({ params: params('vi') });
-    const card = canonicalFor('vi', `/blog/${SAMPLE.slug}/og.png`);
+    const card = canonicalFor('vi', `/blog/${VI_TRANSLATION.slug}/og.png`);
 
     expect(metadata.openGraph?.images).toEqual([expect.objectContaining({ url: card })]);
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', images: [card] });

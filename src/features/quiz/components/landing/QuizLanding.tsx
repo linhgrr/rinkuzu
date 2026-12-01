@@ -122,14 +122,14 @@ export async function QuizLanding({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-6">
-      <header className="space-y-3">
+      <header className="flex flex-col gap-3">
         <h1 className="break-words text-2xl font-semibold text-ink sm:text-3xl">{landing.title}</h1>
         {landing.description ? (
           <p className="line-clamp-3 break-words text-ink-muted">{landing.description}</p>
         ) : null}
         <a
           href={`/${locale}${ROUTES.TRY_PDF}`}
-          className="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm font-medium leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
+          className="mt-1 inline-flex min-h-11 min-w-11 items-center self-start rounded-sm text-sm font-medium leading-5 text-brand-trust underline underline-offset-4 hover:text-brand-trust-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
         >
           {t('tryPdf')}
         </a>

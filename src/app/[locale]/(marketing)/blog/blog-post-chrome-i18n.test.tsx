@@ -18,6 +18,7 @@ vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('next-intl/server', () => import('../../../../../tests/helpers/blog-intl-mock'));
 vi.mock('@/components/blog/ReadingProgressBar', () => ({ ReadingProgressBar: () => null }));
 vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
+vi.mock('@/lib/dashboard-factory', () => ({ getLandingStarterHref: async () => null }));
 
 const ctaOverride = vi.hoisted(() => ({
   value: undefined as Pick<BlogPost, 'ctaTitle' | 'ctaBody'> | undefined,

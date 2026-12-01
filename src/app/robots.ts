@@ -8,29 +8,14 @@ function localizedDisallow(path: string): string[] {
   return locales.map((locale) => (normalized === '/' ? `/${locale}` : `/${locale}${normalized}`));
 }
 
-const TRAINING_CRAWLERS = [
-  'GPTBot',
-  'ClaudeBot',
-  'anthropic-ai',
-  'Claude-Web',
-  'CCBot',
-  'Google-Extended',
-  'Applebot-Extended',
-  'Bytespider',
-  'Diffbot',
-  'meta-externalagent',
-  'Amazonbot',
-  'cohere-ai',
-  'MistralAI-Training',
-];
-
+// AI search and retrieval crawlers can access public pages. Cloudflare's
+// managed robots block supplies the training crawler exclusions.
 const SEARCH_AND_RETRIEVAL_CRAWLERS = [
   'OAI-SearchBot',
   'ChatGPT-User',
   'PerplexityBot',
   'Claude-SearchBot',
   'Claude-User',
-  'Claude-WebBot',
 ];
 
 export default function robots(): MetadataRoute.Robots {
@@ -51,7 +36,6 @@ export default function robots(): MetadataRoute.Robots {
       },
       // Search and retrieval crawlers with their own group need the same path restrictions.
       { userAgent: SEARCH_AND_RETRIEVAL_CRAWLERS, allow: '/', disallow },
-      { userAgent: TRAINING_CRAWLERS, disallow: '/' },
     ],
     sitemap: `${siteUrl.origin}/sitemap.xml`,
   };

@@ -10,7 +10,7 @@ export const POST_SIGNIN_STARTER_ENTRY = 'post_signin_starter';
 /** The activation nudge email's CTA lands on the starter quiz with this entry (RIN-1000). */
 export const ACTIVATION_EMAIL_ENTRY = 'activation_email';
 
-/** The homepage play-first button opens a guest starter quiz via `/try` with this entry (RIN-1178). */
+/** The homepage play-first button opens a guest starter quiz with this entry (RIN-1178). */
 export const LANDING_ENTRY = 'landing';
 
 /** CTAs on a public quiz's landing view start the player with this entry (RIN-1241 E17). */

@@ -1,12 +1,14 @@
 import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { ROUTES } from '@/shared/constants/routes';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/features/landing/starter-cta';
 import { imgCharacterImg, imgGroup } from './constants';
 import { LandingCtaLink } from './LandingCtaLink';
 
 interface HeroProps {
   isAuthenticated?: boolean;
   locale: string;
+  starterHref?: string | null;
 }
 
 const PILL_BASE =
@@ -32,13 +34,15 @@ function UploadIcon() {
  * pills stack at every width: the PDF label is too long to sit beside the primary at
  * 1280px. Long vi labels wrap on mobile instead of clipping.
  */
-function GuestHeroCtas({ locale }: { locale: string }) {
+function GuestHeroCtas({ locale, starterHref }: { locale: string; starterHref: string }) {
   const isVi = locale === 'vi';
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-[16px] items-start">
         <LandingCtaLink
-          href={ROUTES.TRY}
+          href={starterHref}
+          rel="nofollow"
+          prefetch={false}
           cta="play_first"
           position="hero"
           locale={locale}
@@ -101,7 +105,7 @@ function MemberHeroCtas({ locale }: { locale: string }) {
   );
 }
 
-export default function Hero({ isAuthenticated = false, locale }: HeroProps) {
+export default function Hero({ isAuthenticated = false, locale, starterHref }: HeroProps) {
   const isVi = locale === 'vi';
 
   return (
@@ -130,7 +134,14 @@ export default function Hero({ isAuthenticated = false, locale }: HeroProps) {
               : 'Use RinKuzu as an AI quiz generator from PDF: create practice questions, connect concepts in a knowledge graph, and see what to study next.'}
           </p>
 
-          {isAuthenticated ? <MemberHeroCtas locale={locale} /> : <GuestHeroCtas locale={locale} />}
+          {isAuthenticated ? (
+            <MemberHeroCtas locale={locale} />
+          ) : (
+            <GuestHeroCtas
+              locale={locale}
+              starterHref={starterHref ?? LANDING_STARTER_FALLBACK_HREF}
+            />
+          )}
         </div>
       </div>
 

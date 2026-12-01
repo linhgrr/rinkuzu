@@ -13,6 +13,8 @@ vi.mock('@/i18n/navigation', () => ({
 
 vi.mock('@/lib/analytics/client', () => ({ captureAnalyticsEvent: vi.fn() }));
 
+const STARTER_HREF = '/quiz/fake-starter?entry=landing';
+
 describe('landing hero calls to action', () => {
   it('labels the guest registration route as starting learning, not as a demo', () => {
     render(<Hero locale="en" />);
@@ -47,15 +49,16 @@ describe('landing hero calls to action', () => {
   ])(
     'leads the signed-out %s hero with play-first, then the guest PDF trial (RIN-1178, RIN-1473)',
     (locale, play, guestPdf, register) => {
-      render(<Hero locale={locale} />);
+      render(<Hero locale={locale} starterHref={STARTER_HREF} />);
 
       const links = screen.getAllByRole('link');
       expect(links.map((link) => link.textContent)).toEqual([play, guestPdf, register]);
       expect(links.map((link) => link.getAttribute('href'))).toEqual([
-        '/try',
+        STARTER_HREF,
         '/try/pdf?entry=landing',
         '/register?next=/adaptive',
       ]);
+      expect(links[0]).toHaveAttribute('rel', 'nofollow');
       expect(links[0]).toHaveClass('bg-brand-action-strong');
       expect(links[1]).toHaveClass('border');
       expect(links[1]).not.toHaveClass('bg-brand-action-strong');
@@ -149,13 +152,14 @@ describe('landing hero fits short desktop viewports (RIN-1283)', () => {
 
 describe('landing bottom calls to action (RIN-1178)', () => {
   it('offers the play-first starter quiz before upload to signed-out visitors', () => {
-    render(<BottomCta locale="vi" />);
+    render(<BottomCta locale="vi" starterHref={STARTER_HREF} />);
 
     const links = screen.getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Làm thử quiz 2 phút, không cần tài khoản', '/try'],
+      ['Làm thử quiz 2 phút, không cần tài khoản', STARTER_HREF],
       ['Tải PDF lên', '/register?next=/adaptive/upload'],
     ]);
+    expect(links[0]).toHaveAttribute('rel', 'nofollow');
   });
 
   it('keeps the single upload button for signed-in visitors', () => {

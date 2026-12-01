@@ -4,19 +4,23 @@ import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { Fragment } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { locales } from '@/i18n/config';
+import { getLandingStarterHref } from '@/lib/dashboard-factory';
+import { toBrowserPath } from '@/lib/routing/pathname';
+import { ROUTES } from '@/shared/constants/routes';
+import { LANDING_STARTER_FALLBACK_HREF } from '@/features/landing/starter-cta';
 import {
   buildLocalizedMetadata,
   canonicalFor,
   languageAlternatesForPaths,
   siteUrl,
 } from '@/lib/seo';
-import { toBrowserPath } from '@/lib/routing/pathname';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ReadingProgressBar } from '@/components/blog/ReadingProgressBar';
 import { ShareButtons, type ShareLabels } from '@/components/blog/ShareButtons';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 import { extractHeadingsFromMarkdown } from '@/lib/blog-utils';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
+import { MarkdownAnchor, MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import type { BlogPost } from '@/lib/blog/content';
 import {
   formatBlogDate,
@@ -46,6 +50,8 @@ export const revalidate = 3600;
 const SHARE_NETWORKS = ['Twitter', 'LinkedIn', 'Facebook'] as const;
 const OG_IMAGE_WIDTH = 1200;
 const OG_IMAGE_HEIGHT = 630;
+const BARE_TRY_HREFS = [ROUTES.TRY, ...locales.map((locale) => toBrowserPath(ROUTES.TRY, locale))];
+const BARE_TRY_TARGET = /\/try(?=[\s)>]|$)/;
 
 export function generateStaticParams(): Array<{ slug: string }> {
   // Include English slugs under /vi so the old URLs can render permanent redirects.
@@ -216,12 +222,28 @@ function ArticleBody({
   article,
   locale,
   labels,
+  starterHref,
 }: {
   article: BlogPost;
   locale: string;
   labels: TryQuizCardLabels;
+  starterHref: string | undefined;
 }) {
   const segments = splitBlogBody(article.content);
+  const localizedStarterHref = starterHref ? toBrowserPath(starterHref, locale) : undefined;
+  const anchor: typeof MarkdownAnchor | undefined = localizedStarterHref
+    ? ({ href, children }) => {
+        const isBareTry = href !== undefined && BARE_TRY_HREFS.includes(href);
+        return (
+          <MarkdownAnchor
+            href={isBareTry ? localizedStarterHref : href}
+            rel={isBareTry ? 'noopener noreferrer nofollow' : undefined}
+          >
+            {children}
+          </MarkdownAnchor>
+        );
+      }
+    : undefined;
   // Content-derived keys: a duplicate segment keeps its occurrence number.
   const keys = toStableContentEntries(
     segments.map((segment) =>
@@ -244,7 +266,12 @@ function ArticleBody({
     <>
       {segments.map((segment, index) =>
         segment.kind === 'markdown' ? (
-          <MarkdownRenderer key={keys[index]} content={segment.content} headingIds />
+          <MarkdownRenderer
+            key={keys[index]}
+            content={segment.content}
+            headingIds
+            anchor={anchor}
+          />
         ) : (
           <Fragment key={keys[index]}>
             {card('blog_inline', segment.teaser ?? article.quiz?.teaser)}
@@ -276,7 +303,10 @@ export default async function BlogPostPage({ params }: Props) {
   const postUrl = canonicalFor(locale, `/blog/${article.slug}`);
   const headings = extractHeadingsFromMarkdown(article.content);
   const readTime = article.articleReadTimeMinutes ?? article.readTimeMinutes;
-  const t = await getTranslations({ locale, namespace: 'blog' });
+  const [t, starterHref] = await Promise.all([
+    getTranslations({ locale, namespace: 'blog' }),
+    BARE_TRY_TARGET.test(article.content) ? getLandingStarterHref(locale) : undefined,
+  ]);
   const tryQuizLabels = {
     heading: t('tryQuiz.heading'),
     meta: t('tryQuiz.meta'),
@@ -372,7 +402,12 @@ export default async function BlogPostPage({ params }: Props) {
 
         {/* Article content — centered */}
         <div className="max-w-3xl mx-auto">
-          <ArticleBody article={article} locale={locale} labels={tryQuizLabels} />
+          <ArticleBody
+            article={article}
+            locale={locale}
+            labels={tryQuizLabels}
+            starterHref={starterHref === null ? LANDING_STARTER_FALLBACK_HREF : starterHref}
+          />
 
           <ShareButtons url={postUrl} title={article.title} labels={shareLabels} />
 

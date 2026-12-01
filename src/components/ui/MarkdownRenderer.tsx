@@ -1,4 +1,4 @@
-import { memo, Suspense } from 'react';
+import { memo, Suspense, type ComponentPropsWithoutRef } from 'react';
 import dynamic from 'next/dynamic';
 import ReactMarkdown, { defaultUrlTransform, type Components, type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -20,6 +20,7 @@ export interface MarkdownRendererProps {
    * Off by default so quiz and question markdown never gains ids.
    */
   headingIds?: boolean;
+  anchor?: Components['a'];
 }
 
 const variantClasses: Record<MarkdownRendererVariant, string> = {
@@ -60,6 +61,23 @@ function MathMarkdown(props: Options) {
 
 // Clear the sticky blog header when a TOC link scrolls a heading into view.
 const HEADING_ID_CLASSES = '[&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24';
+
+export function MarkdownAnchor({
+  href,
+  children,
+  rel = 'noopener noreferrer',
+}: Pick<ComponentPropsWithoutRef<'a'>, 'href' | 'children' | 'rel'>) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel={rel}
+      className="text-brand-trust hover:text-green-700 underline"
+    >
+      {children}
+    </a>
+  );
+}
 
 const MARKDOWN_COMPONENTS: Components = {
   ul: ({ children }) => <ul className="list-disc list-inside space-y-1 mb-3 ml-2">{children}</ul>,
@@ -102,16 +120,7 @@ const MARKDOWN_COMPONENTS: Components = {
       {children}
     </td>
   ),
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-brand-trust hover:text-green-700 underline"
-    >
-      {children}
-    </a>
-  ),
+  a: MarkdownAnchor,
 };
 
 const HEADING_DISALLOWED_ELEMENTS = [
@@ -137,6 +146,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
   variant = 'document',
   headingLevel,
   headingIds = false,
+  anchor,
 }: MarkdownRendererProps) {
   const normalizedContent = normalizeMarkdownContent(content);
   const disallowedElements = headingLevel
@@ -165,7 +175,7 @@ export const MarkdownRenderer = memo(function MarkdownRenderer({
     rehypePlugins: headingIds ? HEADING_ID_REHYPE_PLUGINS : DEFAULT_REHYPE_PLUGINS,
     skipHtml: true,
     urlTransform: defaultUrlTransform,
-    components: MARKDOWN_COMPONENTS,
+    components: anchor ? { ...MARKDOWN_COMPONENTS, a: anchor } : MARKDOWN_COMPONENTS,
     ...(disallowedElements ? { disallowedElements, unwrapDisallowed: true } : {}),
   };
 

@@ -12,6 +12,8 @@ type LandingCtaPosition =
 
 interface LandingCtaLinkProps {
   href: string;
+  rel?: string;
+  prefetch?: false;
   cta: LandingCta;
   position: LandingCtaPosition;
   locale: string;
@@ -31,6 +33,8 @@ interface LandingCtaLinkProps {
  */
 export function LandingCtaLink({
   href,
+  rel,
+  prefetch,
   cta,
   position,
   locale,
@@ -42,6 +46,8 @@ export function LandingCtaLink({
   return (
     <Link
       href={href}
+      rel={rel}
+      prefetch={prefetch ?? null}
       className={className}
       onClick={() => {
         captureAnalyticsEvent('landing_cta_clicked', {

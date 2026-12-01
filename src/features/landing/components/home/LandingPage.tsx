@@ -14,9 +14,14 @@ import { GuestResumeBanner } from '@/features/quiz/components/guest-resume/Guest
 interface LandingPageProps {
   isAuthenticated?: boolean;
   locale: string;
+  starterHref?: string | null;
 }
 
-export default function LandingPage({ isAuthenticated = false, locale }: LandingPageProps) {
+export default function LandingPage({
+  isAuthenticated = false,
+  locale,
+  starterHref = null,
+}: LandingPageProps) {
   const isVi = locale === 'vi';
   return (
     <div className="relative w-full overflow-clip bg-[#06090e] min-h-screen text-white font-unbounded">
@@ -39,7 +44,7 @@ export default function LandingPage({ isAuthenticated = false, locale }: Landing
       >
         {/* Hero */}
         <section className="relative w-full flex flex-col">
-          <Hero isAuthenticated={isAuthenticated} locale={locale} />
+          <Hero isAuthenticated={isAuthenticated} locale={locale} starterHref={starterHref} />
         </section>
 
         {/* Metrics — overlaps hero */}
@@ -94,7 +99,7 @@ export default function LandingPage({ isAuthenticated = false, locale }: Landing
 
         {/* Bottom CTA — full viewport width */}
         <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] mt-[40px] md:mt-[92px] z-20">
-          <BottomCta isAuthenticated={isAuthenticated} locale={locale} />
+          <BottomCta isAuthenticated={isAuthenticated} locale={locale} starterHref={starterHref} />
         </div>
       </main>
     </div>

@@ -23,6 +23,9 @@ vi.mock('@/components/ClientOnlyMarketingAddons', () => ({
   ClientOnlyMarketingAddons: () => null,
 }));
 vi.mock('@/features/landing/components/GuestLanding', () => ({ GuestLanding: () => null }));
+vi.mock('@/lib/dashboard-factory', () => ({
+  getLandingStarterHref: async (locale: string) => `/quiz/fake-${locale}-starter?entry=landing`,
+}));
 vi.mock('@/components/analytics/AnalyticsRoot', () => ({ AnalyticsRoot: () => null }));
 vi.mock('@serwist/turbopack/react', () => ({
   SerwistProvider: ({ children }: { children: ReactNode }) => children,
@@ -67,6 +70,11 @@ describe.each(['en', 'vi'])('homepage request locale on /%s', (locale) => {
     await HomePage({ params });
 
     await expect(getLocale()).resolves.toBe(locale);
+  });
+
+  it('passes the resolved starter href to both homepage CTAs through GuestLanding', async () => {
+    const page = await HomePage({ params });
+    expect(page.props).toMatchObject({ starterHref: `/quiz/fake-${locale}-starter?entry=landing` });
   });
 
   it('pins the request locale and provider locale in the marketing layout', async () => {

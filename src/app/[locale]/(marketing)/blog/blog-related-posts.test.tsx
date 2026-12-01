@@ -18,6 +18,7 @@ vi.mock('@/components/blog/ReadingProgressBar', () => ({ ReadingProgressBar: () 
 vi.mock('@/components/blog/ShareButtons', () => ({ ShareButtons: () => null }));
 vi.mock('@/components/blog/TableOfContents', () => ({ TableOfContents: () => null }));
 vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
+vi.mock('@/lib/dashboard-factory', () => ({ getLandingStarterHref: async () => null }));
 
 const related = vi.hoisted(() => ({ override: undefined as BlogPost[] | undefined }));
 

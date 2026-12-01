@@ -148,6 +148,7 @@ export default async function FAQPage({ params }: Props) {
             <li>
               <Link
                 href="/blog/ai-powered-quiz-generation-guide"
+                locale="en"
                 className="inline-flex min-h-11 items-center font-medium text-brand-trust hover:text-brand-trust-hover underline"
               >
                 {isVi

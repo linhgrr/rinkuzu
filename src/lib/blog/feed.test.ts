@@ -26,9 +26,8 @@ POSTS.push(
   { ...base, slug: 'draft-post', title: 'Draft post', draft: true },
   { ...base, slug: 'future-post', title: 'Future post', date: '2026-12-31' },
   { ...base, slug: 'bai-tieng-viet', title: 'Bài tiếng Việt', locale: 'vi', category: 'Ôn thi' },
-  // A listing-only translation: its page falls back to the English article.
+  // Body-less Vietnamese listings, with and without an English counterpart.
   { ...base, slug: 'newer-post', title: 'Bài mới', locale: 'vi', content: '' },
-  // A listing-only translation with no English article has no page.
   { ...base, slug: 'no-page', title: 'Không có trang', locale: 'vi', content: '' },
 );
 
@@ -63,11 +62,11 @@ describe('buildBlogFeed', () => {
     );
   });
 
-  it('keeps vi listing translations that have a page and drops those that do not', () => {
+  it('lists only articles with Vietnamese bodies in the Vietnamese feed', () => {
     const xml = buildBlogFeed('vi', NOW);
 
-    expect(itemTitles(xml)).toEqual(['Bài tiếng Việt', 'Bài mới']);
-    expect(xml).toContain(`<link>${canonicalFor('vi', '/blog/newer-post')}</link>`);
+    expect(itemTitles(xml)).toEqual(['Bài tiếng Việt']);
+    expect(xml).not.toContain(canonicalFor('vi', '/blog/newer-post'));
     expect(xml).toContain('<language>vi-VN</language>');
     expect(xml).toContain('<category>Ôn thi</category>');
   });

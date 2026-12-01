@@ -75,17 +75,15 @@ describe('getRelatedBlogArticles', () => {
     expect(getRelatedBlogArticles(current)).toEqual([]);
   });
 
-  it('keeps a listing-only translation whose English article exists', () => {
-    const current = post('current', { locale: 'vi', category: 'Hướng dẫn', content: '' });
+  it('omits a Vietnamese listing with an English article and no local body', () => {
+    const current = post('current', { locale: 'vi', category: 'Hướng dẫn' });
     store.posts = [
       current,
       post('translated', { locale: 'vi', category: 'Hướng dẫn', content: '' }),
       post('translated'),
     ];
 
-    const related = getRelatedBlogArticles(current);
-    expect(slugs(related)).toEqual(['translated']);
-    expect(related[0]?.locale).toBe('vi');
+    expect(getRelatedBlogArticles(current)).toEqual([]);
   });
 
   it('returns nothing when no post shares a tag or the category', () => {

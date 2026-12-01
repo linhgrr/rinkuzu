@@ -18,6 +18,7 @@ vi.mock('@/components/blog/ReadingProgressBar', () => ({ ReadingProgressBar: () 
 vi.mock('@/components/blog/ShareButtons', () => ({ ShareButtons: () => null }));
 vi.mock('@/components/blog/TableOfContents', () => ({ TableOfContents: () => null }));
 vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
+vi.mock('@/lib/dashboard-factory', () => ({ getLandingStarterHref: async () => null }));
 
 const related = vi.hoisted(() => ({ override: undefined as BlogPost[] | undefined }));
 
@@ -106,12 +107,15 @@ describe('blog post related articles', () => {
   });
 
   it('shows Vietnamese copy and the Vietnamese listing on /vi', async () => {
-    await renderPost('vi');
+    related.override = [
+      { ...fakePost('flashcard-tu-pdf-on-thi'), title: 'Flashcard từ PDF', locale: 'vi' },
+    ];
+    await renderPost('vi', 'tao-quiz-tu-pdf');
 
     const section = screen.getByRole('region', { name: 'Bài viết liên quan' });
-    const link = within(section).getByRole('link', { name: /Đồ thị kiến thức/ });
-    expect(link.getAttribute('href')).toBe(`/vi/blog/${OTHER_SLUG}`);
-    expect(link.textContent).toContain('Đồ thị kiến thức');
+    const link = within(section).getByRole('link', { name: /Flashcard từ PDF/ });
+    expect(link.getAttribute('href')).toBe('/vi/blog/flashcard-tu-pdf-on-thi');
+    expect(link.textContent).toContain('Flashcard từ PDF');
     expect(screen.getByRole('link', { name: 'Bắt đầu miễn phí' }).getAttribute('href')).toBe(
       '/vi/register?next=/adaptive/upload',
     );

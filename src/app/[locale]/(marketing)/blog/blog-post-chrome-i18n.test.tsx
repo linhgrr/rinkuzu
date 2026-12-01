@@ -18,6 +18,7 @@ vi.mock('next/image', () => ({ default: () => null }));
 vi.mock('next-intl/server', () => import('../../../../../tests/helpers/blog-intl-mock'));
 vi.mock('@/components/blog/ReadingProgressBar', () => ({ ReadingProgressBar: () => null }));
 vi.mock('@/components/ui/MarkdownRenderer', () => ({ MarkdownRenderer: () => null }));
+vi.mock('@/lib/dashboard-factory', () => ({ getLandingStarterHref: async () => null }));
 
 const ctaOverride = vi.hoisted(() => ({
   value: undefined as Pick<BlogPost, 'ctaTitle' | 'ctaBody'> | undefined,
@@ -42,11 +43,11 @@ vi.mock('@/lib/blog/posts', async (importOriginal) => {
   };
 });
 
-const SLUG = 'ai-powered-quiz-generation-guide';
 const viBlog = blogMessages.vi;
 
 const renderPost = async (locale: 'en' | 'vi') => {
-  const page = await BlogPostPage({ params: Promise.resolve({ locale, slug: SLUG }) });
+  const slug = locale === 'vi' ? 'tao-quiz-tu-pdf' : 'ai-powered-quiz-generation-guide';
+  const page = await BlogPostPage({ params: Promise.resolve({ locale, slug }) });
   return render(
     <NextIntlClientProvider locale={locale} messages={{}}>
       {page}

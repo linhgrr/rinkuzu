@@ -146,9 +146,8 @@ SEO code changes.
    article body in plain Markdown (`##`/`###` headings build the table of
    contents). Link to other pages with locale-prefixed paths, for example
    `/en/faq`: links in the body are plain anchors and skip the locale router.
-2. Add `content/blog/vi/<slug>.mdx` with Vietnamese frontmatter. Leave the body
-   empty for a listing-only translation (see below), or add one to publish a
-   translated article.
+2. To publish a translation, add a Vietnamese file and article body under
+   `content/blog/vi/`, then set `translationOf` to the English post's slug.
 3. Run `npx vitest run --config vitest.node.config.ts src/lib/blog` to validate
    the frontmatter, then open a PR labelled `type:ui` so QA checks the preview.
 
@@ -177,9 +176,9 @@ until then the author page and its sitemap entry are skipped.
 - `/<locale>/blog/authors/<author>` lists that author's posts; the author
   profile itself lives in `src/lib/blog/authors.ts`.
 
-**Listing-only translations.** A `vi` file with frontmatter but no body
-localizes the index and author cards, and its article page shows the `en`
-article. Add a body to publish a translated article.
+**Translations.** Declare `translationOf` on one file in the pair. The other
+locale's article must have a body and can have a different slug. Once both
+articles are published, each links to the other with hreflang.
 
 **Formatting.** `.mdx` files are excluded from Prettier, which rewrites
 Markdown (tables, emphasis, spacing) and would change published pages.

@@ -22,12 +22,6 @@ vi.mock('@/lib/dashboard-factory', () => ({
   getLandingStarterHref: async (locale: string) => `/quiz/fake-${locale}-starter?entry=landing`,
 }));
 
-// The two posts migrated to content/blog in RIN-404 keep their URLs.
-const posts = [
-  { slug: 'ai-powered-quiz-generation-guide' },
-  { slug: 'knowledge-graphs-adaptive-learning-pdfs' },
-];
-
 it.each([
   ['vi', 'tao-quiz-tu-pdf', 'dùng thử'],
   ['en', 'pdf-to-quiz', 'try it first'],
@@ -44,6 +38,13 @@ it.each([
 });
 
 describe.each(locales)('blog posts on /%s', (locale) => {
+  const posts =
+    locale === 'vi'
+      ? [{ slug: 'tao-quiz-tu-pdf' }, { slug: 'cach-on-thi-trac-nghiem-hieu-qua' }]
+      : [
+          { slug: 'ai-powered-quiz-generation-guide' },
+          { slug: 'knowledge-graphs-adaptive-learning-pdfs' },
+        ];
   it.each(posts)('$slug links back to the faq and the upload CTA', async ({ slug }) => {
     const params = Promise.resolve({ locale, slug });
     const { container } = render(

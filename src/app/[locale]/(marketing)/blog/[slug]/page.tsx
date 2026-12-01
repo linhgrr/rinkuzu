@@ -3,26 +3,31 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { Fragment } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { locales } from '@/i18n/config';
 import { getLandingStarterHref } from '@/lib/dashboard-factory';
 import { toBrowserPath } from '@/lib/routing/pathname';
 import { ROUTES } from '@/shared/constants/routes';
 import { LANDING_STARTER_FALLBACK_HREF } from '@/features/landing/starter-cta';
-import { buildLocalizedMetadata, canonicalFor, siteUrl } from '@/lib/seo';
+import {
+  buildLocalizedMetadata,
+  canonicalFor,
+  languageAlternatesForPaths,
+  siteUrl,
+} from '@/lib/seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { ReadingProgressBar } from '@/components/blog/ReadingProgressBar';
 import { ShareButtons, type ShareLabels } from '@/components/blog/ShareButtons';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 import { extractHeadingsFromMarkdown } from '@/lib/blog-utils';
 import { MarkdownAnchor, MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
-import { getBlogPostBySlug, type BlogPost } from '@/lib/blog/content';
+import type { BlogPost } from '@/lib/blog/content';
 import {
   formatBlogDate,
   formatReadTime,
   getAdjacentBlogArticles,
   getBlogArticle,
-  getBlogArticleLocales,
+  getBlogArticlePaths,
   getBlogArticleSlugs,
   getRelatedBlogArticles,
   toBlogLocale,
@@ -49,6 +54,7 @@ const BARE_TRY_HREFS = [ROUTES.TRY, ...locales.map((locale) => toBrowserPath(ROU
 const BARE_TRY_TARGET = /\/try(?=[\s)>]|$)/;
 
 export function generateStaticParams(): Array<{ slug: string }> {
+  // Include English slugs under /vi so the old URLs can render permanent redirects.
   return getBlogArticleSlugs().map((slug) => ({ slug }));
 }
 
@@ -63,7 +69,7 @@ const resolveArticle = async (params: Props['params']) => {
   const { locale, slug } = await params;
   const blogLocale = toBlogLocale(locale);
   const article = getBlogArticle(blogLocale, slug);
-  return { locale, blogLocale, article };
+  return { locale, blogLocale, slug, article };
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -81,11 +87,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     imagePath: shareImage,
-    alternateLocales: getBlogArticleLocales(article.slug),
+    languageAlternates: false,
     alternateTypes: blogFeedAlternates(blogLocale),
   });
   return {
     ...base,
+    alternates: {
+      ...base.alternates,
+      languages: languageAlternatesForPaths(getBlogArticlePaths(article)),
+    },
     openGraph: {
       ...base.openGraph,
       title,
@@ -274,14 +284,19 @@ function ArticleBody({
 }
 
 export default async function BlogPostPage({ params }: Props) {
-  const { locale, blogLocale, article } = await resolveArticle(params);
-  if (!article) notFound();
+  const { locale, blogLocale, slug, article } = await resolveArticle(params);
+  if (!article) {
+    const english = blogLocale === 'vi' ? getBlogArticle('en', slug) : undefined;
+    if (english) {
+      const vietnamesePath = getBlogArticlePaths(english).vi;
+      permanentRedirect(
+        vietnamesePath ? toBrowserPath(vietnamesePath, 'vi') : toBrowserPath(`/blog/${slug}`, 'en'),
+      );
+    }
+    notFound();
+  }
 
-  // A listing-only translation renders the English article; its related cards
-  // still come from the route locale's own listing (RIN-1331).
-  const relatedPosts = getRelatedBlogArticles(
-    getBlogPostBySlug(blogLocale, article.slug) ?? article,
-  );
+  const relatedPosts = getRelatedBlogArticles(article);
 
   const author = getBlogAuthor(article.author);
   const authorName = author?.name ?? article.author;

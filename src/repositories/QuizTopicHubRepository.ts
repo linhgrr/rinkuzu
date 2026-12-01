@@ -41,7 +41,7 @@ interface HubQuizPersistence {
   personalDataFlagged: boolean;
   indexHold: boolean;
   createdAt: Date;
-  updatedAt?: Date;
+  contentUpdatedAt?: Date | null;
 }
 
 const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1 };
@@ -129,7 +129,7 @@ export class QuizTopicHubRepository implements IQuizTopicHubRepository {
           author: 1,
           authorIdentity: 1,
           createdAt: 1,
-          updatedAt: 1,
+          contentUpdatedAt: 1,
           questionCount: { $size: { $ifNull: ['$questions', []] } },
           ...QUIZ_INDEX_BLOCK_PROJECTION,
         },
@@ -146,7 +146,7 @@ export class QuizTopicHubRepository implements IQuizTopicHubRepository {
       personalDataFlagged: row.personalDataFlagged,
       indexHold: row.indexHold,
       createdAt: row.createdAt,
-      ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}),
+      ...(row.contentUpdatedAt ? { contentUpdatedAt: row.contentUpdatedAt } : {}),
     }));
   }
 }

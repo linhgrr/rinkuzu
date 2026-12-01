@@ -47,6 +47,7 @@ interface QuizDocument extends Document {
   sourceDraftId?: string;
   contentFlags?: QuizContentFlagsDocument;
   indexHold?: QuizIndexHoldDocument;
+  contentUpdatedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -113,6 +114,13 @@ const QuizSchema = new Schema<QuizDocument>(
     // Set and cleared by the report flow (RIN-1343), read by indexing (RIN-1341).
     indexHold: {
       type: QuizIndexHoldSchema,
+      default: undefined,
+    },
+    // RIN-2021: set on create and by content edits only (title, description,
+    // questions), never by visibility, flags, slugs or scripts. No default, so
+    // older quizzes stay without it and the sitemap falls back to createdAt.
+    contentUpdatedAt: {
+      type: Date,
       default: undefined,
     },
   },

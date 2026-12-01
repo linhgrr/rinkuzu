@@ -65,6 +65,8 @@ export interface Quiz {
   questionCount?: number;
   contentFlags?: QuizContentFlags;
   indexHold?: QuizIndexHold;
+  /** Last owner or admin edit of title, description or questions (RIN-2021); the sitemap's lastmod. */
+  contentUpdatedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -122,6 +122,8 @@ describe('QuizRepository.findUserQuizzes', () => {
           'questions.$.options': ['A', 'B'],
           'questions.$.type': 'single',
           'questions.$.correctIndex': 1,
+          // RIN-2021: a question edit is a content edit; the sitemap dates the quiz by it.
+          contentUpdatedAt: expect.any(Date),
         },
         $unset: {
           'questions.$.correctIndexes': 1,
@@ -507,6 +509,7 @@ describe('QuizRepository indexing reads (RIN-840)', () => {
         questionCount: 12,
         leadQuestionTexts: ['What is x?', null],
         createdAt: new Date('2026-07-01T00:00:00.000Z'),
+        contentUpdatedAt: new Date('2026-07-03T00:00:00.000Z'),
       },
     ]);
     const repository = new QuizRepository();
@@ -520,6 +523,7 @@ describe('QuizRepository indexing reads (RIN-840)', () => {
         questionCount: 12,
         leadQuestionTexts: ['What is x?'],
         createdAt: new Date('2026-07-01T00:00:00.000Z'),
+        contentUpdatedAt: new Date('2026-07-03T00:00:00.000Z'),
       },
     ]);
     const pipeline = quizModelMocks.aggregate.mock.calls[0]?.[0] as Record<string, unknown>[];
@@ -541,7 +545,15 @@ describe('QuizRepository indexing reads (RIN-840)', () => {
     ]);
     // Only the size and the first question texts, never the whole questions.
     const projection = (pipeline[3] as { $project: Record<string, unknown> }).$project;
-    expect(projection).toMatchObject({ _id: 0, slug: 1, title: 1, createdAt: 1, updatedAt: 1 });
+    expect(projection).toMatchObject({
+      _id: 0,
+      slug: 1,
+      title: 1,
+      createdAt: 1,
+      contentUpdatedAt: 1,
+    });
+    // RIN-2021: `updatedAt` moves on every write (visibility, flags, scripts), so the sitemap never reads it.
+    expect(projection).not.toHaveProperty('updatedAt');
     expect(projection).not.toHaveProperty('questions');
     expect(JSON.stringify(projection['leadQuestionTexts'])).toContain('$slice');
     // The sitemap reads no user (RIN-1469).

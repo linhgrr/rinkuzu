@@ -87,6 +87,7 @@ export class QuizPersistenceMapper {
       ...(record.indexHold == null
         ? {}
         : { indexHold: { reason: record.indexHold.reason, since: record.indexHold.since } }),
+      ...(record.contentUpdatedAt == null ? {} : { contentUpdatedAt: record.contentUpdatedAt }),
     };
   }
 }

@@ -346,7 +346,7 @@ interface PublicQuizSitemapPersistenceRow {
   questionCount: number;
   leadQuestionTexts?: unknown[];
   createdAt: Date;
-  updatedAt?: Date;
+  contentUpdatedAt?: Date | null;
 }
 
 export class QuizRepository implements IQuizRepository, IDashboardQuizRepository {
@@ -462,7 +462,8 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
           title: 1,
           ...(withAuthor ? { authorIdentity: 1 } : {}),
           createdAt: 1,
-          updatedAt: 1,
+          // RIN-2021: never `updatedAt`, which every write and script moves.
+          contentUpdatedAt: 1,
           questionCount: { $size: { $ifNull: ['$questions', []] } },
           leadQuestionTexts: leadQuestionTextsExpression(),
         },
@@ -476,7 +477,7 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
         (text): text is string => typeof text === 'string',
       ),
       createdAt: row.createdAt,
-      ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}),
+      ...(row.contentUpdatedAt ? { contentUpdatedAt: row.contentUpdatedAt } : {}),
       ...(withAuthor ? { author: toPublicQuizAuthor(row.authorIdentity) } : {}),
     }));
   }
@@ -598,6 +599,8 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
       ...(question.optionImages !== undefined
         ? { 'questions.$.optionImages': question.optionImages }
         : {}),
+      // A question edit is a content edit: it dates the quiz in the sitemap (RIN-2021).
+      contentUpdatedAt: new Date(),
     };
     const $unset: Record<string, 1> = {
       ...(question.type === 'single'

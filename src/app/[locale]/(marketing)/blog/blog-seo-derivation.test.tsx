@@ -103,18 +103,28 @@ describe('blog SEO derived from content frontmatter', () => {
     });
   });
 
-  it('lists an en-only article with its own alternate', async () => {
+  it('lists an en-only article with en and x-default alternates', async () => {
     const entries = await buildPublicSitemapEntries('test');
     const path = `/blog/${EN_ONLY.slug}`;
+    const url = canonicalFor('en', path);
     const articleEntries = entries.filter((entry) => entry.url.endsWith(path));
 
     expect(articleEntries).toEqual([
       {
-        url: canonicalFor('en', path),
+        url,
         lastModified: expect.any(Date),
-        alternates: { languages: { en: canonicalFor('en', path) } },
+        alternates: { languages: { en: url, 'x-default': url } },
       },
     ]);
+  });
+
+  it('uses the en-only article URL as x-default in its metadata', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en', slug: EN_ONLY.slug }),
+    });
+    const url = canonicalFor('en', `/blog/${EN_ONLY.slug}`);
+
+    expect(metadata.alternates?.languages).toEqual({ en: url, 'x-default': url });
   });
 
   it('gives a vi-only article no en hreflang alternate in its metadata (RIN-1312)', async () => {

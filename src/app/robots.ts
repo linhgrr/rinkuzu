@@ -8,19 +8,30 @@ function localizedDisallow(path: string): string[] {
   return locales.map((locale) => (normalized === '/' ? `/${locale}` : `/${locale}${normalized}`));
 }
 
-// AI / LLM crawlers: explicitly welcome on public pages.
-const NAMED_CRAWLERS = [
+const TRAINING_CRAWLERS = [
   'GPTBot',
-  'ChatGPT-User',
   'ClaudeBot',
-  'Claude-WebBot',
+  'anthropic-ai',
+  'Claude-Web',
+  'CCBot',
   'Google-Extended',
-  'OAI-SearchBot',
-  'PerplexityBot',
-  'Diffbot',
-  'Bytespider',
   'Applebot-Extended',
-] as const;
+  'Bytespider',
+  'Diffbot',
+  'meta-externalagent',
+  'Amazonbot',
+  'cohere-ai',
+  'MistralAI-Training',
+];
+
+const SEARCH_AND_RETRIEVAL_CRAWLERS = [
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'PerplexityBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'Claude-WebBot',
+];
 
 export default function robots(): MetadataRoute.Robots {
   const disallow = [
@@ -32,13 +43,16 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: [
-      // A crawler that matches its own group ignores `*`, so every named
-      // group carries the same disallow list (RIN-1644).
-      ...NAMED_CRAWLERS.map((userAgent) => ({ userAgent, allow: '/', disallow })),
-      // Default: allow public, block private and pages with nothing to index.
-      { userAgent: '*', allow: '/', disallow },
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow,
+        other: { 'Content-Signal': 'search=yes,ai-input=yes,ai-train=no' },
+      },
+      // Search and retrieval crawlers with their own group need the same path restrictions.
+      { userAgent: SEARCH_AND_RETRIEVAL_CRAWLERS, allow: '/', disallow },
+      { userAgent: TRAINING_CRAWLERS, disallow: '/' },
     ],
     sitemap: `${siteUrl.origin}/sitemap.xml`,
-    host: siteUrl.host,
   };
 }

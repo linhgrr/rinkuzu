@@ -2,25 +2,39 @@ import { describe, expect, it } from 'vitest';
 import { isAllowedByRule, robotsRuleFor } from '../../tests/helpers/robots-match';
 import robots from './robots';
 
-const NAMED_CRAWLERS = [
+const TRAINING_CRAWLERS = [
   'GPTBot',
-  'ChatGPT-User',
   'ClaudeBot',
-  'Claude-WebBot',
+  'anthropic-ai',
+  'Claude-Web',
+  'CCBot',
   'Google-Extended',
-  'OAI-SearchBot',
-  'PerplexityBot',
-  'Diffbot',
-  'Bytespider',
   'Applebot-Extended',
+  'Bytespider',
+  'Diffbot',
+  'meta-externalagent',
+  'Amazonbot',
+  'cohere-ai',
+  'MistralAI-Training',
 ];
 
-// Pages we want indexed (RIN-1246) stay crawlable for every group.
+const SEARCH_CRAWLERS = [
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'PerplexityBot',
+  'Claude-SearchBot',
+  'Claude-User',
+  'Claude-WebBot',
+];
+
+// Pages we want indexed (RIN-1246) stay crawlable for search and retrieval.
 const ALLOWED = [
+  '/',
   '/vi',
   '/vi/quiz/on-tap-sinh-hoc-000001',
   '/en/quiz/intro-to-ai-000002',
   '/vi/blog',
+  '/vi/blog/x',
   '/vi/blog/cach-on-thi-hieu-qua',
   '/en/blog/play-smarter-study-less',
   '/vi/try/pdf',
@@ -44,6 +58,8 @@ const DISALLOWED = [
   '/en/dashboard',
   '/vi/try/pdf/play',
   '/en/try/text/play',
+  '/vi/try/slides/play',
+  '/en/try/slides/play',
   '/vi/try/photo/play',
   '/vi/quiz/on-tap-sinh-hoc-000001/flashcards',
   '/vi/quiz/on-tap-sinh-hoc-000001/result',
@@ -52,27 +68,52 @@ const DISALLOWED = [
 ];
 
 describe('robots', () => {
-  it.each(['*', ...NAMED_CRAWLERS])('%s may crawl the pages we want indexed', (userAgent) => {
-    const rule = robotsRuleFor(robots(), userAgent);
+  it.each([
+    ['*', '*'],
+    ['Googlebot', '*'],
+    ['Bingbot', '*'],
+    ...SEARCH_CRAWLERS.map((agent) => [agent, agent] as const),
+  ] as const)('%s may crawl public pages and must skip restricted pages', (_agent, group) => {
+    const rule = robotsRuleFor(robots(), group);
     for (const path of ALLOWED) expect(isAllowedByRule(rule, path), path).toBe(true);
+    for (const path of DISALLOWED) expect(isAllowedByRule(rule, path), path).toBe(false);
   });
 
-  it.each(['*', ...NAMED_CRAWLERS])(
-    '%s may not crawl the API, private pages or pages with nothing to index',
-    (userAgent) => {
-      const rule = robotsRuleFor(robots(), userAgent);
-      for (const path of DISALLOWED) expect(isAllowedByRule(rule, path), path).toBe(false);
-    },
-  );
+  it.each(TRAINING_CRAWLERS)('%s is blocked across the site', (userAgent) => {
+    const rule = robotsRuleFor(robots(), userAgent);
+    expect(rule).toEqual({ userAgent: rule.userAgent, disallow: '/' });
+  });
 
-  it('gives every named crawler the same disallow list as *', () => {
-    const defaultRule = robotsRuleFor(robots(), '*');
-    expect(defaultRule.disallow).toEqual(expect.arrayContaining(['/api/', '/vi/explore?']));
-    for (const userAgent of NAMED_CRAWLERS) {
-      const rule = robotsRuleFor(robots(), userAgent);
+  it('assigns each crawler to exactly one group', () => {
+    const { rules } = robots();
+    const groups = Array.isArray(rules) ? rules : [rules];
+    const agents = groups.flatMap(({ userAgent }) => userAgent ?? '*');
+    expect(agents.map((agent) => agent.toLowerCase()).sort()).toEqual(
+      ['*', ...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS].map((agent) => agent.toLowerCase()).sort(),
+    );
+  });
+
+  it('gives search and retrieval crawlers the same allow and disallow rules as *', () => {
+    const policy = robots();
+    const defaultRule = robotsRuleFor(policy, '*');
+    expect(defaultRule.allow).toBe('/');
+    for (const userAgent of SEARCH_CRAWLERS) {
+      const rule = robotsRuleFor(policy, userAgent);
       expect(rule.allow).toBe('/');
       expect(rule.disallow).toEqual(defaultRule.disallow);
     }
+  });
+
+  it('publishes the wildcard content signal and sitemap without a Host directive', () => {
+    const policy = robots();
+    expect(policy.rules).toContainEqual(
+      expect.objectContaining({
+        userAgent: '*',
+        other: { 'Content-Signal': 'search=yes,ai-input=yes,ai-train=no' },
+      }),
+    );
+    expect(policy.sitemap).toMatch(/\/sitemap\.xml$/);
+    expect(policy).not.toHaveProperty('host');
   });
 
   it('allows auth pages to be crawled so their noindex metadata can be read', () => {

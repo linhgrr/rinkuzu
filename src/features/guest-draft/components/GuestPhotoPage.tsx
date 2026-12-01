@@ -96,7 +96,7 @@ function FlowBody({ flow, photos }: FlowBodyProps) {
     return (
       <GuestDraftFailedCard
         source="image"
-        paused={state.progress?.failureReason === 'ocr_failed'}
+        failureReason={state.progress?.failureReason}
         onRetry={() => void flow.submit(photos.blobs)}
         onChooseAnother={flow.edit}
       />

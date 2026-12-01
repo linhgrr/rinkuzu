@@ -29,7 +29,11 @@ describe('GuestDraftFailedCard', () => {
   it('leads with the ready quiz when creation is paused', () => {
     render(
       <NextIntlClientProvider locale="en" messages={{ guestDraft: en }}>
-        <GuestDraftFailedCard paused onRetry={vi.fn()} onChooseAnother={vi.fn()} />
+        <GuestDraftFailedCard
+          failureReason="ocr_failed"
+          onRetry={vi.fn()}
+          onChooseAnother={vi.fn()}
+        />
       </NextIntlClientProvider>,
     );
 

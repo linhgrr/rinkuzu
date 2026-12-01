@@ -141,7 +141,7 @@ interface GuestDraftFailedCardProps {
   source?: GuestDraftSource;
   /** A Word or PowerPoint file: its own copy, "choose another file" (RIN-1786). */
   office?: boolean;
-  paused?: boolean;
+  failureReason?: GuestDraftProgress['failureReason'];
 }
 
 export function GuestDraftReadyQuizLink({ primary = false }: { primary?: boolean }) {
@@ -166,8 +166,9 @@ export function GuestDraftFailedCard({
   onChooseAnother,
   source = 'pdf',
   office = false,
-  paused = false,
+  failureReason,
 }: GuestDraftFailedCardProps) {
+  const paused = failureReason === 'ocr_failed' || failureReason === 'provider_unavailable';
   const t = useTranslations(
     office
       ? 'guestDraft.failedOffice'

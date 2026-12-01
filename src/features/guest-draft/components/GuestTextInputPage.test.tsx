@@ -264,4 +264,32 @@ describe('GuestTextInputPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit text' }));
     await waitFor(() => expect(textbox()).toHaveValue('q'.repeat(260)));
   });
+
+  it('leads with a ready quiz when the text draft poll reports a provider outage', async () => {
+    const processing = { status: 'processing', percent: 10, questionCount: 0, title: null };
+    createGuestTextDraft.mockResolvedValue(processing);
+    fetchGuestDraftProgress.mockResolvedValueOnce({
+      ...processing,
+      status: 'failed',
+      failureReason: 'provider_unavailable',
+    });
+
+    vi.useFakeTimers();
+    try {
+      renderPage();
+      type('q'.repeat(260));
+      await act(async () => {
+        fireEvent.click(submit());
+      });
+      await act(() => vi.advanceTimersByTimeAsync(2_000));
+
+      const link = screen.getByRole('link', { name: 'Play a ready quiz now' });
+      expect(link).toHaveClass('btn-primary');
+      const alert = screen.getByRole('alert');
+      expect(alert).toHaveTextContent('Quiz creation is temporarily paused');
+      expect(alert.querySelector('button, a')).toBe(link);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

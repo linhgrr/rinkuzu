@@ -145,6 +145,8 @@ export default defineConfig({
     {
       name: 'mobile-webkit-critical',
       ...(runsFullDeviceMatrix ? {} : { grep: criticalFlowPattern }),
+      // DevTools CPU timing requires Chromium.
+      grepInvert: /@chromium-timing\b/,
       use: { ...devices['iPhone 13'] },
     },
   ],

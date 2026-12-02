@@ -23,6 +23,13 @@
     "slidesSubtitle": "Tải lên tệp .pptx hoặc Word tối đa {officeMb} MB. Rin đọc nội dung và viết tối đa {questions} câu hỏi, bạn làm ngay. Tệp PDF cũng dùng được.",
     "slidesLimitHint": "PowerPoint (.pptx) hoặc Word (.docx) tối đa {officeMb} MB. PDF tối đa {pages} trang và {mb} MB"
   },
+  "trim": {
+    "firstPages": "Tệp có {pages} trang. Rinkuzu sẽ tạo quiz từ {limit} trang đầu.",
+    "submit": "Tạo quiz từ trang {start}–{end}",
+    "signUp": "Đăng ký để dùng toàn bộ tệp",
+    "preparing": "Đang chuẩn bị trang {start}–{end}…",
+    "error": "Không thể chuẩn bị các trang này. Hãy thử lại hoặc chọn tệp khác."
+  },
   "alerts": {
     "tooLarge": "PDF này vượt giới hạn dùng thử: tối đa {pages} trang và {mb} MB. Đăng ký miễn phí để dùng giới hạn đầy đủ.",
     "tooLargeLink": "Đăng ký miễn phí",

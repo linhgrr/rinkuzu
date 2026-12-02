@@ -1,12 +1,13 @@
-import { getPdfPageCount } from '@/lib/pdf';
 import { OFFICE_MAX_FILE_BYTES } from '@/lib/office-text/types';
-import {
-  GUEST_DRAFT_MAX_PAGES,
-  GUEST_DRAFT_MAX_PDF_BYTES,
-  type GuestDraftFileType,
-} from '@/shared/constants/guest-draft';
+import { guestPdfTrimDecision, openPdfForTrim } from '@/lib/pdf-trim';
+import { GUEST_DRAFT_MAX_PDF_BYTES, type GuestDraftFileType } from '@/shared/constants/guest-draft';
 
 export type GuestPdfCheck = 'ok' | 'not_pdf' | 'too_large' | 'office_too_large' | 'legacy_format';
+type GuestPdfTrimOffer = {
+  kind: 'too_many_pages';
+  pages: number;
+  trim: Awaited<ReturnType<typeof openPdfForTrim>>['trim'];
+};
 
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
@@ -64,21 +65,25 @@ export function guestOfficeFile(file: File): { file: File; type: GuestDraftFileT
 }
 
 /**
- * The browser half of the guest limits (RIN-1448 AC2): type, size, then pages, so a PDF
- * over the trial limit is refused before anything is uploaded. A PDF the browser cannot
- * read (encrypted, unusual structure) passes: the server has the last word on it. A Word or
- * PowerPoint file (RIN-1786) is checked for type and its own 20 MB limit only: its text is
- * read on submit, where the other refusals (password, corrupt, too little text) come from.
+ * Check page count first so a long PDF can be cut to fit both limits. Keep the parsed
+ * document only for a trim offer, so pressing its primary action does not parse twice.
+ * The server decides on unreadable PDFs. The slides surface keeps its existing limits.
  */
-export async function checkGuestPdf(file: File): Promise<GuestPdfCheck> {
+export async function checkGuestPdf(
+  file: File,
+  allowTrim = true,
+): Promise<GuestPdfCheck | GuestPdfTrimOffer> {
   if (isLegacyOffice(file)) return 'legacy_format';
   if (!looksLikePdf(file)) {
     if (!officeTypeOf(file)) return 'not_pdf';
     return file.size > OFFICE_MAX_FILE_BYTES ? 'office_too_large' : 'ok';
   }
-  if (file.size > GUEST_DRAFT_MAX_PDF_BYTES) return 'too_large';
+  if (!allowTrim && file.size > GUEST_DRAFT_MAX_PDF_BYTES) return 'too_large';
   try {
-    return (await getPdfPageCount(file)) > GUEST_DRAFT_MAX_PAGES ? 'too_large' : 'ok';
+    const { pageCount, trim } = await openPdfForTrim(file);
+    const decision = guestPdfTrimDecision({ pageCount, sizeBytes: file.size });
+    if (decision !== 'trim') return decision;
+    return allowTrim ? { kind: 'too_many_pages', pages: pageCount, trim } : 'too_large';
   } catch {
     return 'ok';
   }

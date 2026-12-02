@@ -2,6 +2,7 @@
 
 import { useDropzone } from 'react-dropzone';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { HiOutlineDocumentText, HiOutlineUpload, HiOutlineX } from 'react-icons/hi';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -16,6 +17,7 @@ interface GuestPdfDropZoneProps {
   disabled: boolean;
   onChoose: (file: File | undefined) => void;
   onRemove: () => void;
+  renderSelectedActions?: ((open: () => void) => ReactNode) | undefined;
   /** `/try/slides` (RIN-1788): the hint names PowerPoint and Word first. */
   slides?: boolean;
 }
@@ -25,7 +27,7 @@ function ChosenFileRow({
   checking,
   disabled,
   onRemove,
-}: Omit<GuestPdfDropZoneProps, 'onChoose' | 'file' | 'slides'> & { file: File }) {
+}: Pick<GuestPdfDropZoneProps, 'checking' | 'disabled' | 'onRemove'> & { file: File }) {
   const t = useTranslations('guestDraft.upload');
   return (
     <Card variant="bordered" className="p-4">
@@ -70,12 +72,13 @@ export function GuestPdfDropZone({
   disabled,
   onChoose,
   onRemove,
+  renderSelectedActions,
   slides = false,
 }: GuestPdfDropZoneProps) {
   const t = useTranslations('guestDraft.upload');
   // No `accept` filter on the dropzone: any other file reaches `onChoose`, which says which
   // files are accepted. The picker's own `accept` below only narrows what the OS shows.
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     multiple: false,
     disabled,
     onDrop: (accepted, rejected) => onChoose(accepted[0] ?? rejected[0]?.file),
@@ -83,7 +86,15 @@ export function GuestPdfDropZone({
 
   if (file) {
     return (
-      <ChosenFileRow file={file} checking={checking} disabled={disabled} onRemove={onRemove} />
+      <div className="space-y-4 sm:space-y-6">
+        <ChosenFileRow file={file} checking={checking} disabled={disabled} onRemove={onRemove} />
+        {renderSelectedActions && (
+          <>
+            <input {...getInputProps({ accept: GUEST_FILE_ACCEPT })} />
+            {renderSelectedActions(open)}
+          </>
+        )}
+      </div>
     );
   }
 

@@ -1,4 +1,7 @@
+import { writeFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 
 /**
  * RIN-1473: the signed-out entry points to the guest PDF trial. The landing hero pill and
@@ -71,5 +74,90 @@ test.describe('guest PDF entry points (RIN-1473) @critical-quiz', () => {
     await page.goto('/en/create/pdf');
 
     await expect(page).toHaveURL(/\/en\/login\?callbackUrl=%2Fcreate%2Fpdf$/);
+  });
+});
+
+test.describe('guest PDF trimming (RIN-2074)', { tag: '@chromium-timing' }, () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+
+  test('sends the first ten pages of a 60-page PDF within three seconds at 4× CPU', async ({
+    page,
+  }, testInfo) => {
+    // Fixture creation and page setup finish before the separate tap-to-request budget.
+    test.setTimeout(60_000);
+    const source = await PDFDocument.create();
+    const font = await source.embedFont(StandardFonts.Helvetica);
+    const line = '(Sample lecture notes for the guest quiz.) Tj T*\n';
+    for (let i = 0; i < 60; i++) {
+      const sheet = source.addPage();
+      const fontKey = sheet.node.newFontDictionary('Helvetica', font.ref);
+      // Keep each page near 256 KiB using uncompressed PDF text operators.
+      const content = `BT ${fontKey} 12 Tf 14 TL 32 760 Td (${i + 1}) Tj T*\n${line.repeat(
+        Math.floor((256 * 1024) / line.length),
+      )}ET`;
+      sheet.node.addContentStream(source.context.register(source.context.stream(content)));
+    }
+    const bytes = await source.save();
+    expect(bytes.byteLength).toBeGreaterThan(14 * 1024 * 1024);
+    expect(bytes.byteLength).toBeLessThan(16 * 1024 * 1024);
+    const filePath = testInfo.outputPath('lecture.pdf');
+    await writeFile(filePath, bytes);
+
+    const labInit = process.env['PLAYWRIGHT_LAB_INIT_SCRIPT'];
+    if (labInit) await page.addInitScript({ content: labInit });
+    await page.addInitScript(() => localStorage.setItem('rinkuzu_analytics_consent_v1', 'denied'));
+    await page.route('**/api/guest-drafts', (route) => route.fulfill({ status: 429 }));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    let sentAt = 0;
+    cdp.on('Network.requestWillBeSent', ({ request, wallTime }) => {
+      if (request.method === 'POST' && new URL(request.url).pathname === '/api/guest-drafts') {
+        sentAt = wallTime * 1000;
+      }
+    });
+    await page.goto('/en/try/pdf', { waitUntil: 'domcontentloaded' });
+    const picker = page.locator('input[type="file"]');
+    await waitForHydration(page, picker);
+    await picker.setInputFiles(filePath);
+    await expect(page.getByText(/Your file has 60 pages/)).toBeVisible();
+    const primary = page.getByRole('button', { name: 'Make a quiz from pages 1–10' });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await primary.evaluate((button) =>
+      button.addEventListener('click', () => performance.mark('trim-tap'), {
+        capture: true,
+        once: true,
+      }),
+    );
+
+    const requestSent = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' && new URL(request.url()).pathname === '/api/guest-drafts',
+    );
+    await primary.tap();
+    const request = await requestSent;
+    const tappedAt = await page.evaluate(() => {
+      const [tap] = performance.getEntriesByName('trim-tap');
+      return performance.timeOrigin + (tap?.startTime ?? Number.NaN);
+    });
+    await expect.poll(() => sentAt).toBeGreaterThan(0);
+    const elapsed = Math.round(sentAt - tappedAt);
+    await testInfo.attach('trim timing', {
+      body: `${elapsed} ms at 4× CPU`,
+      contentType: 'text/plain',
+    });
+    expect(elapsed).toBeGreaterThanOrEqual(0);
+    expect(elapsed).toBeLessThanOrEqual(3_000);
+
+    const body = request.postDataBuffer();
+    expect(body).not.toBeNull();
+    const form = await new Response(Uint8Array.from(body ?? []), {
+      headers: request.headers(),
+    }).formData();
+    expect(form.get('trimmedFromPages')).toBe('60');
+    const file = form.get('file');
+    expect(file).toBeInstanceOf(File);
+    if (!(file instanceof File)) throw new Error('Expected the multipart PDF file');
+    expect(file.name).toBe('lecture (pp. 1–10).pdf');
+    expect((await PDFDocument.load(await file.arrayBuffer())).getPageCount()).toBe(10);
   });
 });

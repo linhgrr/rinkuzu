@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useLocale } from 'next-intl';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   classifyGuestDraftError,
   createGuestDraft,
@@ -21,7 +22,11 @@ import {
   resolveGuestDraftEntry,
 } from '@/features/guest-draft/lib/resolve-guest-entry';
 import { reportUploadRejection } from '@/lib/upload-rejection-client';
-import type { GuestDraftOfficeSurface } from '@/shared/constants/guest-draft';
+import { pdfTrimRange, trimmedFits, trimmedTitleSuffix } from '@/lib/pdf-trim';
+import {
+  GUEST_DRAFT_MAX_PAGES,
+  type GuestDraftOfficeSurface,
+} from '@/shared/constants/guest-draft';
 import { ROUTES } from '@/shared/constants/routes';
 import type { UploadRejectionReason } from '@/shared/constants/upload-counters';
 
@@ -32,6 +37,9 @@ const GUEST_CHECK_REASON: Record<Exclude<GuestPdfCheck, 'ok'>, UploadRejectionRe
   office_too_large: 'too_large',
   legacy_format: 'legacy_format',
 };
+
+type TrimOffer = Exclude<Awaited<ReturnType<typeof checkGuestPdf>>, GuestPdfCheck>;
+type TrimStatus = 'trimming' | 'too_large' | 'trim_failed' | null;
 
 /**
  * The guest upload flow (RIN-1448): browser checks, then the shared guest draft run
@@ -44,17 +52,56 @@ const GUEST_CHECK_REASON: Record<Exclude<GuestPdfCheck, 'ok'>, UploadRejectionRe
  * `surface` is the page this runs on, for the refusal and office-draft counters.
  */
 export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
+  const locale = useLocale() === 'en' ? 'en' : 'vi';
   const [office, setOffice] = useState(false);
   const [truncated, setTruncated] = useState(false);
+  const [trimOffer, setTrimOffer] = useState<TrimOffer | null>(null);
+  const [trimStatus, setTrimStatus] = useState<TrimStatus>(null);
+  const [trimmedFromPages, setTrimmedFromPages] = useState<number>();
+  const selection = useRef<{ file: File; pendingRefusal: boolean } | null>(null);
   const { state, dispatch, start, cancel, playNow } = useGuestDraftRun(
     office ? ROUTES.TRY_TEXT_PLAY : ROUTES.TRY_PDF_PLAY,
   );
 
-  const choose = async (file: File | undefined) => {
-    if (!file) return;
+  const reportAbandonment = useCallback(() => {
+    const pending = selection.current;
+    if (!pending?.pendingRefusal) return;
+    pending.pendingRefusal = false;
+    reportUploadRejection({ file: pending.file, reason: 'too_many_pages', surface });
+  }, [surface]);
+
+  useEffect(() => {
+    window.addEventListener('pagehide', reportAbandonment);
+    return () => {
+      window.removeEventListener('pagehide', reportAbandonment);
+      reportAbandonment();
+      selection.current = null;
+    };
+  }, [reportAbandonment]);
+
+  const dropSelection = () => {
+    reportAbandonment();
+    selection.current = null;
+    setTrimOffer(null);
+    setTrimStatus(null);
+    setTrimmedFromPages(undefined);
     setTruncated(false);
+  };
+
+  const choose = async (file: File | undefined) => {
+    if (!file || trimStatus === 'trimming') return;
+    dropSelection();
+    const picked = { file, pendingRefusal: false };
+    selection.current = picked;
     dispatch({ type: 'check_started', file });
-    const result = await checkGuestPdf(file);
+    const result = await checkGuestPdf(file, surface !== 'try_slides');
+    if (selection.current !== picked) return;
+    if (typeof result !== 'string') {
+      picked.pendingRefusal = true;
+      setTrimOffer(result);
+      dispatch({ type: 'check_finished', file, result: 'ok' });
+      return;
+    }
     if (result !== 'ok') {
       reportUploadRejection({ file, reason: GUEST_CHECK_REASON[result], surface });
     }
@@ -88,9 +135,52 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
       });
     }, classifyGuestOfficeError);
 
+  const submitPdf = (file: File, originalPages?: number) =>
+    start(
+      (token, locale) =>
+        createGuestDraft({
+          file,
+          token,
+          locale,
+          entry: entry(),
+          ...(originalPages === undefined ? {} : { trimmedFromPages: originalPages }),
+        }),
+      classifyGuestDraftError,
+    );
+
   const submit = async () => {
     const file = state.file;
-    if (!file) return;
+    if (!file || trimStatus === 'trimming') return;
+    if (trimOffer) {
+      const picked = selection.current;
+      if (!picked) return;
+      const trimRange = pdfTrimRange(trimOffer.pages, 1, GUEST_DRAFT_MAX_PAGES);
+      setTrimStatus('trimming');
+      let trimmed: File;
+      try {
+        trimmed = await trimOffer.trim(trimRange);
+      } catch {
+        if (selection.current === picked) setTrimStatus('trim_failed');
+        return;
+      }
+      if (selection.current !== picked) return;
+      if (!trimmedFits(trimmed)) {
+        setTrimStatus('too_large');
+        return;
+      }
+      const stem = file.name.replace(/\.pdf$/i, '');
+      const name = `${stem}${trimmedTitleSuffix(trimRange, locale)}.pdf`;
+      const named = new File([trimmed], name, { type: 'application/pdf' });
+      selection.current = null;
+      setOffice(false);
+      setTrimOffer(null);
+      setTrimStatus(null);
+      setTrimmedFromPages(trimOffer.pages);
+      dispatch({ type: 'check_started', file: named });
+      dispatch({ type: 'check_finished', file: named, result: 'ok' });
+      await submitPdf(named, trimOffer.pages);
+      return;
+    }
     const source = guestOfficeFile(file);
     setOffice(source !== null);
     setTruncated(false);
@@ -98,20 +188,20 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
       await submitOffice(source, file);
       return;
     }
-    await start(
-      (token, locale) => createGuestDraft({ file, token, locale, entry: entry() }),
-      classifyGuestDraftError,
-    );
+    await submitPdf(file, trimmedFromPages);
   };
 
   return {
     state,
     office,
     truncated,
+    trimPages: trimOffer?.pages,
+    trimStatus,
     choose,
     submit,
     remove: () => {
-      setTruncated(false);
+      if (trimStatus === 'trimming') return;
+      dropSelection();
       dispatch({ type: 'removed' });
     },
     cancel,

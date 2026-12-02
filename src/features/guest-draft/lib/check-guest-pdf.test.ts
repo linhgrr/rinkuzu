@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { getPdfPageCount } = vi.hoisted(() => ({ getPdfPageCount: vi.fn() }));
-vi.mock('@/lib/pdf', () => ({ getPdfPageCount }));
+vi.mock('@/lib/pdf-trim', async (importActual) => ({
+  ...(await importActual<typeof import('@/lib/pdf-trim')>()),
+  openPdfForTrim: async (file: File) => ({ pageCount: await getPdfPageCount(file), trim: vi.fn() }),
+}));
 
 import { checkGuestPdf, GUEST_FILE_ACCEPT, guestOfficeFile } from './check-guest-pdf';
 
@@ -19,13 +22,23 @@ describe('checkGuestPdf (RIN-1448, RIN-1786)', () => {
     getPdfPageCount.mockResolvedValue(5);
   });
 
-  it('keeps the PDF rules: 4 MB, 10 pages, unreadable passes', async () => {
+  it('checks the byte limit for a readable PDF of at most 10 pages', async () => {
+    getPdfPageCount.mockResolvedValue(10);
     expect(await checkGuestPdf(file('a.pdf', 'application/pdf'))).toBe('ok');
     expect(await checkGuestPdf(file('a.pdf', '', 4 * MB + 1))).toBe('too_large');
-    getPdfPageCount.mockResolvedValueOnce(11);
-    expect(await checkGuestPdf(file('a.pdf'))).toBe('too_large');
-    getPdfPageCount.mockRejectedValueOnce(new Error('encrypted'));
-    expect(await checkGuestPdf(file('a.pdf'))).toBe('ok');
+  });
+
+  it.each([1024, 15 * MB])('offers trimming for a 60-page PDF of %i bytes', async (bytes) => {
+    getPdfPageCount.mockResolvedValue(60);
+    expect(await checkGuestPdf(file('a.pdf', '', bytes))).toMatchObject({
+      kind: 'too_many_pages',
+      pages: 60,
+    });
+  });
+
+  it('lets the server decide on an unreadable PDF even above the byte limit', async () => {
+    getPdfPageCount.mockRejectedValue(new Error('encrypted'));
+    expect(await checkGuestPdf(file('a.pdf', '', 4 * MB + 1))).toBe('ok');
   });
 
   it.each([

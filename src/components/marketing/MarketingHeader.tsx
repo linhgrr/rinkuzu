@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react';
+import { usePostSignInBeacon } from '@/components/analytics/usePostSignInBeacon';
 import { Button } from '@/components/ui/Button';
 import { Link } from '@/i18n/navigation';
 import type { MarketingHeaderPosition } from '@/lib/routing/pathname';
@@ -97,6 +98,8 @@ export function MarketingHeader({ position }: { position: MarketingHeaderPositio
   const t = useTranslations('nav');
   const locale = useLocale();
   const signedIn = useSignedInAfterMount();
+  // Marketing pages have no SessionProvider; reuses the one session read above (RIN-2085).
+  usePostSignInBeacon(signedIn);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);

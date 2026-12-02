@@ -8,6 +8,7 @@ import {
 } from '@/shared/constants/account-disable';
 import { canonicalizeEmail } from '@/shared/email/canonical-email';
 import { USER_ROLES, type UserRole } from '@/shared/constants/user-role';
+import { POST_SIGN_IN_PAGES, type PostSignInPage } from '@/shared/constants/post-signin-pages';
 
 interface UserDocument extends Document {
   email: string;
@@ -40,6 +41,11 @@ interface UserDocument extends Document {
   };
   /** UI locale of signup, else of the first sign-in that knew one (RIN-1263). Absent = unknown. */
   locale?: Locale;
+  /**
+   * Kinds of page opened within 7 days of signup and before any quiz start
+   * (RIN-2085). Never a URL. Absent = none recorded (or signed up before it).
+   */
+  postSignIn?: { pagesSeen?: PostSignInPage[]; firstPage?: PostSignInPage };
   /** Monotonic session generation; increments on login and real disable/restore. */
   authVersion: number;
   authIdentities?: Array<{ provider: string; subject: string }>;
@@ -135,6 +141,20 @@ const UserSchema = new Schema<UserDocument>({
     required: false,
   },
   locale: { type: String, enum: locales, required: false },
+  // Analytics only (RIN-2085): written by the post-sign-in beacon, no default.
+  postSignIn: {
+    type: new Schema(
+      {
+        pagesSeen: {
+          type: [{ type: String, enum: POST_SIGN_IN_PAGES }],
+          default: undefined,
+        },
+        firstPage: { type: String, enum: POST_SIGN_IN_PAGES },
+      },
+      { _id: false },
+    ),
+    required: false,
+  },
   authVersion: {
     type: Number,
     required: true,

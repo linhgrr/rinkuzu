@@ -66,7 +66,7 @@ function SectionError({ onRetry }: { onRetry: () => void }) {
       <p className="font-home text-sm text-ink">{t('partialError')}</p>
       <Button
         variant="ghost"
-        className="mt-2 text-accent hover:text-accent-hover"
+        className="mt-2 text-brand-trust hover:text-brand-trust-hover"
         onClick={onRetry}
       >
         {t('retry')}

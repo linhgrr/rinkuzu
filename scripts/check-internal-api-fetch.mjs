@@ -22,6 +22,10 @@ const allowedDirectInternalFetches = new Map([
     'src/features/quiz/lib/guest-quiz-progress-beacon.ts',
     'Guest quiz telemetry uses a keepalive fallback for an empty 204 and silently drops errors.',
   ],
+  [
+    'src/lib/analytics/post-signin-beacon.ts',
+    'Post-sign-in page telemetry (RIN-2085) uses sendBeacon with a keepalive fallback for an empty 204 and silently drops errors.',
+  ],
 ]);
 
 const failures = [];

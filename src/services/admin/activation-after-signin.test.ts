@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AdminAdaptiveLearnerEvents } from '@/interfaces/repositories/IAdminStatsRepository';
 import { buildAfterSignInWeek, indexDraftFacts } from '@/services/admin/activation-after-signin';
+import type { PostSignInPage } from '@/shared/constants/post-signin-pages';
 
 type AdminAdaptiveDraftOutcome = NonNullable<AdminAdaptiveLearnerEvents['draftOutcomes']>[number];
 
@@ -15,6 +16,20 @@ const id = (n: number) => `64b0000000000000000000${n.toString(16).padStart(2, '0
 function learner(n: number, openedQuizNoAnswer = false) {
   return { userId: id(n), signupAt: SIGNUP, openedQuizNoAnswer };
 }
+
+/** A learner with what the RIN-2085 beacon recorded. */
+function visitor(n: number, pagesSeen: PostSignInPage[], firstPage?: PostSignInPage) {
+  return { ...learner(n), pagesSeen, ...(firstPage === undefined ? {} : { firstPage }) };
+}
+
+const NO_PAGES = {
+  noPageAfterSignIn: 0,
+  dashboardOnly: 0,
+  openedCatalogOrQuiz: 0,
+  openedCreate: 0,
+  otherOnly: 0,
+};
+const NO_FIRST_PAGE = { dashboard: 0, create: 0, quiz: 0, catalog: 0, other: 0, none: 0 };
 
 function draft(overrides: Partial<AdminAdaptiveDraftOutcome>): AdminAdaptiveDraftOutcome {
   return {
@@ -91,8 +106,11 @@ describe('buildAfterSignInWeek', () => {
       draftInProgress: 3,
       openedQuizNoSubmit: 1,
       noAction: 1,
+      noActionBreakdown: { ...NO_PAGES, noPageAfterSignIn: 1 },
     });
-    expect(Object.values(week.afterSignIn).reduce((sum, n) => sum + n, 0)).toBe(learners.length);
+    const { noActionBreakdown, ...stages } = week.afterSignIn;
+    expect(Object.values(stages).reduce((sum, n) => sum + n, 0)).toBe(learners.length);
+    expect(noActionBreakdown.noPageAfterSignIn).toBe(stages.noAction);
     expect(week.draftFailedBySource).toEqual([
       { source: 'adaptive_upload', reason: 'pipeline_timeout', count: 1 },
       { source: 'docx', reason: 'extract_failed', count: 1 },
@@ -135,8 +153,60 @@ describe('buildAfterSignInWeek', () => {
         draftInProgress: 0,
         openedQuizNoSubmit: 1,
         noAction: 1,
+        noActionBreakdown: { ...NO_PAGES, noPageAfterSignIn: 1 },
       },
       draftFailedBySource: [],
+      firstPageAfterSignIn: { ...NO_FIRST_PAGE, none: 1 },
     });
+  });
+
+  it('splits noAction by the furthest page type opened; the buckets sum to noAction (RIN-2086)', () => {
+    const learners = [
+      learner(1), // signed up before RIN-2085 deployed: no field
+      visitor(2, ['dashboard'], 'dashboard'),
+      visitor(3, ['dashboard', 'catalog'], 'dashboard'),
+      visitor(4, ['quiz'], 'quiz'),
+      visitor(5, ['create', 'quiz', 'dashboard'], 'quiz'),
+      visitor(6, ['other'], 'other'),
+      visitor(7, ['other', 'dashboard'], 'other'),
+      visitor(8, ['catalog', 'other'], 'catalog'),
+      visitor(9, ['create'], 'create'),
+      // Pages but no first page: counted by pages, first page none.
+      visitor(10, ['dashboard']),
+      // Not noAction: a ready draft. Its pages are in no bucket.
+      visitor(11, ['create'], 'create'),
+      // Not noAction: opened a quiz without answering.
+      { ...visitor(12, ['quiz'], 'quiz'), openedQuizNoAnswer: true },
+    ];
+    const events = [facts(11, { draftOutcomes: [draft({ readyAt: at(1) })] })];
+
+    const week = buildAfterSignInWeek(learners, indexDraftFacts(events));
+
+    expect(week.afterSignIn).toMatchObject({ draftReady: 1, openedQuizNoSubmit: 1, noAction: 10 });
+    expect(week.afterSignIn.noActionBreakdown).toEqual({
+      noPageAfterSignIn: 1,
+      dashboardOnly: 3,
+      openedCatalogOrQuiz: 3,
+      openedCreate: 2,
+      otherOnly: 1,
+    });
+    const buckets = Object.values(week.afterSignIn.noActionBreakdown);
+    expect(buckets.reduce((sum, n) => sum + n, 0)).toBe(week.afterSignIn.noAction);
+    expect(week.firstPageAfterSignIn).toEqual({
+      dashboard: 2,
+      create: 1,
+      quiz: 2,
+      catalog: 1,
+      other: 2,
+      none: 2,
+    });
+    const firsts = Object.values(week.firstPageAfterSignIn);
+    expect(firsts.reduce((sum, n) => sum + n, 0)).toBe(week.afterSignIn.noAction);
+  });
+
+  it('reads an empty page set as no page', () => {
+    const week = buildAfterSignInWeek([visitor(1, [])], indexDraftFacts([]));
+    expect(week.afterSignIn.noActionBreakdown).toEqual({ ...NO_PAGES, noPageAfterSignIn: 1 });
+    expect(week.firstPageAfterSignIn).toEqual({ ...NO_FIRST_PAGE, none: 1 });
   });
 });

@@ -48,6 +48,12 @@ export function guestDraftSnapshotSlug(draftId: string): string {
 export const GUEST_DRAFT_MAX_PAGES = 10;
 
 /**
+ * Largest page count the server keeps as `trimmedFromPages` (RIN-2073): the visitor's PDF
+ * had more than `GUEST_DRAFT_MAX_PAGES` pages and the browser cut a range out of it.
+ */
+export const GUEST_DRAFT_TRIMMED_FROM_MAX_PAGES = 2000;
+
+/**
  * Route slug of a guest draft in the player and on its result page
  * (`/quiz/guest-draft-play/result`). Under the reserved `guest-draft-` prefix, so never a
  * real quiz, and not an id, so never a snapshot slug.

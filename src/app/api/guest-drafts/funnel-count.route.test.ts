@@ -49,10 +49,11 @@ function multipart(url: string, extra: (form: FormData) => void): NextRequest {
   });
 }
 
-const pdfRequest = () =>
-  multipart('http://localhost/api/guest-drafts', (form) =>
-    form.append('file', new File(['%PDF-1.4\nbody'], 'n.pdf', { type: 'application/pdf' })),
-  );
+const pdfRequest = (trimmedFromPages?: string) =>
+  multipart('http://localhost/api/guest-drafts', (form) => {
+    form.append('file', new File(['%PDF-1.4\nbody'], 'n.pdf', { type: 'application/pdf' }));
+    if (trimmedFromPages !== undefined) form.append('trimmedFromPages', trimmedFromPages);
+  });
 const imageRequest = () => multipart('http://localhost/api/guest-drafts/image', () => undefined);
 const textRequest = () =>
   new NextRequest('http://localhost/api/guest-drafts/text', {
@@ -71,17 +72,44 @@ describe('guest draft routes count a started draft (RIN-1953)', () => {
   });
 
   it.each([
-    ['pdf', PDF, pdfRequest, createMock],
-    ['text', TEXT, textRequest, createTextMock],
-    ['image', IMAGE, imageRequest, createImagesMock],
-  ] as const)('%s: counted on 201', async (source, handler, build, service) => {
+    ['pdf', PDF, pdfRequest, createMock, [{ trimmed: false }]],
+    ['text', TEXT, textRequest, createTextMock, []],
+    ['image', IMAGE, imageRequest, createImagesMock, []],
+  ] as const)('%s: counted on 201', async (source, handler, build, service, extra) => {
     service.mockResolvedValue(OK);
     const request = build();
     const response = await handler(request);
     expect(response.status).toBe(201);
     expect(countMock).toHaveBeenCalledTimes(1);
-    expect(countMock).toHaveBeenCalledWith(request, source);
+    expect(countMock).toHaveBeenCalledWith(request, source, ...extra);
   });
+
+  it('pdf: stores and counts a draft trimmed in the browser (RIN-2073)', async () => {
+    createMock.mockResolvedValue(OK);
+    const request = pdfRequest('37');
+    const response = await PDF(request);
+    expect(response.status).toBe(201);
+    expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ trimmedFromPages: 37 }));
+    expect(countMock).toHaveBeenCalledWith(request, 'pdf', { trimmed: true });
+  });
+
+  it('pdf: accepts the 2000-page ceiling (RIN-2073)', async () => {
+    createMock.mockResolvedValue(OK);
+    expect((await PDF(pdfRequest('2000'))).status).toBe(201);
+    expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ trimmedFromPages: 2000 }));
+  });
+
+  it.each(['abc', '5', '0', '10', '37.5', '-37', '1e2', '', '2001', '99999'])(
+    'pdf: ignores trimmedFromPages=%j and creates the draft as today (RIN-2073)',
+    async (value) => {
+      createMock.mockResolvedValue(OK);
+      const request = pdfRequest(value);
+      const response = await PDF(request);
+      expect(response.status).toBe(201);
+      expect(createMock.mock.calls[0]?.[0]).not.toHaveProperty('trimmedFromPages');
+      expect(countMock).toHaveBeenCalledWith(request, 'pdf', { trimmed: false });
+    },
+  );
 
   it.each([
     ['pdf', PDF, pdfRequest, createMock],

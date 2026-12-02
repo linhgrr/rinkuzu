@@ -93,6 +93,8 @@ const COUNTS: FunnelWeekCount[] = [
   pageLoad(W44, 'blog', 'none', 'search', 3),
   draft(W44, 'pdf', 'threads', 2),
   draft(W44, 'text', 'none', 1),
+  // A PDF trimmed in the browser (RIN-2073): a pdf draft, also counted as trimmed.
+  draft(W44, 'pdf_trimmed', 'threads', 1),
   quizStep(W44, 'guest_quiz_start', 'landing', 9),
   quizStep(W44, 'guest_quiz_start', 'none', 4),
   quizStep(W44, 'guest_quiz_start', 'other', 1),
@@ -192,10 +194,11 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       ],
       byReferrerType: { direct: 40, internal: 0, search: 3, social: 7, referral: 0 },
       guestDraftsStarted: {
-        total: 3,
-        bySource: { pdf: 2, text: 1, image: 0 },
+        total: 4,
+        bySource: { pdf: 3, text: 1, image: 0 },
+        trimmed: 1,
         byUtmSource: [
-          { utmSource: 'threads', count: 2 },
+          { utmSource: 'threads', count: 3 },
           { utmSource: 'none', count: 1 },
         ],
       },
@@ -225,7 +228,12 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       isoWeek: '2026-W43',
       pageLoads: 0,
       byUtmSource: [],
-      guestDraftsStarted: { total: 0, bySource: { pdf: 0, text: 0, image: 0 }, byUtmSource: [] },
+      guestDraftsStarted: {
+        total: 0,
+        bySource: { pdf: 0, text: 0, image: 0 },
+        trimmed: 0,
+        byUtmSource: [],
+      },
       guestQuizStarts: { total: 0, halfway: 0, byEntry: NO_ENTRIES },
     });
     expect(Object.values(weeks[0].byRouteGroup).every((count) => count === 0)).toBe(true);
@@ -253,6 +261,8 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
     expect(definitions.pageLoads).toMatch(/\/api/);
     expect(definitions.topFunnel).toMatch(/earlier weeks read 0/);
     expect(definitions.byUtmSource).toMatch(/top 10/i);
+    expect(definitions.guestDraftsStarted).toMatch(/trimmed/);
+    expect(definitions.guestDraftsStarted).toMatch(/more than 10 pages/);
     expect(definitions.guestQuizStarts).toMatch(/first answer/);
     expect(definitions.guestQuizStarts).toMatch(/earlier weeks read 0/);
     expect(definitions.guestQuizHalfway).toMatch(/ceil\(n\/2\)/);

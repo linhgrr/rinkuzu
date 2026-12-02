@@ -30,8 +30,8 @@ import {
 type Clock = () => Date;
 type UpstreamQuestion = NonNullable<UpstreamGuestDraft['questions']>[number];
 type UpstreamFailure = Extract<UpstreamGuestDraftResult, { ok: false }>;
-type StartExtras = { pageCount?: number };
-type StartInput = Omit<GuestDraftCreateInput, 'pdf'> & {
+type StartExtras = { pageCount?: number; trimmedFromPages?: number };
+type StartInput = Omit<GuestDraftCreateInput, 'pdf' | 'trimmedFromPages'> & {
   sourceFileType?: GuestDraftFileType | undefined;
 };
 type UpstreamStart = () => Promise<UpstreamGuestDraftResult>;
@@ -149,7 +149,13 @@ export class GuestDraftService implements IGuestDraftService, GuestDraftRefreshe
   ) {}
 
   create(input: GuestDraftCreateInput): Promise<GuestDraftResult> {
-    return this.start(input, 'pdf', () => this.upstream.create(input.pdf));
+    const { trimmedFromPages } = input;
+    return this.start(
+      input,
+      'pdf',
+      () => this.upstream.create(input.pdf),
+      trimmedFromPages === undefined ? {} : { trimmedFromPages },
+    );
   }
 
   /** Pasted text (RIN-1538): the same caps budget, attempt record and events as a PDF. */

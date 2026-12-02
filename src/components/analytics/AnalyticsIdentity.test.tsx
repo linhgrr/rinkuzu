@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => {
       consent = value;
       for (const listener of listeners) listener();
     },
+    user: { id: 'user-123', role: 'user', isNewAccount: true } as
+      { id: string; role: string; isNewAccount: boolean } | undefined,
+    beacon: vi.fn(),
     identify: vi.fn(),
     capturePendingSignup: vi.fn(),
     capturePendingLogin: vi.fn(),
@@ -26,10 +29,10 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('next-auth/react', () => ({
-  useSession: () => ({
-    data: { user: { id: 'user-123', role: 'user', isNewAccount: true } },
-  }),
+  useSession: () => ({ data: mocks.user ? { user: mocks.user } : null }),
 }));
+
+vi.mock('./usePostSignInBeacon', () => ({ usePostSignInBeacon: mocks.beacon }));
 
 vi.mock('@/lib/analytics/client', () => ({
   capturePendingAnalyticsLogin: mocks.capturePendingLogin,
@@ -46,6 +49,18 @@ describe('AnalyticsIdentity', () => {
     mocks.capturePendingSignup.mockClear();
     mocks.capturePendingLogin.mockClear();
     mocks.setConsent('denied');
+    mocks.beacon.mockClear();
+    mocks.user = { id: 'user-123', role: 'user', isNewAccount: true };
+  });
+
+  it('reports the page type only for a signed-in session, whatever the consent (RIN-2085)', () => {
+    render(<AnalyticsIdentity />);
+    expect(mocks.beacon).toHaveBeenLastCalledWith(true);
+    cleanup();
+
+    mocks.user = undefined;
+    render(<AnalyticsIdentity />);
+    expect(mocks.beacon).toHaveBeenLastCalledWith(false);
   });
 
   it('identifies an existing session before completing pending login telemetry', async () => {

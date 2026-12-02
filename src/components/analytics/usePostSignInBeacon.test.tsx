@@ -2,17 +2,18 @@
 
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PostSignInBeacon, SessionPostSignInBeacon } from './PostSignInBeacon';
+import { usePostSignInBeacon } from './usePostSignInBeacon';
 
-const mocks = vi.hoisted(() => ({
-  pathname: '/dashboard',
-  status: 'authenticated' as 'authenticated' | 'unauthenticated' | 'loading',
-}));
+const mocks = vi.hoisted(() => ({ pathname: '/dashboard' }));
 
 vi.mock('@/i18n/navigation', () => ({ usePathname: () => mocks.pathname }));
-vi.mock('next-auth/react', () => ({ useSession: () => ({ status: mocks.status }) }));
 
 const ENDPOINT = '/api/funnel/post-signin';
+
+function PostSignInBeacon({ signedIn }: { signedIn: boolean }) {
+  usePostSignInBeacon(signedIn);
+  return null;
+}
 
 /** Lets the lazily imported sender run for every effect so far. */
 async function flushBeacon(): Promise<void> {
@@ -29,14 +30,13 @@ function sentPages(sendBeacon: ReturnType<typeof vi.fn>): unknown[] {
   });
 }
 
-describe('PostSignInBeacon (RIN-2085)', () => {
+describe('usePostSignInBeacon (RIN-2085)', () => {
   let sendBeacon: ReturnType<typeof vi.fn>;
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     window.sessionStorage.clear();
     mocks.pathname = '/dashboard';
-    mocks.status = 'authenticated';
     sendBeacon = vi.fn(() => true);
     fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
     Object.defineProperty(navigator, 'sendBeacon', { value: sendBeacon, configurable: true });
@@ -117,22 +117,5 @@ describe('PostSignInBeacon (RIN-2085)', () => {
     await flushBeacon();
     expect(sendBeacon).not.toHaveBeenCalled();
     vi.restoreAllMocks();
-  });
-
-  it('reads signed-in state from the session provider', async () => {
-    render(<SessionPostSignInBeacon />);
-    await flushBeacon();
-    expect(sentPages(sendBeacon)).toEqual(['dashboard']);
-    cleanup();
-    window.sessionStorage.clear();
-    sendBeacon.mockClear();
-
-    mocks.status = 'unauthenticated';
-    render(<SessionPostSignInBeacon />);
-    await flushBeacon();
-    mocks.status = 'loading';
-    render(<SessionPostSignInBeacon />);
-    await flushBeacon();
-    expect(sendBeacon).not.toHaveBeenCalled();
   });
 });

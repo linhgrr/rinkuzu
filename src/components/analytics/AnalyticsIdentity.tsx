@@ -9,6 +9,7 @@ import {
   identifyAnalyticsUser,
   subscribeToAnalyticsConsent,
 } from '@/lib/analytics/client';
+import { usePostSignInBeacon } from './usePostSignInBeacon';
 
 export function AnalyticsIdentity() {
   const { data: session } = useSession();
@@ -20,6 +21,8 @@ export function AnalyticsIdentity() {
     getAnalyticsConsent,
     () => null,
   );
+  // Not behind consent: only the page type goes to our own server (RIN-2085).
+  usePostSignInBeacon(userId !== undefined);
 
   useEffect(() => {
     if (!userId || consent !== 'granted') return;

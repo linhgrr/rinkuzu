@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -9,8 +10,15 @@ import { HiArrowRight, HiCheck, HiOutlineHome, HiOutlineX } from 'react-icons/hi
 import type { ExerciseAnswerDraft } from '@/features/adaptive/types/exercise-answer';
 import type { SubmitResult, Exercise, TranslateFn } from '@/features/adaptive/types/learning';
 import styles from './LearningViewport.module.css';
-import { AdaptiveReviewPrompt } from './AdaptiveReviewPrompt';
 import { ResultCorrectAnswer, ResultLearnerAnswer } from './ResultAnswers';
+
+// Renders nothing until its own status request answers, so loading it after
+// the page costs no layout. Keeps the post-sign-in beacon (RIN-2085) inside
+// this route's first-load cap.
+const AdaptiveReviewPrompt = dynamic(
+  () => import('./AdaptiveReviewPrompt').then((m) => m.AdaptiveReviewPrompt),
+  { ssr: false },
+);
 
 type ResultEmptyStateProps = {
   onChooseSubject: () => void;

@@ -47,11 +47,8 @@ vi.mock('next/image', () => ({
 vi.mock('@/lib/analytics/client', () => ({ captureAnalyticsEvent: vi.fn() }));
 
 const { beaconSignedIn } = vi.hoisted(() => ({ beaconSignedIn: vi.fn() }));
-vi.mock('@/components/analytics/PostSignInBeacon', () => ({
-  PostSignInBeacon: ({ signedIn }: { signedIn: boolean }) => {
-    beaconSignedIn(signedIn);
-    return null;
-  },
+vi.mock('@/components/analytics/usePostSignInBeacon', () => ({
+  usePostSignInBeacon: beaconSignedIn,
 }));
 
 beforeEach(() => {

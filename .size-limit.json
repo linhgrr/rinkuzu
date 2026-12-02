@@ -29,7 +29,10 @@
     {
       "name": "public-discovery",
       "limit": "340 KiB",
-      "patterns": ["^/\\[locale\\]/(?:(?:signed-out/)?explore(?:/\\[topic\\])?|quizzes)$"]
+      "patterns": [
+        "^/\\[locale\\]/(?:(?:signed-out/)?explore(?:/\\[topic\\])?|quizzes)$",
+        "^/\\[locale\\]/signed-out/explore/\\[\\[\\.\\.\\.segments\\]\\]$"
+      ]
     },
     {
       "name": "dashboard-admin",

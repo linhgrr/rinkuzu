@@ -4,10 +4,39 @@ import {
   classifyGuestDraftError,
   classifyGuestImageDraftError,
   classifyGuestTextDraftError,
+  createGuestDraft,
   createGuestImageDraft,
   createGuestTextDraft,
   fetchGuestDraftProgress,
 } from './guest-draft-api';
+
+describe('createGuestDraft multipart request', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([undefined, 60])(
+    'sends the original page count only when provided (%s)',
+    async (pages) => {
+      const fetchMock = vi.fn<typeof fetch>(async () =>
+        Response.json({ success: true, data: { status: 'processing', progressPercent: 0 } }),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      const file = new File(['sample'], 'notes.pdf', { type: 'application/pdf' });
+      await createGuestDraft({
+        file,
+        token: 'T'.repeat(43),
+        locale: 'en',
+        entry: 'create',
+        ...(pages ? { trimmedFromPages: pages } : {}),
+      });
+      const [url, init] = fetchMock.mock.calls[0] ?? [];
+      expect(url).toBe('/api/guest-drafts');
+      expect(init?.method).toBe('POST');
+      const body = init?.body as FormData;
+      expect(body.get('file')).toBe(file);
+      expect(body.get('trimmedFromPages')).toBe(pages ? String(pages) : null);
+    },
+  );
+});
 
 it('keeps the failure reason returned by draft polling', async () => {
   vi.stubGlobal('fetch', async () =>

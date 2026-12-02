@@ -23,6 +23,7 @@ interface CreateGuestDraftInput {
   token: string;
   locale: 'vi' | 'en';
   entry: GuestDraftEntry;
+  trimmedFromPages?: number;
 }
 
 function toProgress(dto: GuestDraftStatusDto): GuestDraftProgress {
@@ -74,11 +75,13 @@ export async function createGuestDraft({
   token,
   locale,
   entry,
+  trimmedFromPages,
 }: CreateGuestDraftInput): Promise<GuestDraftProgress> {
   const body = new FormData();
   body.append('file', file);
   body.append('locale', locale);
   body.append('entry', entry);
+  if (trimmedFromPages !== undefined) body.append('trimmedFromPages', String(trimmedFromPages));
   const dto = await fetchApiData<GuestDraftStatusDto>('/api/guest-drafts', {
     method: 'POST',
     headers: { [GUEST_DRAFT_TOKEN_HEADER]: token },

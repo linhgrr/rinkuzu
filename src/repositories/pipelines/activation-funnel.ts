@@ -3,6 +3,7 @@ import type { AdminActivationAfterSignInWeekRecord } from '@/interfaces/reposito
 import AuditLogModel from '@/models/AuditLog';
 import QuizProgressModel from '@/models/QuizProgress';
 import { attemptEntryRef } from '@/repositories/pipelines/activation-entry';
+import type { PostSignInPage } from '@/shared/constants/post-signin-pages';
 
 /**
  * First-session funnel stages of the activation cohort pipeline (RIN-932):
@@ -100,8 +101,29 @@ export function funnelUnionStages(from: Date, to: Date): PipelineStage[] {
 /** A `QuizProgress` with at least one answer saved. */
 const ANSWERED = { $gte: ['$answeredCount', 1] } as const;
 
+/**
+ * The signup row of the cohort union. RIN-2086: it alone carries the RIN-2085
+ * page record (projected fields only, no extra read); absent when nothing was
+ * recorded.
+ */
+export function signupProjection(source: Record<string, unknown>): PipelineStage.Project {
+  return {
+    $project: {
+      _id: 0,
+      uid: '$_id',
+      signupAt: '$createdAt',
+      ...source,
+      pagesSeen: '$postSignIn.pagesSeen',
+      firstPage: '$postSignIn.firstPage',
+    },
+  };
+}
+
 /** Per-learner `$group` fields; `claimedTakenAt` comes from the attempts branch. */
 export const FUNNEL_GROUP_FIELDS = {
+  // Only the signup row has them, and `$max` skips missing values: null when none.
+  pagesSeen: { $max: '$pagesSeen' },
+  firstPage: { $max: '$firstPage' },
   claimedTakenAts: { $push: '$claimedTakenAt' },
   claimedDraftTakenAts: { $push: '$claimedDraftTakenAt' },
   loginAts: { $push: '$loginAt' },
@@ -112,6 +134,8 @@ export const FUNNEL_GROUP_FIELDS = {
 /** Per-learner flags; `$takenAts` and `$completedAts` are the activation dates. */
 export function funnelFlags(signupAt: string, day7: unknown): Record<string, unknown> {
   return {
+    pagesSeen: 1,
+    firstPage: 1,
     signedIn: anyDateIn('$loginAts', signupAt, day7),
     // An unsubmitted quiz has only `updatedAt`: any update since signup.
     inProgress: {
@@ -144,7 +168,13 @@ const SIGNED_IN_NOT_STARTED = {
 export const AFTER_SIGN_IN_ENTRY = {
   $cond: [
     SIGNED_IN_NOT_STARTED,
-    { uid: '$_id', signupAt: '$signupAt', opened: '$openedQuizNoAnswer' },
+    {
+      uid: '$_id',
+      signupAt: '$signupAt',
+      opened: '$openedQuizNoAnswer',
+      pages: '$pagesSeen',
+      first: '$firstPage',
+    },
     '$$REMOVE',
   ],
 } as const;
@@ -154,6 +184,9 @@ export interface AfterSignInEntry {
   uid: Types.ObjectId;
   signupAt: Date;
   opened: boolean;
+  /** `null` after `$max` when nothing was recorded. */
+  pages?: PostSignInPage[] | null;
+  first?: PostSignInPage | null;
 }
 
 export function toAfterSignInWeek(
@@ -166,6 +199,8 @@ export function toAfterSignInWeek(
       userId: entry.uid.toHexString(),
       signupAt: entry.signupAt,
       openedQuizNoAnswer: entry.opened,
+      ...(entry.pages ? { pagesSeen: entry.pages } : {}),
+      ...(entry.first ? { firstPage: entry.first } : {}),
     })),
   };
 }

@@ -514,19 +514,18 @@ describe('activation stats integration', () => {
       ...(claimedAt ? { claimedAt } : {}),
     });
 
-    await db
-      .collection('users')
-      .insertMany([
-        learner('n'),
-        learner('s'),
-        learner('r'),
-        learner('t'),
-        learner('u'),
-        learner('p'),
-        learner('v'),
-        learner('x', { isTestAccount: true }),
-        learner('y', { isTestAccount: true }),
-      ]);
+    await db.collection('users').insertMany([
+      learner('n'),
+      learner('s'),
+      // RIN-2086: what the post-sign-in beacon recorded for r; s and t have nothing.
+      learner('r', { postSignIn: { pagesSeen: ['dashboard', 'create'], firstPage: 'dashboard' } }),
+      learner('t'),
+      learner('u'),
+      learner('p'),
+      learner('v'),
+      learner('x', { isTestAccount: true }),
+      learner('y', { isTestAccount: true }),
+    ]);
     await db.collection('auditlogs').insertMany([
       login('s', plus(funnelSignup.s, 60_000)),
       login('s', at('2100-03-02T15:00:00.000Z')),
@@ -584,7 +583,13 @@ describe('activation stats integration', () => {
       ),
     ).toEqual([
       { userId: funnelIds.s.toHexString(), signupAt: funnelSignup.s, openedQuizNoAnswer: true },
-      { userId: funnelIds.r.toHexString(), signupAt: funnelSignup.r, openedQuizNoAnswer: false },
+      {
+        userId: funnelIds.r.toHexString(),
+        signupAt: funnelSignup.r,
+        openedQuizNoAnswer: false,
+        pagesSeen: ['dashboard', 'create'],
+        firstPage: 'dashboard',
+      },
       { userId: funnelIds.t.toHexString(), signupAt: funnelSignup.t, openedQuizNoAnswer: false },
     ]);
   });

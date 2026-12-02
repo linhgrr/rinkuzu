@@ -46,14 +46,33 @@ vi.mock('next/image', () => ({
 
 vi.mock('@/lib/analytics/client', () => ({ captureAnalyticsEvent: vi.fn() }));
 
+const { beaconSignedIn } = vi.hoisted(() => ({ beaconSignedIn: vi.fn() }));
+vi.mock('@/components/analytics/PostSignInBeacon', () => ({
+  PostSignInBeacon: ({ signedIn }: { signedIn: boolean }) => {
+    beaconSignedIn(signedIn);
+    return null;
+  },
+}));
+
 beforeEach(() => {
   sessionState.signedIn = false;
   sessionState.pending = false;
   routeState.pathname = '/blog/fake-post';
   vi.mocked(captureAnalyticsEvent).mockClear();
+  beaconSignedIn.mockClear();
 });
 
 describe('MarketingHeader (RIN-1519)', () => {
+  it('reports the page type only once the session read says signed in (RIN-2085)', async () => {
+    render(<MarketingHeader position="blog_header" />);
+    expect(beaconSignedIn).toHaveBeenLastCalledWith(false);
+
+    sessionState.signedIn = true;
+    render(<MarketingHeader position="blog_header" />);
+    await screen.findAllByRole('link', { name: 'dashboard' });
+    expect(beaconSignedIn).toHaveBeenLastCalledWith(true);
+  });
+
   it('puts the skip link first, then the logo, nav and the sign-in actions', () => {
     const { container } = render(<MarketingHeader position="blog_header" />);
 

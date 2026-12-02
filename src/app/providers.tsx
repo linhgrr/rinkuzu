@@ -6,6 +6,7 @@ import { ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { UpgradePromptProvider } from '@/features/subscription/components/UpgradePromptProvider';
 import { AnalyticsIdentity } from '@/components/analytics/AnalyticsIdentity';
+import { SessionPostSignInBeacon } from '@/components/analytics/PostSignInBeacon';
 import { SingleSessionGuard } from '@/features/auth/components/SingleSessionGuard';
 import { GuestAttemptClaimer } from '@/features/quiz/components/GuestAttemptClaimer';
 
@@ -26,6 +27,7 @@ export default function Providers({ children, session }: ProvidersProps) {
     >
       <SingleSessionGuard />
       <AnalyticsIdentity />
+      <SessionPostSignInBeacon />
       <GuestAttemptClaimer />
       <UpgradePromptProvider>{children}</UpgradePromptProvider>
       <Toaster richColors position="top-right" />

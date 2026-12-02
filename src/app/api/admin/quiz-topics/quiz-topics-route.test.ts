@@ -681,6 +681,68 @@ describe('PATCH /api/admin/quiz-topics/[id]/quizzes/[quizId]', () => {
     expect(repo.assignments[0]).toMatchObject({ section: 'Tổng hợp' });
   });
 
+  it('returns the current detail without a write or audit when the section is unchanged', async () => {
+    await repo.updateAssignmentSection(nextId(901), null, 'Chương 1');
+    const updateSection = vi.spyOn(repo, 'updateAssignmentSection');
+
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: '  Chương 1  ' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.quizzes[0]).toMatchObject({ section: 'Chương 1' });
+    expect(updateSection).not.toHaveBeenCalled();
+    expect(auditRecord).not.toHaveBeenCalled();
+    expect(notifyChanged).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when setting a section on a quiz outside the topic', async () => {
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_C),
+    );
+
+    expect(response.status).toBe(404);
+    expect(auditRecord).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 and preserves a concurrent section edit', async () => {
+    const writeSection = repo.updateAssignmentSection.bind(repo);
+    vi.spyOn(repo, 'updateAssignmentSection').mockImplementationOnce(
+      async (id, previous, section) => {
+        await writeSection(id, previous, 'Chương 2');
+        return writeSection(id, previous, section);
+      },
+    );
+
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'conflict' } });
+    expect(repo.assignments[0]).toMatchObject({ section: 'Chương 2' });
+    expect(auditRecord).not.toHaveBeenCalled();
+    expect(notifyChanged).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 without auditing or invalidating the hub when the section write throws', async () => {
+    vi.spyOn(repo, 'updateAssignmentSection').mockRejectedValueOnce(new Error('repository down'));
+
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'internal_error' } });
+    expect(repo.assignments[0]?.section ?? null).toBeNull();
+    expect(auditRecord).not.toHaveBeenCalled();
+    expect(notifyChanged).not.toHaveBeenCalled();
+  });
+
   it('moves a quiz and records quiz_topic.quiz_reordered', async () => {
     const response = await REORDER(
       jsonRequest('PATCH', '/x', { order: 1 }),

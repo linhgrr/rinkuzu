@@ -328,6 +328,7 @@ const featureApiFiles = featureFiles.filter(
 const approvedFeatureTransportBoundaries = new Set([
   'src/features/adaptive/lib/adaptive-api-fetch.ts',
   'src/features/adaptive/lib/adaptive-api-methods.ts',
+  'src/features/quiz/lib/guest-quiz-progress-beacon.ts',
 ]);
 const featureNonBoundaryFiles = featureFiles.filter((filePath) => {
   if (isTestFile(filePath)) return false;

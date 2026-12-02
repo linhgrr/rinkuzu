@@ -4,6 +4,11 @@ import type {
 } from '@/interfaces/repositories/IQuizTopicAdminRepository';
 import type { PublicQuizAuthorRecord } from '@/interfaces/repositories/IQuizRepository';
 
+export interface QuizTopicHubAssignmentRecord extends QuizTopicAssignmentRecord {
+  /** The most recent change to the assignment, when present on the stored row. */
+  updatedAt?: Date;
+}
+
 /** The fields a topic hub needs from one assigned quiz, nothing else (RIN-1248). */
 export interface QuizTopicHubQuizRecord {
   id: string;
@@ -32,7 +37,7 @@ export interface IQuizTopicHubRepository {
   /** Published topics, sorted by `order`. */
   listPublishedTopics(): Promise<QuizTopicRecord[]>;
   /** Assignments of these topics, sorted by topic, then `order`. */
-  listAssignmentsByTopicIds(topicIds: readonly string[]): Promise<QuizTopicAssignmentRecord[]>;
+  listAssignmentsByTopicIds(topicIds: readonly string[]): Promise<QuizTopicHubAssignmentRecord[]>;
   /** Public quizzes among these ids; private or deleted ones are left out. */
   findPublicQuizzesByIds(quizIds: readonly string[]): Promise<QuizTopicHubQuizRecord[]>;
 }

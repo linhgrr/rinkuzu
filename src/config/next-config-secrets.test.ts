@@ -28,4 +28,17 @@ describe('Next.js configuration', () => {
       expect(Object.values(exposedEnv)).not.toContain(process.env[name]);
     }
   });
+
+  it('permanently redirects the merged software engineering hub to a path-only destination', async () => {
+    const createNextConfig = requireFromTest('../../next.config.js') as () => Promise<{
+      redirects: () => Promise<{ source: string; destination: string; permanent: boolean }[]>;
+    }>;
+    const nextConfig = await createNextConfig();
+
+    expect(await nextConfig.redirects()).toContainEqual({
+      source: '/vi/explore/cong-nghe-phan-mem-chuong-6-9',
+      destination: '/vi/explore/cong-nghe-phan-mem',
+      permanent: true,
+    });
+  });
 });

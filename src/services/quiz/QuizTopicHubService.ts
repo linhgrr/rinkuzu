@@ -132,7 +132,7 @@ export class QuizTopicHubService {
       const quiz = quizById.get(assignment.quizId);
       if (!quiz || !isHubQuizIndexable(quiz, excludedOwnerIds)) continue;
       const list = quizzesByTopic.get(assignment.topicId) ?? [];
-      list.push(toIndexableQuiz(quiz));
+      list.push(toIndexableQuiz(quiz, assignment.section ?? null));
       quizzesByTopic.set(assignment.topicId, list);
     }
     return { quizzesByTopic, assignments };
@@ -159,13 +159,14 @@ function isHubQuizIndexable(
   });
 }
 
-function toIndexableQuiz(quiz: QuizTopicHubQuizRecord): IndexableQuiz {
+function toIndexableQuiz(quiz: QuizTopicHubQuizRecord, section: string | null): IndexableQuiz {
   const lastModified = quiz.contentUpdatedAt ?? quiz.createdAt;
   return {
     quizId: quiz.id,
     dto: {
       slug: quiz.slug,
       title: quiz.title,
+      section,
       questionCount: quiz.questionCount,
       author: quiz.author,
       updatedAt: lastModified.toISOString(),

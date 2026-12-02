@@ -89,6 +89,18 @@ export async function reorderTopicQuiz(
   });
 }
 
+export async function setTopicQuizSection(
+  topicId: string,
+  quizId: string,
+  section: string | null,
+): Promise<AdminQuizTopicDetailViewModel> {
+  return requestTopicDetail(`${TOPICS_PATH}/${topicId}/quizzes/${quizId}`, {
+    method: 'PATCH',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ section }),
+  });
+}
+
 /** Remove a quiz from its topic. */
 export async function unassignTopicQuiz(
   topicId: string,

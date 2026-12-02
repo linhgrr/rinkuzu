@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ObjectId, type Db } from 'mongodb';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator } from '@playwright/test';
 import { login, withAccounts } from './support/admin-accounts';
 
 /**
@@ -72,7 +72,142 @@ async function html(request: APIRequestContext, path: string) {
   };
 }
 
+async function gapBelowText(text: Locator, control: Locator) {
+  const button = await control.elementHandle();
+  try {
+    return await text.evaluate((element, action) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return action.getBoundingClientRect().top - range.getBoundingClientRect().bottom;
+    }, button);
+  } finally {
+    await button.dispose();
+  }
+}
+
 test.describe('signed-out explore from the cache (RIN-1646)', () => {
+  test('admin section edits persist and shape the signed-out hub @critical-admin', async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    await withAccounts(testInfo, async ({ admin, db }) => {
+      const runId = randomUUID();
+      const slug = `cong-nghe-phan-mem-${runId}`;
+      try {
+        await seedExploreTopics(db, runId);
+        await login(page, admin);
+        await page.goto('/vi/admin/quizzes');
+        const topics = page.getByRole('region', { name: 'Chủ đề', exact: true });
+        const topic = topics.getByRole('listitem').filter({
+          has: page.getByText(`/vi/explore/${slug}`, { exact: false }),
+        });
+        const open = topic.getByRole('button', { name: /Xem quiz/ });
+        const create = topics.getByRole('button', { name: 'Tạo chủ đề' });
+        const description = topics.getByText(/^Mỗi chủ đề là một trang/);
+        const title = topic.getByRole('heading', { name: 'Trắc nghiệm Công nghệ phần mềm' });
+        const metadata = topic.getByText(`/vi/explore/${slug}`, { exact: false });
+        const originalViewport = page.viewportSize();
+
+        await expect(open).toHaveAttribute('aria-expanded', 'false');
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
+        for (const width of [320, 375, 1280, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          expect
+            .soft(await gapBelowText(description, create), `Description at ${width}px`)
+            .toBeGreaterThanOrEqual(16);
+          if (width <= 375) {
+            const edit = topic.getByRole('button', { name: 'Sửa', exact: true });
+            expect
+              .soft(await gapBelowText(metadata, open), `View at ${width}px`)
+              .toBeGreaterThanOrEqual(16);
+            expect
+              .soft(await gapBelowText(metadata, edit), `Edit at ${width}px`)
+              .toBeGreaterThanOrEqual(16);
+            for (const text of [title, metadata]) {
+              const rightGutter = await text.evaluate((element) => {
+                const range = document.createRange();
+                range.selectNodeContents(element);
+                return window.innerWidth - range.getBoundingClientRect().right;
+              });
+              expect
+                .soft(rightGutter, `Topic text gutter at ${width}px`)
+                .toBeGreaterThanOrEqual(16);
+            }
+          }
+        }
+        if (originalViewport) await page.setViewportSize(originalViewport);
+
+        await open.click();
+        const section = topic.getByRole('textbox', { name: /^Mục \(không bắt buộc\)/ }).first();
+        const assignmentRoute = '**/api/admin/quiz-topics/*/quizzes/*';
+        const waitForSectionWrite = () =>
+          page.waitForResponse(
+            (response) =>
+              new URL(response.url()).pathname.includes('/api/admin/quiz-topics/') &&
+              response.request().method() === 'PATCH',
+          );
+
+        await section.fill('Chương 2');
+        const saved = waitForSectionWrite();
+        await section.press('Enter');
+        expect((await saved).ok()).toBe(true);
+        await page.reload();
+        await open.click();
+        await expect(section).toHaveValue('Chương 2');
+
+        const grouped = await html(request, `/vi/explore/${slug}`);
+        expect(grouped.body).toMatch(/<h2[^>]*>Chương 2<\/h2>/);
+        expect(grouped.body).toMatch(/<h2[^>]*>Đề khác<\/h2>/);
+
+        const maxLengthLabel = '1234567890123456789012345678901234567890';
+        await section.fill(maxLengthLabel);
+        await section.press('End');
+        await section.pressSequentially('1');
+        await expect(section).toHaveValue(maxLengthLabel);
+        const savedOnBlur = waitForSectionWrite();
+        await section.press('Tab');
+        expect((await savedOnBlur).ok()).toBe(true);
+        await page.reload();
+        await open.click();
+        await expect(section).toHaveValue(maxLengthLabel);
+
+        await page.route(assignmentRoute, async (route) => {
+          if (route.request().method() !== 'PATCH') return route.fallback();
+          await route.fulfill({ status: 500, json: {} });
+        });
+        const failed = waitForSectionWrite();
+        await section.fill('Mục chưa lưu');
+        await section.press('Enter');
+        expect((await failed).status()).toBe(500);
+        const errorToast = page.locator('[data-sonner-toast][data-type="error"]');
+        await expect(errorToast).toBeVisible();
+        await expect(errorToast).toContainText('Không thể lưu tên mục. Vui lòng thử lại.');
+        await expect(section).toHaveValue(maxLengthLabel);
+        await page.unroute(assignmentRoute);
+        await page.reload();
+        await open.click();
+        await expect(section).toHaveValue(maxLengthLabel);
+
+        const cleared = waitForSectionWrite();
+        await section.fill('');
+        await section.press('Tab');
+        expect((await cleared).ok()).toBe(true);
+        await page.reload();
+        await open.click();
+        await expect(section).toHaveValue('');
+      } finally {
+        await Promise.all(
+          ['quiztopics', 'quizzes', 'quiztopicassignments'].map((collection) =>
+            db.collection(collection).deleteMany({ _e2eRun: runId }),
+          ),
+        );
+      }
+    });
+  });
+
   test('the first signed-out Explore response contains public hub links with room below the heading', async ({
     page,
     request,

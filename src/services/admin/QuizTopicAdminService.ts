@@ -1,15 +1,18 @@
-import type {
-  AdminQuizTopicAssignBodyDto,
-  AdminQuizTopicCreateBodyDto,
-  AdminQuizTopicDetailDto,
-  AdminQuizTopicItemDto,
-  AdminQuizTopicListDto,
-  AdminQuizTopicReorderBodyDto,
-  AdminQuizTopicUpdateBodyDto,
+import {
+  quizTopicSectionSchema,
+  type AdminQuizTopicAssignBodyDto,
+  type AdminQuizTopicCreateBodyDto,
+  type AdminQuizTopicDetailDto,
+  type AdminQuizTopicItemDto,
+  type AdminQuizTopicListDto,
+  type AdminQuizTopicReorderBodyDto,
+  type AdminQuizTopicSectionBodyDto,
+  type AdminQuizTopicUpdateBodyDto,
 } from '@/dtos/admin-quiz-topic';
 import type { IAdminAuditRepository } from '@/interfaces/repositories/IAdminAuditRepository';
 import type {
   IQuizTopicAdminRepository,
+  IQuizTopicAssignmentSectionRepository,
   QuizTopicAssignmentRecord,
   QuizTopicChange,
   QuizTopicRecord,
@@ -32,7 +35,7 @@ export interface QuizTopicAdminActor {
 }
 
 export interface QuizTopicAdminDeps {
-  topicRepository: IQuizTopicAdminRepository;
+  topicRepository: IQuizTopicAdminRepository & IQuizTopicAssignmentSectionRepository;
   /** Visibility, slug, title and question count of a quiz; nothing else leaves the DB. */
   quizRepository: IStarterQuizReadRepository;
   auditRepository: IAdminAuditRepository;
@@ -47,6 +50,7 @@ type QuizTopicAuditAction =
   | 'quiz_topic.unpublished'
   | 'quiz_topic.quiz_assigned'
   | 'quiz_topic.quiz_reordered'
+  | 'quiz_topic.quiz_section_updated'
   | 'quiz_topic.quiz_unassigned';
 
 interface QuizTopicAuditInput {
@@ -340,6 +344,42 @@ export class QuizTopicAdminService {
     }
   }
 
+  async setQuizSection(
+    topicId: string,
+    quizId: string,
+    input: AdminQuizTopicSectionBodyDto,
+    actor: QuizTopicAdminActor,
+  ): Promise<TopicDetailResult> {
+    const parsed = quizTopicSectionSchema.safeParse(input.section);
+    if (!parsed.success) return failure('validation_error', 'Invalid quiz topic section', 422);
+    const section = parsed.data || null;
+    const { topicRepository } = this.deps;
+    try {
+      const context = await this.loadTopicQuiz(topicId, quizId);
+      if ('success' in context) return context;
+      const { topic, target } = context;
+      const previous = target.section ?? null;
+      if (section === previous) return { success: true, data: await this.buildDetail(topic) };
+      if (!(await topicRepository.updateAssignmentSection(target.id, previous, section))) {
+        return failure('conflict', 'Quiz topic assignment changed', 409);
+      }
+      const audited = await this.audit(actor, {
+        action: 'quiz_topic.quiz_section_updated',
+        topicId,
+        details: { quizId, sectionChange: section === null ? 'cleared' : 'set' },
+      });
+      if (audited) {
+        this.notifyHubChange(topic, topic);
+        return { success: true, data: await this.buildDetail(topic) };
+      }
+      await topicRepository.updateAssignmentSection(target.id, section, previous);
+      return AUDIT_FAILED;
+    } catch (error) {
+      logger.error({ error, topicId, quizId }, 'Update topic quiz section error');
+      return WRITE_FAILED;
+    }
+  }
+
   async unassignQuiz(
     topicId: string,
     quizId: string,
@@ -427,6 +467,7 @@ export class QuizTopicAdminService {
         return {
           quizId: row.quizId,
           order: row.order,
+          section: row.section ?? null,
           slug: quiz?.slug ?? null,
           title: quiz?.title ?? null,
           questionCount: quiz?.questionCount ?? 0,

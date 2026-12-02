@@ -50,6 +50,7 @@ function hub(quizCount: number, indexable = quizCount >= 3): QuizTopicHubDto {
     quizzes: Array.from({ length: quizCount }, (_, i) => ({
       slug: `de-sinh-${i + 1}`,
       title: `Đề sinh ${i + 1}`,
+      section: null,
       questionCount: i === 0 ? 40 : 8,
       // Fake people; the second quiz's author was deleted.
       author: i === 1 ? null : { name: null, displayName: `Học viên ${i + 1}`, avatar: null },
@@ -121,6 +122,7 @@ describe('topic hub page (B3, B7)', () => {
     expect(within(breadcrumb).getByText('Sinh học')).toHaveAttribute('aria-current', 'page');
 
     const list = screen.getByRole('region', { name: 'Chọn một bộ đề' });
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
     // RIN-1466: the shared QuizCard, with its title as an h3 under the list's h2.
     expect(within(list).getAllByRole('article')).toHaveLength(3);
     expect(within(list).getByRole('heading', { level: 3, name: 'Đề sinh 1' })).toBeInTheDocument();
@@ -165,6 +167,39 @@ describe('topic hub page (B3, B7)', () => {
       name: 'Đề sinh 1',
       url: expect.stringMatching(/\/vi\/quiz\/de-sinh-1$/),
     });
+  });
+
+  it('renders chapter headings and the unlabelled tail while keeping JSON-LD in assignment order', async () => {
+    const topic = hub(4);
+    const sections = [null, 'Chương 2', 'Chương 1', 'Chương 2'];
+    getTopicWithIndexableQuizzes.mockResolvedValue({
+      ...topic,
+      quizzes: topic.quizzes.map((quiz, index) => ({ ...quiz, section: sections[index] ?? null })),
+    });
+    const { container } = await renderHub();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Chương 2', 'Chương 1', 'Đề khác']);
+    const chapter = screen.getByRole('region', { name: 'Chương 2' });
+    expect(
+      within(chapter)
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(['Đề sinh 2', 'Đề sinh 4']);
+    expect(
+      within(screen.getByRole('region', { name: 'Đề khác' })).getByRole('heading', {
+        name: 'Đề sinh 1',
+      }),
+    ).toBeInTheDocument();
+    const data = JSON.parse(
+      container.querySelector('script#topic-hub-schema')?.textContent ?? '{}',
+    );
+    expect(data['@graph'][1].itemListElement.map((item: { name: string }) => item.name)).toEqual([
+      'Đề sinh 1',
+      'Đề sinh 2',
+      'Đề sinh 3',
+      'Đề sinh 4',
+    ]);
   });
 
   it('counts every quiz in the badge and the title but lists only the first 30', async () => {

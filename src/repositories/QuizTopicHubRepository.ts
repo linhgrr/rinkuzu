@@ -26,6 +26,7 @@ interface HubAssignmentPersistence {
   quizId: Types.ObjectId;
   topicId: Types.ObjectId;
   order: number;
+  section?: string | null;
   updatedAt?: Date;
 }
 
@@ -43,7 +44,7 @@ interface HubQuizPersistence {
   contentUpdatedAt?: Date | null;
 }
 
-const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1, updatedAt: 1 };
+const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1, section: 1, updatedAt: 1 };
 
 function toObjectIds(ids: readonly string[]): Types.ObjectId[] {
   return ids.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id));
@@ -110,6 +111,7 @@ export class QuizTopicHubRepository implements IQuizTopicHubRepository {
       quizId: row.quizId.toString(),
       topicId: row.topicId.toString(),
       order: row.order,
+      section: row.section ?? null,
       ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}),
     }));
   }

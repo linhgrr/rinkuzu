@@ -5,6 +5,7 @@ import QuizTopicModel from '@/models/QuizTopic';
 import QuizTopicAssignmentModel from '@/models/QuizTopicAssignment';
 import type {
   IQuizTopicAdminRepository,
+  IQuizTopicAssignmentSectionRepository,
   QuizTopicAssignmentInsertInput,
   QuizTopicAssignmentOrderChange,
   QuizTopicAssignmentRecord,
@@ -31,6 +32,7 @@ interface QuizTopicAssignmentPersistence {
   quizId: Types.ObjectId;
   topicId: Types.ObjectId;
   order: number;
+  section?: string | null;
 }
 
 interface TopicCountPersistence {
@@ -48,7 +50,7 @@ export const TOPIC_PROJECTION = {
   published: 1,
   updatedAt: 1,
 };
-const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1 };
+const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1, section: 1 };
 
 function toObjectIdOrNull(id: string): Types.ObjectId | null {
   return Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : null;
@@ -73,6 +75,7 @@ function toAssignmentRecord(row: QuizTopicAssignmentPersistence): QuizTopicAssig
     quizId: row.quizId.toString(),
     topicId: row.topicId.toString(),
     order: row.order,
+    section: row.section ?? null,
   };
 }
 
@@ -80,7 +83,9 @@ function toAssignmentRecord(row: QuizTopicAssignmentPersistence): QuizTopicAssig
  * Admin access to topic hubs (RIN-1248). Topics number in the tens and a topic
  * holds tens of quizzes, so every call is a few indexed operations.
  */
-export class QuizTopicAdminRepository implements IQuizTopicAdminRepository {
+export class QuizTopicAdminRepository
+  implements IQuizTopicAdminRepository, IQuizTopicAssignmentSectionRepository
+{
   async listTopics(): Promise<QuizTopicRecord[]> {
     await connectDB();
     const rows = await QuizTopicModel.find({}, TOPIC_PROJECTION)
@@ -184,6 +189,7 @@ export class QuizTopicAdminRepository implements IQuizTopicAdminRepository {
         topicId: new Types.ObjectId(input.topicId),
         order: input.order,
         assignedBy: toObjectIdOrNull(input.actorId),
+        section: input.section ?? null,
       });
       return toAssignmentRecord(created.toObject<QuizTopicAssignmentPersistence>());
     } catch (error) {
@@ -208,5 +214,19 @@ export class QuizTopicAdminRepository implements IQuizTopicAdminRepository {
     await connectDB();
     const result = await QuizTopicAssignmentModel.deleteOne({ _id: new Types.ObjectId(id) }).exec();
     return result.deletedCount === 1;
+  }
+
+  async updateAssignmentSection(
+    id: string,
+    previous: string | null,
+    section: string | null,
+  ): Promise<boolean> {
+    await connectDB();
+    const result = await QuizTopicAssignmentModel.updateOne(
+      { _id: new Types.ObjectId(id), section: previous },
+      { $set: { section } },
+      { runValidators: true },
+    ).exec();
+    return result.matchedCount === 1;
   }
 }

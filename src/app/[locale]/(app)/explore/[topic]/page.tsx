@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/seo/JsonLd';
 import { Badge } from '@/components/ui/Card';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { QuizCard } from '@/features/quiz/components/QuizCard';
+import { groupTopicQuizzes } from '@/features/quiz/lib/group-topic-quizzes';
 import { Link } from '@/i18n/navigation';
 import { getQuizTopicHubService } from '@/lib/quiz-topic-hub-factory';
 import { buildLocalizedMetadata } from '@/lib/seo';
@@ -54,6 +55,39 @@ export default async function TopicHubPage({ params }: Props) {
 
   const t = await getTranslations({ locale, namespace: 'explore.hub' });
   const quizzes = hub.quizzes.slice(0, TOPIC_HUB_QUIZ_LIMIT);
+  const groups = groupTopicQuizzes(quizzes);
+  const flat = groups.length === 1 && groups[0]?.section === null;
+  const quizSections = groups.map(({ section, quizzes: groupQuizzes }, index) => {
+    const headingId = flat ? 'topic-hub-list-heading' : `topic-hub-section-${index + 1}`;
+    return (
+      <section key={section ?? ''} aria-labelledby={headingId} className="space-y-4">
+        <h2 id={headingId} className="break-words font-home text-lg font-semibold text-ink">
+          {section ?? t(flat ? 'listHeading' : 'unlabelledSection')}
+        </h2>
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {groupQuizzes.map((quiz) => (
+            <li key={quiz.slug} className="grid min-w-0">
+              <QuizCard
+                quiz={{
+                  title: quiz.title,
+                  slug: quiz.slug,
+                  author: quiz.author,
+                  visibility: 'public',
+                  questionCount: quiz.questionCount,
+                }}
+                href={topicHubQuizHref(quiz.slug, hub.slug)}
+              />
+            </li>
+          ))}
+        </ul>
+        {index === groups.length - 1 ? (
+          <Link href="/explore" className="inline-flex min-h-11 items-center text-sm text-accent">
+            {t('more')}
+          </Link>
+        ) : null}
+      </section>
+    );
+  });
 
   return (
     <main className="min-h-[calc(100dvh-5rem)] bg-surface-page px-4 pb-24 pt-6 sm:px-6 lg:px-8">
@@ -101,30 +135,11 @@ export default async function TopicHubPage({ params }: Props) {
         />
 
         {quizzes.length > 0 ? (
-          <section aria-labelledby="topic-hub-list-heading" className="space-y-4">
-            <h2 id="topic-hub-list-heading" className="font-home text-lg font-semibold text-ink">
-              {t('listHeading')}
-            </h2>
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {quizzes.map((quiz) => (
-                <li key={quiz.slug} className="grid min-w-0">
-                  <QuizCard
-                    quiz={{
-                      title: quiz.title,
-                      slug: quiz.slug,
-                      author: quiz.author,
-                      visibility: 'public',
-                      questionCount: quiz.questionCount,
-                    }}
-                    href={topicHubQuizHref(quiz.slug, hub.slug)}
-                  />
-                </li>
-              ))}
-            </ul>
-            <Link href="/explore" className="inline-flex min-h-11 items-center text-sm text-accent">
-              {t('more')}
-            </Link>
-          </section>
+          flat ? (
+            quizSections
+          ) : (
+            <div className="space-y-8 sm:space-y-12">{quizSections}</div>
+          )
         ) : (
           <div className="py-16 text-center">
             <HiOutlineSearch aria-hidden="true" className="mx-auto mb-4 size-14 text-ink-muted" />

@@ -172,10 +172,10 @@ function TopicRow({ topic, controller }: TopicRowProps) {
 
   return (
     <li className="p-4">
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-semibold text-ink">{topic.name}</h3>
+            <h3 className="min-w-0 break-words text-base font-semibold text-ink">{topic.name}</h3>
             <span
               className={
                 topic.published
@@ -186,7 +186,7 @@ function TopicRow({ topic, controller }: TopicRowProps) {
               {t(topic.published ? 'publishedBadge' : 'draftBadge')}
             </span>
           </div>
-          <p className="mt-1 truncate text-sm text-ink/70">
+          <p className="mt-1 break-words text-sm text-ink/70">
             /vi/explore/{topic.slug} · {t('quizCount', { count: topic.quizCount })} ·{' '}
             {t('introWordCount', { count: topic.introWords })}
           </p>
@@ -271,7 +271,7 @@ export function AdminQuizTopicsPanel({ controller }: ControllerProps) {
       aria-busy={controller.loading}
       className="mt-6 overflow-hidden rounded-2xl border border-line-blue/30 bg-white"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line-blue/25 px-5 py-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line-blue/25 px-5 py-4">
         <div className="min-w-0">
           <h2 id="admin-quiz-topics-heading" className="text-lg font-semibold text-ink">
             {t('title')}

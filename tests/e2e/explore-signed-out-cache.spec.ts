@@ -73,6 +73,48 @@ async function html(request: APIRequestContext, path: string) {
 }
 
 test.describe('signed-out explore from the cache (RIN-1646)', () => {
+  test('admin section edits persist and shape the signed-out hub @critical-admin', async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    await withAccounts(testInfo, async ({ admin, db }) => {
+      const runId = randomUUID();
+      const slug = `cong-nghe-phan-mem-${runId}`;
+      try {
+        await seedExploreTopics(db, runId);
+        await login(page, admin);
+        await page.goto('/vi/admin/quizzes');
+        const topic = page.getByRole('listitem').filter({
+          has: page.getByRole('heading', { name: 'Trắc nghiệm Công nghệ phần mềm', exact: true }),
+        });
+        const open = topic.getByRole('button', { name: /Xem quiz/ });
+        await open.click();
+        const section = topic.getByRole('textbox', { name: /^Mục \(không bắt buộc\)/ }).first();
+        await section.fill('Chương 2');
+        const saved = page.waitForResponse(
+          (response) =>
+            response.url().includes('/quizzes/') && response.request().method() === 'PATCH',
+        );
+        await section.press('Enter');
+        expect((await saved).ok()).toBe(true);
+        await page.reload();
+        await open.click();
+        await expect(section).toHaveValue('Chương 2');
+
+        const grouped = await html(request, `/vi/explore/${slug}`);
+        expect(grouped.body).toMatch(/<h2[^>]*>Chương 2<\/h2>/);
+        expect(grouped.body).toMatch(/<h2[^>]*>Đề khác<\/h2>/);
+      } finally {
+        await Promise.all(
+          ['quiztopics', 'quizzes', 'quiztopicassignments'].map((collection) =>
+            db.collection(collection).deleteMany({ _e2eRun: runId }),
+          ),
+        );
+      }
+    });
+  });
+
   test('the first signed-out Explore response contains public hub links with room below the heading', async ({
     page,
     request,

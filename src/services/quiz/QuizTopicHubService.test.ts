@@ -114,7 +114,9 @@ describe('QuizTopicHubService.getTopicWithIndexableQuizzes', () => {
   it('returns the topic with its indexable quizzes in assignment order', async () => {
     const { service } = buildService({
       topics: [topic()],
-      assignments: assign('topic-sinh', ['q3', 'q1', 'q2']),
+      assignments: assign('topic-sinh', ['q3', 'q1', 'q2']).map((row) =>
+        row.quizId === 'q3' ? { ...row, section: 'Chương 1' } : row,
+      ),
       quizzes: [
         quiz('q1'),
         quiz('q2', { contentUpdatedAt: new Date('2026-11-02T00:00:00.000Z') }),
@@ -136,6 +138,7 @@ describe('QuizTopicHubService.getTopicWithIndexableQuizzes', () => {
         {
           slug: 'de-q3',
           title: 'Đề q3',
+          section: 'Chương 1',
           questionCount: 10,
           author: null,
           updatedAt: '2026-10-01T00:00:00.000Z',
@@ -143,6 +146,7 @@ describe('QuizTopicHubService.getTopicWithIndexableQuizzes', () => {
         {
           slug: 'de-q1',
           title: 'Đề q1',
+          section: null,
           questionCount: 10,
           author,
           updatedAt: '2026-10-01T00:00:00.000Z',
@@ -150,6 +154,7 @@ describe('QuizTopicHubService.getTopicWithIndexableQuizzes', () => {
         {
           slug: 'de-q2',
           title: 'Đề q2',
+          section: null,
           questionCount: 10,
           author,
           updatedAt: '2026-11-02T00:00:00.000Z',

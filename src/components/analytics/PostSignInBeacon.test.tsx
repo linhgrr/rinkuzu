@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PostSignInBeacon, SessionPostSignInBeacon } from './PostSignInBeacon';
 
@@ -13,6 +13,14 @@ vi.mock('@/i18n/navigation', () => ({ usePathname: () => mocks.pathname }));
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: mocks.status }) }));
 
 const ENDPOINT = '/api/funnel/post-signin';
+
+/** Lets the lazily imported sender run for every effect so far. */
+async function flushBeacon(): Promise<void> {
+  await act(async () => {
+    await import('@/lib/analytics/post-signin-beacon');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
 
 function sentPages(sendBeacon: ReturnType<typeof vi.fn>): unknown[] {
   return sendBeacon.mock.calls.map(([url, body]) => {
@@ -40,47 +48,59 @@ describe('PostSignInBeacon (RIN-2085)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sends one beacon per page type per tab, with the type only', () => {
+  it('sends one beacon per page type per tab, with the type only', async () => {
     const view = render(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     mocks.pathname = '/create/pdf';
     view.rerender(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     mocks.pathname = '/dashboard';
     view.rerender(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     mocks.pathname = '/create/text';
     view.rerender(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     mocks.pathname = '/quiz/some-quiz-slug';
     view.rerender(<PostSignInBeacon signedIn />);
+    await flushBeacon();
 
     expect(sentPages(sendBeacon)).toEqual(['dashboard', 'create', 'quiz']);
     expect(sendBeacon.mock.calls.some(([, body]) => String(body).includes('/'))).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('does not send again for a type this tab already sent, after a remount', () => {
+  it('does not send again for a type this tab already sent, after a remount', async () => {
     render(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     cleanup();
     render(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     expect(sendBeacon).toHaveBeenCalledTimes(1);
   });
 
-  it('sends nothing when signed out', () => {
+  it('sends nothing when signed out', async () => {
     const view = render(<PostSignInBeacon signedIn={false} />);
+    await flushBeacon();
     mocks.pathname = '/vi/create';
     view.rerender(<PostSignInBeacon signedIn={false} />);
+    await flushBeacon();
     expect(sendBeacon).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(window.sessionStorage.length).toBe(0);
   });
 
-  it('sends once the session is known to be signed in', () => {
+  it('sends once the session is known to be signed in', async () => {
     const view = render(<PostSignInBeacon signedIn={false} />);
+    await flushBeacon();
     view.rerender(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     expect(sentPages(sendBeacon)).toEqual(['dashboard']);
   });
 
-  it('falls back to a keepalive fetch when sendBeacon refuses', () => {
+  it('falls back to a keepalive fetch when sendBeacon refuses', async () => {
     sendBeacon.mockReturnValue(false);
     render(<PostSignInBeacon signedIn />);
+    await flushBeacon();
     expect(fetchMock).toHaveBeenCalledWith(ENDPOINT, {
       method: 'POST',
       body: JSON.stringify({ page: 'dashboard' }),
@@ -89,17 +109,19 @@ describe('PostSignInBeacon (RIN-2085)', () => {
     });
   });
 
-  it('never throws when storage is blocked', () => {
+  it('never throws when storage is blocked', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('SecurityError');
     });
     expect(() => render(<PostSignInBeacon signedIn />)).not.toThrow();
+    await flushBeacon();
     expect(sendBeacon).not.toHaveBeenCalled();
     vi.restoreAllMocks();
   });
 
-  it('reads signed-in state from the session provider', () => {
+  it('reads signed-in state from the session provider', async () => {
     render(<SessionPostSignInBeacon />);
+    await flushBeacon();
     expect(sentPages(sendBeacon)).toEqual(['dashboard']);
     cleanup();
     window.sessionStorage.clear();
@@ -107,8 +129,10 @@ describe('PostSignInBeacon (RIN-2085)', () => {
 
     mocks.status = 'unauthenticated';
     render(<SessionPostSignInBeacon />);
+    await flushBeacon();
     mocks.status = 'loading';
     render(<SessionPostSignInBeacon />);
+    await flushBeacon();
     expect(sendBeacon).not.toHaveBeenCalled();
   });
 });

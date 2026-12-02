@@ -3,6 +3,7 @@ import type {
   AdminAdaptiveLearnerEvents,
 } from '@/interfaces/repositories/IAdminStatsRepository';
 import { DAY_MS } from '@/lib/analytics/iso-week';
+import { POST_SIGN_IN_PAGES, type PostSignInPage } from '@/shared/constants/post-signin-pages';
 
 /**
  * Where a signed-in signup who never started a quiz stopped (RIN-1952,
@@ -15,6 +16,31 @@ import { DAY_MS } from '@/lib/analytics/iso-week';
 type AfterSignInStage =
   'draftReady' | 'draftFailed' | 'draftInProgress' | 'openedQuizNoSubmit' | 'noAction';
 type AfterSignInCounts = Record<AfterSignInStage, number>;
+
+/**
+ * RIN-2086: where a `noAction` learner went after sign-in, the furthest page
+ * type reached (RIN-2085 `postSignIn.pagesSeen`), in this order of precedence.
+ */
+type NoActionBucket =
+  'openedCreate' | 'openedCatalogOrQuiz' | 'dashboardOnly' | 'otherOnly' | 'noPageAfterSignIn';
+type NoActionBreakdown = Record<NoActionBucket, number>;
+
+/** `none`: no first page recorded (signed up before RIN-2085 deployed, or never opened one). */
+type FirstPage = PostSignInPage | 'none';
+type FirstPageCounts = Record<FirstPage, number>;
+
+function noActionBucket(learner: AdminActivationAfterSignInLearner): NoActionBucket {
+  const seen = new Set(learner.pagesSeen ?? []);
+  if (seen.has('create')) return 'openedCreate';
+  if (seen.has('catalog') || seen.has('quiz')) return 'openedCatalogOrQuiz';
+  if (seen.has('dashboard')) return 'dashboardOnly';
+  if (seen.has('other')) return 'otherOnly';
+  return 'noPageAfterSignIn';
+}
+
+function firstPageOf(learner: AdminActivationAfterSignInLearner): FirstPage {
+  return POST_SIGN_IN_PAGES.find((page) => page === learner.firstPage) ?? 'none';
+}
 
 /** `adaptive_upload`: an adaptive (Path B) document upload; `other`: anything unlisted. */
 const FAILURE_SOURCES = [
@@ -44,9 +70,15 @@ interface DraftFailureCount {
   count: number;
 }
 
+interface AfterSignInStages extends AfterSignInCounts {
+  noActionBreakdown: NoActionBreakdown;
+}
+
 export interface AfterSignInWeek {
-  afterSignIn: AfterSignInCounts;
+  afterSignIn: AfterSignInStages;
   draftFailedBySource: DraftFailureCount[];
+  /** Over the `noAction` learners only. */
+  firstPageAfterSignIn: FirstPageCounts;
 }
 
 /** Draft facts per learner id (lower-case hex); empty when the API did not answer. */
@@ -104,6 +136,8 @@ function byCountThenKey(a: DraftFailureCount, b: DraftFailureCount): number {
 /**
  * Stage counts for one signup week, and its top 5 `source x reason` failure
  * pairs among the `draftFailed` learners, each learner counted once per pair.
+ * The `noAction` learners are also split by the furthest page type opened
+ * after sign-in and by their first page (RIN-2086).
  */
 export function buildAfterSignInWeek(
   learners: readonly AdminActivationAfterSignInLearner[],
@@ -116,10 +150,29 @@ export function buildAfterSignInWeek(
     openedQuizNoSubmit: 0,
     noAction: 0,
   };
+  const noActionBreakdown: NoActionBreakdown = {
+    noPageAfterSignIn: 0,
+    dashboardOnly: 0,
+    openedCatalogOrQuiz: 0,
+    openedCreate: 0,
+    otherOnly: 0,
+  };
+  const firstPageAfterSignIn: FirstPageCounts = {
+    dashboard: 0,
+    create: 0,
+    quiz: 0,
+    catalog: 0,
+    other: 0,
+    none: 0,
+  };
   const failureCounts = new Map<string, number>();
   for (const learner of learners) {
     const { stage, failures } = classify(learner, facts.get(learner.userId.toLowerCase()));
     afterSignIn[stage] += 1;
+    if (stage === 'noAction') {
+      noActionBreakdown[noActionBucket(learner)] += 1;
+      firstPageAfterSignIn[firstPageOf(learner)] += 1;
+    }
     for (const key of failures) failureCounts.set(key, (failureCounts.get(key) ?? 0) + 1);
   }
   const draftFailedBySource = [...failureCounts]
@@ -129,5 +182,9 @@ export function buildAfterSignInWeek(
     })
     .sort(byCountThenKey)
     .slice(0, TOP_FAILURE_ROWS);
-  return { afterSignIn, draftFailedBySource };
+  return {
+    afterSignIn: { ...afterSignIn, noActionBreakdown },
+    draftFailedBySource,
+    firstPageAfterSignIn,
+  };
 }

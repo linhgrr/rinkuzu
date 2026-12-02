@@ -27,6 +27,7 @@ import {
   FUNNEL_WEEK_ACCUMULATORS,
   funnelFlags,
   funnelUnionStages,
+  signupProjection,
   toAfterSignInWeek,
   type AfterSignInEntry,
 } from '@/repositories/pipelines/activation-funnel';
@@ -339,7 +340,7 @@ export class AdminStatsRepository implements IAdminStatsRepository {
     ]);
     return [
       { $match: { createdAt: { $gte: from, $lt: to }, ...LEARNER_FILTER } },
-      { $project: { _id: 0, uid: '$_id', signupAt: '$createdAt', ...segment.source } },
+      signupProjection(segment.source),
       attemptUnionStage(AttemptModel.collection.name, from, to),
       {
         $unionWith: {

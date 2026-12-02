@@ -1,6 +1,11 @@
 import type { PaginationMeta } from '@/dtos/common';
 import { z } from 'zod';
 import { BLOG_POST_SLUG_PATTERN } from '@/shared/constants/starter-quiz';
+import {
+  afterSignInSchema,
+  draftFailureSchema,
+  firstPageAfterSignInSchema,
+} from '@/dtos/admin-stats-after-signin';
 
 export const adminStatsListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -210,26 +215,6 @@ const activationBlogPostSchema = z
   .object({ post: z.string().regex(BLOG_POST_SLUG_PATTERN), activated: countSchema })
   .strict();
 
-/** RIN-1956: signed-in signups with no started quiz, by the furthest stage reached. */
-const afterSignInSchema = z
-  .object({
-    draftReady: countSchema,
-    draftFailed: countSchema,
-    draftInProgress: countSchema,
-    openedQuizNoSubmit: countSchema,
-    noAction: countSchema,
-  })
-  .strict();
-
-/** A draft source x stored error code and its learners; codes only, never error text. */
-const draftFailureSchema = z
-  .object({
-    source: z.enum(['pdf', 'text', 'manual', 'docx', 'pptx', 'image', 'adaptive_upload', 'other']),
-    reason: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
-    count: countSchema,
-  })
-  .strict();
-
 const adminActivationWeekSchema = z
   .object({
     isoWeek: z.string().regex(/^\d{4}-W\d{2}$/),
@@ -251,6 +236,7 @@ const adminActivationWeekSchema = z
     blogPosts: z.array(activationBlogPostSchema).max(10),
     afterSignIn: afterSignInSchema,
     draftFailedBySource: z.array(draftFailureSchema).max(5),
+    firstPageAfterSignIn: firstPageAfterSignInSchema,
   })
   .strict();
 
@@ -381,6 +367,8 @@ export const adminActivationStatsSchema = z
         officeDrafts: z.string(),
         afterSignIn: z.string(),
         draftFailedBySource: z.string(),
+        noActionBreakdown: z.string(),
+        firstPageAfterSignIn: z.string(),
         topFunnel: z.string(),
         pageLoads: z.string(),
         byRouteGroup: z.string(),

@@ -81,12 +81,17 @@ const ADAPTIVE_EVENTS = [
 ];
 
 /** A week's signed-in, not-started signups as the cohort pipeline returns them (fake ids). */
-function afterSignIn(signupAt: string, ids: string[]) {
+function afterSignIn(signupAt: string, ids: string[], pages: Record<string, object> = {}) {
   const at = new Date(signupAt);
   const weekStart = new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth(), at.getUTCDate()));
   return {
     weekStart,
-    learners: ids.map((userId) => ({ userId, signupAt: at, openedQuizNoAnswer: false })),
+    learners: ids.map((userId) => ({
+      userId,
+      signupAt: at,
+      openedQuizNoAnswer: false,
+      ...pages[userId],
+    })),
   };
 }
 
@@ -119,12 +124,22 @@ function setup(now = NOW) {
         },
       ],
       afterSignIn: [
-        afterSignIn('2026-10-12T08:00:00.000Z', [
-          '64b0000000000000000000b1',
-          '64B0000000000000000000B2',
-          '64b0000000000000000000b3',
-          '64b0000000000000000000b4',
-        ]),
+        afterSignIn(
+          '2026-10-12T08:00:00.000Z',
+          [
+            '64b0000000000000000000b1',
+            '64B0000000000000000000B2',
+            '64b0000000000000000000b3',
+            '64b0000000000000000000b4',
+          ],
+          // RIN-2086: what the post-sign-in beacon recorded for one noAction learner.
+          {
+            '64b0000000000000000000b4': {
+              pagesSeen: ['dashboard', 'catalog'],
+              firstPage: 'dashboard',
+            },
+          },
+        ),
         afterSignIn('2026-11-02T08:00:00.000Z', ['64b0000000000000000000b5']),
       ],
       firstAttempts: [
@@ -325,11 +340,19 @@ describe('ActivationStatsService', () => {
         draftInProgress: 0,
         openedQuizNoSubmit: 0,
         noAction: 2,
+        noActionBreakdown: {
+          noPageAfterSignIn: 1,
+          dashboardOnly: 0,
+          openedCatalogOrQuiz: 1,
+          openedCreate: 0,
+          otherOnly: 0,
+        },
       },
       draftFailedBySource: [
         { source: 'adaptive_upload', reason: 'pipeline_timeout', count: 1 },
         { source: 'pptx', reason: 'extract_failed', count: 1 },
       ],
+      firstPageAfterSignIn: { dashboard: 1, create: 0, quiz: 0, catalog: 0, other: 0, none: 1 },
     });
     // W43 ended 2026-10-26; 14 days later is 2026-11-09, after NOW.
     expect(result.data.weeks[1]).toMatchObject({
@@ -375,8 +398,14 @@ describe('ActivationStatsService', () => {
     if (!result.success) throw new Error(result.error);
 
     for (const week of result.data.weeks) {
-      const staged = Object.values(week.afterSignIn).reduce((sum, n) => sum + n, 0);
+      const { noActionBreakdown, ...stages } = week.afterSignIn;
+      const staged = Object.values(stages).reduce((sum, n) => sum + n, 0);
       expect(staged).toBe(week.signedIn - week.startedQuiz);
+      // RIN-2086: both noAction splits add up to noAction.
+      const sum = (counts: object) =>
+        Object.values(counts).reduce((total: number, n: number) => total + n, 0);
+      expect(sum(noActionBreakdown)).toBe(stages.noAction);
+      expect(sum(week.firstPageAfterSignIn)).toBe(stages.noAction);
     }
     // The excluded account's failed text draft is in no row.
     const reasons = result.data.weeks.flatMap((week) => week.draftFailedBySource);
@@ -397,6 +426,13 @@ describe('ActivationStatsService', () => {
       draftInProgress: 0,
       openedQuizNoSubmit: 0,
       noAction: 4,
+      noActionBreakdown: {
+        noPageAfterSignIn: 3,
+        dashboardOnly: 0,
+        openedCatalogOrQuiz: 1,
+        openedCreate: 0,
+        otherOnly: 0,
+      },
     });
     expect(result.data.weeks.every((week) => week.draftFailedBySource.length === 0)).toBe(true);
   });
@@ -651,7 +687,25 @@ describe('ActivationStatsService', () => {
             'draftInProgress',
             'draftReady',
             'noAction',
+            'noActionBreakdown',
             'openedQuizNoSubmit',
+          ]);
+          const { noActionBreakdown } = value as { noActionBreakdown: object };
+          expect(Object.keys(noActionBreakdown).sort()).toEqual([
+            'dashboardOnly',
+            'noPageAfterSignIn',
+            'openedCatalogOrQuiz',
+            'openedCreate',
+            'otherOnly',
+          ]);
+        } else if (key === 'firstPageAfterSignIn') {
+          expect(Object.keys(value as object).sort()).toEqual([
+            'catalog',
+            'create',
+            'dashboard',
+            'none',
+            'other',
+            'quiz',
           ]);
         } else if (key === 'draftFailedBySource') {
           for (const row of value as object[]) {

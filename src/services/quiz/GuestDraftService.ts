@@ -180,6 +180,14 @@ export class GuestDraftService implements IGuestDraftService, GuestDraftRefreshe
     const reservation = await this.limiter.reserve(input.ip);
     if (!reservation.ok) {
       const { scope, retryAfterSeconds } = reservation;
+      await this.events.refused({
+        scope,
+        locale: input.locale,
+        entry: input.entry,
+        source,
+        ...extras,
+        fileType: input.sourceFileType,
+      });
       return { ok: false, error: 'limit', scope, retryAfterSeconds };
     }
     const created = await createUpstream();

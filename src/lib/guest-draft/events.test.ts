@@ -117,4 +117,37 @@ describe('createGuestDraftEvents', () => {
       },
     );
   });
+  it('sends guest_draft_refused with scope and source, a fresh id and no IP (RIN-2072)', async () => {
+    const capture = vi.fn(async () => true);
+    const ids = ['r-1', 'r-2'];
+    const events = createGuestDraftEvents(capture, () => ids.shift() ?? 'none');
+    const refusal = { locale: 'vi' as const, entry: 'blog' as const, source: 'pdf' as const };
+
+    await events.refused({ ...refusal, scope: 'ip' });
+    await events.refused({ ...refusal, source: 'text', fileType: 'pptx', scope: 'daily' });
+
+    expect(capture.mock.calls).toEqual([
+      [
+        'guest_draft_refused',
+        'guest_draft_refused:r-1',
+        {
+          locale: 'vi',
+          entry: 'blog',
+          source: 'pdf',
+          scope: 'ip',
+          $process_person_profile: false,
+          $geoip_disable: true,
+        },
+      ],
+      [
+        'guest_draft_refused',
+        'guest_draft_refused:r-2',
+        expect.objectContaining({ source: 'text', file_type: 'pptx', scope: 'daily' }),
+      ],
+    ]);
+    const sentKeys = capture.mock.calls.flatMap((call) => Object.keys(call.at(2) ?? {}));
+    for (const forbidden of ['ip', 'token', 'retryAfterSeconds']) {
+      expect(sentKeys).not.toContain(forbidden);
+    }
+  });
 });

@@ -41,6 +41,8 @@ export type AnalyticsEventName =
   | 'guest_draft_failed'
   /** Server side, a guest draft became a quiz in the new account (RIN-1447); props `locale`, `entry`. */
   | 'guest_draft_claimed'
+  /** Server side, a guest draft start refused by a cap (RIN-2072); props `scope` (ip or daily), `source`, `file_type`, `locale`, `entry`. */
+  | 'guest_draft_refused'
   /** Guest results claimed after sign-in; carries `count` only (RIN-912). */
   | 'guest_attempt_claimed'
   /** Guest result card that leads with the 2-day review offer (RIN-1712); props only `count_wrong`, `entry`. */

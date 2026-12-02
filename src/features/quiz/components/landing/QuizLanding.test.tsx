@@ -1,16 +1,19 @@
+import { render as renderComponent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createTranslator, NextIntlClientProvider } from 'next-intl';
+import enProfile from '../../../../../messages/en/profile.json';
+import enQuiz from '../../../../../messages/en/quiz.json';
 import viProfile from '../../../../../messages/vi/profile.json';
 import viQuiz from '../../../../../messages/vi/quiz.json';
 import type { QuizLandingViewModel } from '@/features/quiz/types/quiz-landing-view-model';
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: ({ namespace }: { namespace: string }) =>
+  getTranslations: ({ locale, namespace }: { locale: 'vi' | 'en'; namespace: string }) =>
     Promise.resolve(
       createTranslator({
-        locale: 'vi',
-        messages: { quiz: viQuiz },
+        locale,
+        messages: { quiz: locale === 'vi' ? viQuiz : enQuiz },
         namespace: namespace as 'quiz',
       }),
     ),
@@ -62,11 +65,18 @@ function landingWith(overrides: Partial<QuizLandingViewModel> = {}): QuizLanding
   };
 }
 
-async function render(landing: QuizLandingViewModel, signedIn = false): Promise<string> {
+async function render(
+  landing: QuizLandingViewModel,
+  signedIn = false,
+  locale: 'vi' | 'en' = 'vi',
+): Promise<string> {
   // Related quizzes use the shared QuizCard (RIN-1466), which reads the client intl context.
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="vi" messages={{ profile: viProfile }}>
-      {await QuizLanding({ locale: 'vi', landing, signedIn })}
+    <NextIntlClientProvider
+      locale={locale}
+      messages={{ profile: locale === 'vi' ? viProfile : enProfile }}
+    >
+      {await QuizLanding({ locale, landing, signedIn })}
     </NextIntlClientProvider>,
   );
 }
@@ -85,13 +95,35 @@ describe('QuizLanding (RIN-1247)', () => {
 
     expect(html).toContain('href="/vi/quiz/sinh-hoc-10?mode=quick&amp;entry=quiz_landing"');
     expect(html).toContain('href="/vi/quiz/sinh-hoc-10?mode=full&amp;entry=quiz_landing"');
-    expect(html).toContain('Chơi ngay – không cần tài khoản');
     expect(html).toContain('Làm toàn bộ bài (20 câu)');
     expect(html).toContain('10 câu, khoảng 3 phút');
     expect(html).toContain('Còn 15 câu nữa');
-    expect(html).toContain('Xem đáp án – không cần tài khoản');
     expect(html).not.toContain('Chơi nhanh');
   });
+
+  it.each([
+    { locale: 'vi', play: 'Chơi ngay', answers: 'Xem đáp án', helper: 'Không cần tài khoản' },
+    { locale: 'en', play: 'Play now', answers: 'See answers', helper: 'No account needed' },
+  ] as const)(
+    'renders short guest actions and accessible no-account copy in $locale',
+    async ({ locale, play, answers, helper }) => {
+      const view = await QuizLanding({
+        locale,
+        landing: landingWith({ related: [] }),
+        signedIn: false,
+      });
+      const { getByRole } = renderComponent(view);
+
+      for (const name of [play, answers]) {
+        const action = getByRole('link', { name });
+        expect(action).toHaveAccessibleDescription(helper);
+        expect(action).toHaveAttribute(
+          'href',
+          `/${locale}/quiz/sinh-hoc-10?mode=quick&entry=quiz_landing`,
+        );
+      }
+    },
+  );
 
   it('renders one h1, then the preview and related h2s, with an ol of questions', async () => {
     const html = await render(landingWith());
@@ -112,7 +144,6 @@ describe('QuizLanding (RIN-1247)', () => {
     // Question block: 8 px between number, image and text; options 12 px below the text.
     expect(html).toMatch(/<li class="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">/u);
     expect(html).toMatch(/<ul class="mt-1 space-y-2 text-sm text-ink">/u);
-    expect(html).not.toMatch(/space-y-1 text-sm/u);
     // "N more questions" stays at least 16 px above the CTA under it.
     expect(html).toMatch(/<div class="mt-6 space-y-4 text-center">/u);
   });
@@ -203,13 +234,29 @@ describe('QuizLanding (RIN-1247)', () => {
     expect(html.match(/mode=full&amp;entry=quiz_landing/gu)).toHaveLength(2);
   });
 
-  it('drops "no account needed" for a signed-in viewer', async () => {
-    const html = await render(landingWith(), true);
+  it.each([
+    {
+      locale: 'vi',
+      play: 'Chơi ngay',
+      answers: 'Xem đáp án và làm tiếp',
+      helper: 'Không cần tài khoản',
+    },
+    {
+      locale: 'en',
+      play: 'Play now',
+      answers: 'See the answers and keep going',
+      helper: 'No account needed',
+    },
+  ] as const)(
+    'keeps the signed-in quiz labels in $locale',
+    async ({ locale, play, answers, helper }) => {
+      const html = await render(landingWith(), true, locale);
 
-    expect(html).not.toContain('không cần tài khoản');
-    expect(html).toContain('Chơi ngay');
-    expect(html).toContain('Xem đáp án và làm tiếp');
-  });
+      expect(html).not.toContain(helper);
+      expect(html).toContain(play);
+      expect(html).toContain(answers);
+    },
+  );
 
   it('ends with the quiz-level report link for the viewer (RIN-1344)', async () => {
     const html = renderToStaticMarkup(

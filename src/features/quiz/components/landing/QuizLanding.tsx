@@ -17,7 +17,7 @@ import type {
 interface QuizLandingProps {
   locale: string;
   landing: QuizLandingViewModel;
-  /** A signed-in viewer gets the labels without "no account needed". */
+  /** The no-account helper is shown only to signed-out viewers. */
   signedIn: boolean;
   /** Signed-in viewer's email, shown read-only in the report dialog (RIN-1344). */
   viewerEmail?: string | null;
@@ -144,9 +144,18 @@ export async function QuizLanding({
         </div>
       </header>
 
-      <div className="space-y-2">
+      <div>
+        {signedIn ? null : (
+          <p id="quiz-landing-play-note" className="mb-4 text-sm text-ink-muted">
+            {t('noAccountNeeded')}
+          </p>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-          <a href={primaryHref} className={PRIMARY_CTA}>
+          <a
+            href={primaryHref}
+            className={PRIMARY_CTA}
+            aria-describedby={signedIn ? undefined : 'quiz-landing-play-note'}
+          >
             <HiOutlineLightningBolt className="mr-2 size-5 shrink-0" aria-hidden="true" />
             {signedIn ? t('ctaSignedIn') : t('cta')}
           </a>
@@ -157,7 +166,7 @@ export async function QuizLanding({
           ) : null}
         </div>
         {landing.quickRoundEligible ? (
-          <p className="text-sm text-ink-muted">{t('quickHint')}</p>
+          <p className="mt-2 text-sm text-ink-muted">{t('quickHint')}</p>
         ) : null}
       </div>
 
@@ -179,10 +188,17 @@ export async function QuizLanding({
           ))}
         </ol>
         <div className="mt-6 space-y-4 text-center">
-          {remaining > 0 ? (
-            <p className="text-sm text-ink-muted">{t('previewMore', { count: remaining })}</p>
+          {remaining > 0 || !signedIn ? (
+            <div className="space-y-1 text-sm text-ink-muted">
+              {remaining > 0 ? <p>{t('previewMore', { count: remaining })}</p> : null}
+              {signedIn ? null : <p id="quiz-landing-answers-note">{t('noAccountNeeded')}</p>}
+            </div>
           ) : null}
-          <a href={primaryHref} className={cn(SECONDARY_CTA, 'w-full px-4 sm:w-auto sm:px-8')}>
+          <a
+            href={primaryHref}
+            className={cn(SECONDARY_CTA, 'w-full px-4 sm:w-auto sm:px-8')}
+            aria-describedby={signedIn ? undefined : 'quiz-landing-answers-note'}
+          >
             {signedIn ? t('previewCtaSignedIn') : t('previewCta')}
           </a>
         </div>

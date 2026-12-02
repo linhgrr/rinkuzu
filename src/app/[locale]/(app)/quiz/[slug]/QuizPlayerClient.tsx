@@ -19,6 +19,7 @@ import {
   type QuizAttemptSubmitter,
 } from '@/features/quiz/hooks/useQuizSubmission';
 import { useQuizProgress } from '@/features/quiz/hooks/useQuizProgress';
+import { useGuestQuizProgressBeacon } from '@/features/quiz/hooks/useGuestQuizProgressBeacon';
 import { isQuestionAnswered } from '@/features/quiz/lib/isQuestionAnswered';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MEDIA_MAX_MD } from '@/shared/constants/breakpoints';
@@ -1079,6 +1080,19 @@ export default function QuizPlayerClient({
   const quiz = state.quiz;
   const currentQuestion = quiz?.questions[state.currentQuestionIndex] || null;
   const answeredQuestions = quiz ? countAnswered(quiz, state.userAnswers) : 0;
+  useGuestQuizProgressBeacon({
+    // A fresh draw creates new question objects. Answer edits and navigation keep them.
+    attemptKey: quiz?.questions[0],
+    isGuest:
+      state.status === 'ready' &&
+      sessionStatus === 'unauthenticated' &&
+      !sessionEmail &&
+      !guestDraft,
+    answeredCount: answeredQuestions,
+    questionCount: quiz?.questions.length ?? 0,
+    quickRoundSize: state.quickIndices?.length,
+    entry,
+  });
   const progress = quiz ? Math.round((answeredQuestions / quiz.questions.length) * 100) : 0;
   const quizJourneyIdRef = useRef<string | null>(null);
 

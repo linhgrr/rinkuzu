@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 
@@ -75,14 +77,14 @@ test.describe('guest PDF entry points (RIN-1473) @critical-quiz', () => {
   });
 });
 
-test.describe('guest PDF trimming (RIN-2074)', () => {
+test.describe('guest PDF trimming (RIN-2074)', { tag: '@chromium-timing' }, () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
-  test('sends the first ten pages of a 60-page PDF within three seconds at 4× CPU throttle', async ({
+  test('sends the first ten pages of a 60-page PDF within three seconds at 4× CPU', async ({
     page,
-    browserName,
   }, testInfo) => {
-    test.skip(browserName !== 'chromium', 'CPU throttling uses Chromium DevTools Protocol.');
+    // Fixture creation and page setup finish before the separate tap-to-request budget.
+    test.setTimeout(60_000);
     const source = await PDFDocument.create();
     const font = await source.embedFont(StandardFonts.Helvetica);
     const line = '(Sample lecture notes for the guest quiz.) Tj T*\n';
@@ -98,6 +100,8 @@ test.describe('guest PDF trimming (RIN-2074)', () => {
     const bytes = await source.save();
     expect(bytes.byteLength).toBeGreaterThan(14 * 1024 * 1024);
     expect(bytes.byteLength).toBeLessThan(16 * 1024 * 1024);
+    const filePath = testInfo.outputPath('lecture.pdf');
+    await writeFile(filePath, bytes);
 
     const labInit = process.env['PLAYWRIGHT_LAB_INIT_SCRIPT'];
     if (labInit) await page.addInitScript({ content: labInit });
@@ -105,23 +109,19 @@ test.describe('guest PDF trimming (RIN-2074)', () => {
     await page.route('**/api/guest-drafts', (route) => route.fulfill({ status: 429 }));
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable');
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     let sentAt = 0;
     cdp.on('Network.requestWillBeSent', ({ request, wallTime }) => {
       if (request.method === 'POST' && new URL(request.url).pathname === '/api/guest-drafts') {
         sentAt = wallTime * 1000;
       }
     });
-    await page.goto('/en/try/pdf');
+    await page.goto('/en/try/pdf', { waitUntil: 'domcontentloaded' });
     const picker = page.locator('input[type="file"]');
     await waitForHydration(page, picker);
-    await picker.setInputFiles({
-      name: 'lecture.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from(bytes),
-    });
+    await picker.setInputFiles(filePath);
     await expect(page.getByText(/Your file has 60 pages/)).toBeVisible();
     const primary = page.getByRole('button', { name: 'Make a quiz from pages 1–10' });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await primary.evaluate((button) =>
       button.addEventListener('click', () => performance.mark('trim-tap'), {
         capture: true,

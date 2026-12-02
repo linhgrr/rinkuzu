@@ -77,6 +77,31 @@ describe('FunnelCountRepository', () => {
     expect(rows[0]?.count).toBe(7);
   });
 
+  it('stores guest quiz starts and halfway points by entry beside the other kinds (RIN-2076)', async () => {
+    const step = (kind: 'guest_quiz_start' | 'guest_quiz_halfway', source: string) =>
+      ({ kind, routeGroup: '', locale: '', utmSource: '', referrerType: '', source }) as const;
+    await repository.addCounts([
+      entry('2026-11-16', step('guest_quiz_start', 'landing'), 5),
+      entry('2026-11-17', step('guest_quiz_start', 'landing'), 2),
+      entry('2026-11-17', step('guest_quiz_start', 'none'), 1),
+      entry('2026-11-17', step('guest_quiz_halfway', 'landing'), 3),
+      entry('2026-11-17', PAGE, 4),
+    ]);
+
+    const rows = await repository.getWeeklyCounts(
+      new Date('2026-11-16T00:00:00Z'),
+      new Date('2026-11-23T00:00:00Z'),
+    );
+
+    const count = (kind: string, source: string) =>
+      rows.find((row) => row.kind === kind && row.source === source)?.count;
+    expect(count('guest_quiz_start', 'landing')).toBe(7);
+    expect(count('guest_quiz_start', 'none')).toBe(1);
+    expect(count('guest_quiz_halfway', 'landing')).toBe(3);
+    expect(count('page_load', '')).toBe(4);
+    expect(rows).toHaveLength(4);
+  });
+
   it('does nothing for an empty batch', async () => {
     await expect(repository.addCounts([])).resolves.toBeUndefined();
   });

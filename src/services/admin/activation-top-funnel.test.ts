@@ -68,4 +68,35 @@ describe('buildTopFunnelWeeks (RIN-1954)', () => {
     expect(built.byUtmSource).toEqual([]);
     expect(built.guestDraftsStarted.total).toBe(0);
   });
+
+  it('builds guestQuizStarts from start and halfway rows, every entry listed (RIN-2076)', () => {
+    const built = week([
+      row({ kind: 'guest_quiz_start', source: 'hub', count: 3 }),
+      row({ kind: 'guest_quiz_start', source: 'blog', count: 2 }),
+      row({ kind: 'guest_quiz_start', source: 'future_entry', count: 1 }),
+      row({ kind: 'guest_quiz_halfway', source: 'hub', count: 2 }),
+    ]);
+    expect(built.pageLoads).toBe(0);
+    expect(built.guestDraftsStarted.total).toBe(0);
+    expect(built.guestQuizStarts).toEqual({
+      total: 6,
+      halfway: 2,
+      byEntry: {
+        landing: 0,
+        quiz_landing: 0,
+        hub: 3,
+        blog: 2,
+        draft_failed: 0,
+        none: 0,
+        other: 1,
+      },
+    });
+  });
+
+  it('reads zero guest quiz starts in a week with none', () => {
+    const built = week([row({ count: 5 })]);
+    expect(built.guestQuizStarts.total).toBe(0);
+    expect(built.guestQuizStarts.halfway).toBe(0);
+    expect(Object.values(built.guestQuizStarts.byEntry)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
 });

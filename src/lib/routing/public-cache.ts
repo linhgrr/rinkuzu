@@ -31,7 +31,7 @@ const QUIZ_PATH = /^\/(vi|en)\/quiz\/([^/]+)\/?$/;
 const INTERNAL_TWIN_PATH = new RegExp(`^/(vi|en)/${SIGNED_OUT_TWIN_SEGMENT}(?=/|$)(.*)$`);
 
 /** Presence only: no decoding, no crypto, no I/O. */
-function hasSessionCookie(cookieNames: Iterable<string>): boolean {
+export function hasSessionCookie(cookieNames: Iterable<string>): boolean {
   for (const name of cookieNames) {
     if (SESSION_COOKIE.test(name)) return true;
   }

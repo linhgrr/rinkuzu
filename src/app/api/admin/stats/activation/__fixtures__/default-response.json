@@ -37,7 +37,9 @@
       "byRouteGroup": "topFunnel.weeks[]: pageLoads split by page type: home, try_hub, try_pdf, try_photo, try_text, try_slides, quiz_public, blog, topic_hub, explore, premium, auth, other (everything else). Every group is listed, 0 when none was counted; the groups add up to pageLoads.",
       "byUtmSource": "topFunnel.weeks[] and guestDraftsStarted: counts by the utm_source of the URL (page loads) or of the first-touch cookie (guest drafts), lower-cased, none when absent, too long or not URL-safe. The top 10 values of the week, most first (ties by name), then one other row summing the rest; the rows add up to the total.",
       "byReferrerType": "topFunnel.weeks[]: pageLoads split by the type of the referring site: direct (no referrer), internal (this site), search, social, referral (any other site). Every type is listed, 0 when none was counted. Only the type is kept, never the referring URL.",
-      "guestDraftsStarted": "topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor."
+      "guestDraftsStarted": "topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor.",
+      "guestQuizStarts": "topFunnel.weeks[].guestQuizStarts: a signed-out visitor started a ready quiz, counted on the first answer of an attempt, once per attempt per page load; a retry is a new attempt. total, halfway (see guestQuizHalfway) and byEntry: starts by how the quiz was opened, named like the attempt entry and activatedByEntry: landing (home play-first), quiz_landing (public quiz page), hub (topic hub), blog, draft_failed, none (no tracked entry: a direct link, the /try redirect, explore), other (an entry only signed-in learners get). Every entry is listed, 0 when none. Counted by the web server from a cookie-free browser beacon: no IP, user agent, cookie id, user id or answer is stored, only daily counts per entry; our own agents, bots, signed-in visitors and more than 60 a minute from one address are not counted. Counting started when RIN-2076 deployed; earlier weeks read 0.",
+      "guestQuizHalfway": "topFunnel.weeks[].guestQuizStarts.halfway: a signed-out visitor reached the middle of a ready quiz, counted on the answer that brings the answered count to ceil(n/2) of its n questions, once per attempt per page load. Same exclusions and start date as guestQuizStarts."
     },
     "sources": {
       "adaptive": "ok"
@@ -251,6 +253,19 @@
               "image": 0
             },
             "byUtmSource": []
+          },
+          "guestQuizStarts": {
+            "total": 0,
+            "halfway": 0,
+            "byEntry": {
+              "landing": 0,
+              "quiz_landing": 0,
+              "hub": 0,
+              "blog": 0,
+              "draft_failed": 0,
+              "none": 0,
+              "other": 0
+            }
           }
         },
         {
@@ -287,6 +302,19 @@
               "image": 0
             },
             "byUtmSource": []
+          },
+          "guestQuizStarts": {
+            "total": 0,
+            "halfway": 0,
+            "byEntry": {
+              "landing": 0,
+              "quiz_landing": 0,
+              "hub": 0,
+              "blog": 0,
+              "draft_failed": 0,
+              "none": 0,
+              "other": 0
+            }
           }
         }
       ]

@@ -6,7 +6,13 @@
  * back: a database outage must not grow memory, and a missing minute of counts
  * is cheaper than an unbounded map. At most one warning per minute is logged.
  */
-type FunnelCountKind = 'page_load' | 'guest_draft_started';
+export const FUNNEL_COUNT_KINDS = [
+  'page_load',
+  'guest_draft_started',
+  'guest_quiz_start',
+  'guest_quiz_halfway',
+] as const;
+type FunnelCountKind = (typeof FUNNEL_COUNT_KINDS)[number];
 
 export interface FunnelCountKey {
   /** UTC day, `YYYY-MM-DD`. */
@@ -19,7 +25,7 @@ export interface FunnelCountKey {
   readonly utmSource: string;
   /** Page loads only, else `''`. */
   readonly referrerType: string;
-  /** Guest drafts only (`pdf`, `text`, `image`), else `''`. */
+  /** Guest drafts: `pdf`, `text`, `image`; guest quiz steps: the entry bucket; else `''`. */
   readonly source: string;
 }
 

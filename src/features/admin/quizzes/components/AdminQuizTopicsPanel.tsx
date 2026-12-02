@@ -11,6 +11,7 @@ import {
 } from 'react-icons/hi';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Input } from '@/components/ui/Input';
 import { AdminStarterQuizzesSkeleton } from '@/features/admin/components/AdminLoadingSkeletons';
 import {
   AssignTopicDialog,
@@ -21,7 +22,10 @@ import type {
   AdminQuizTopicQuizViewModel,
   AdminQuizTopicViewModel,
 } from '@/features/admin/quizzes/types/admin-quiz-topics-view-model';
-import { isTopicIntroPublishable } from '@/shared/constants/quiz-topic';
+import {
+  isTopicIntroPublishable,
+  QUIZ_TOPIC_SECTION_MAX_LENGTH,
+} from '@/shared/constants/quiz-topic';
 
 /** Row actions are 36px (`sm`); below lg they grow to a 44px touch target (RIN-1228). */
 const ROW_ACTION_TOUCH_TARGET = 'min-h-11 min-w-11 lg:min-h-0 lg:min-w-0';
@@ -39,9 +43,18 @@ function TopicQuizRow({ quiz, total, controller }: TopicQuizRowProps) {
   const t = useTranslations('admin.quizTopics');
   const title = quiz.title ?? t('untitled');
   const busy = controller.pendingId !== null;
+  const savedSection = quiz.section ?? '';
+
+  async function saveSection(input: HTMLInputElement) {
+    const value = input.value.trim();
+    input.value = value;
+    if (value === savedSection) return;
+    const saved = await controller.setQuizSection(quiz.quizId, value || null);
+    if (!saved) input.value = savedSection;
+  }
 
   return (
-    <li className="grid gap-2 py-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    <li className="grid gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] lg:items-center">
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-ink">
           {quiz.order}. {title}
@@ -54,6 +67,23 @@ function TopicQuizRow({ quiz, total, controller }: TopicQuizRowProps) {
           </p>
         )}
       </div>
+      <Input
+        key={savedSection}
+        label={t('section')}
+        aria-label={t('sectionLabel', { title })}
+        aria-busy={controller.pendingId === quiz.quizId}
+        placeholder={t('sectionPlaceholder')}
+        defaultValue={savedSection}
+        maxLength={QUIZ_TOPIC_SECTION_MAX_LENGTH}
+        disabled={busy}
+        onBlur={(event) => void saveSection(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }}
+      />
       <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
         <Button
           size="sm"
@@ -142,10 +172,10 @@ function TopicRow({ topic, controller }: TopicRowProps) {
 
   return (
     <li className="p-4">
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-semibold text-ink">{topic.name}</h3>
+            <h3 className="min-w-0 break-words text-base font-semibold text-ink">{topic.name}</h3>
             <span
               className={
                 topic.published
@@ -156,7 +186,7 @@ function TopicRow({ topic, controller }: TopicRowProps) {
               {t(topic.published ? 'publishedBadge' : 'draftBadge')}
             </span>
           </div>
-          <p className="mt-1 truncate text-sm text-ink/70">
+          <p className="mt-1 break-words text-sm text-ink/70">
             /vi/explore/{topic.slug} · {t('quizCount', { count: topic.quizCount })} ·{' '}
             {t('introWordCount', { count: topic.introWords })}
           </p>
@@ -241,7 +271,7 @@ export function AdminQuizTopicsPanel({ controller }: ControllerProps) {
       aria-busy={controller.loading}
       className="mt-6 overflow-hidden rounded-2xl border border-line-blue/30 bg-white"
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line-blue/25 px-5 py-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line-blue/25 px-5 py-4">
         <div className="min-w-0">
           <h2 id="admin-quiz-topics-heading" className="text-lg font-semibold text-ink">
             {t('title')}

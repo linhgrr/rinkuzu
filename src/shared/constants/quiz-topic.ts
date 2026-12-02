@@ -3,6 +3,7 @@
  * admin topic form (client), so both judge an intro the same way.
  */
 export const QUIZ_TOPIC_LOCALES = ['vi'] as const;
+export const QUIZ_TOPIC_SECTION_MAX_LENGTH = 40;
 
 /** ASCII kebab-case: the hub URL is /vi/explore/<slug> (spec RIN-1241 B). */
 export const QUIZ_TOPIC_SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;

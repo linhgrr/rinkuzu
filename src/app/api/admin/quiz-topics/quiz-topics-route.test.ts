@@ -6,6 +6,7 @@ import type {
 } from '@/interfaces/repositories/IAdminAuditRepository';
 import type {
   IQuizTopicAdminRepository,
+  IQuizTopicAssignmentSectionRepository,
   QuizTopicAssignmentInsertInput,
   QuizTopicAssignmentOrderChange,
   QuizTopicAssignmentRecord,
@@ -57,7 +58,9 @@ function nextId(n: number): string {
   return String(n).padStart(24, '9');
 }
 
-class FakeTopicRepository implements IQuizTopicAdminRepository {
+class FakeTopicRepository
+  implements IQuizTopicAdminRepository, IQuizTopicAssignmentSectionRepository
+{
   topics: QuizTopicRecord[] = [];
   assignments: QuizTopicAssignmentRecord[] = [];
   private counter = 1;
@@ -118,6 +121,7 @@ class FakeTopicRepository implements IQuizTopicAdminRepository {
       quizId: input.quizId,
       topicId: input.topicId,
       order: input.order,
+      section: input.section ?? null,
     };
     this.assignments.push(row);
     return { ...row };
@@ -134,6 +138,17 @@ class FakeTopicRepository implements IQuizTopicAdminRepository {
     const before = this.assignments.length;
     this.assignments = this.assignments.filter((row) => row.id !== id);
     return this.assignments.length < before;
+  }
+
+  async updateAssignmentSection(
+    id: string,
+    previous: string | null,
+    section: string | null,
+  ): Promise<boolean> {
+    const row = this.assignments.find((a) => a.id === id && (a.section ?? null) === previous);
+    if (!row) return false;
+    row.section = section;
+    return true;
   }
 }
 
@@ -499,13 +514,22 @@ describe('GET /api/admin/quiz-topics/[id]', () => {
       {
         quizId: QUIZ_A,
         order: 1,
+        section: null,
         slug: 'fake-aaa',
         title: 'Fake quiz aaa',
         questionCount: 8,
         isPublic: true,
       },
       expect.objectContaining({ quizId: QUIZ_B, order: 2 }),
-      { quizId: QUIZ_GONE, order: 3, slug: null, title: null, questionCount: 0, isPublic: false },
+      {
+        quizId: QUIZ_GONE,
+        order: 3,
+        section: null,
+        slug: null,
+        title: null,
+        questionCount: 0,
+        isPublic: false,
+      },
     ]);
   });
 
@@ -609,6 +633,116 @@ describe('POST /api/admin/quiz-topics/[id]/quizzes', () => {
 });
 
 describe('PATCH /api/admin/quiz-topics/[id]/quizzes/[quizId]', () => {
+  it.each([
+    ['  Chương 1  ', 'Chương 1'],
+    ['', null],
+  ] as const)('sets or clears the section from %j and audits once', async (input, expected) => {
+    if (expected === null) await repo.updateAssignmentSection(nextId(901), null, 'Chương 1');
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: input }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.quizzes[0]).toMatchObject({
+      quizId: QUIZ_A,
+      order: 1,
+      section: expected,
+    });
+    expect(repo.assignments[0]).toMatchObject({ section: expected });
+    expect(auditEntries).toEqual([
+      expect.objectContaining({
+        action: 'quiz_topic.quiz_section_updated',
+        entityId: TOPIC_HOA,
+        details: { quizId: QUIZ_A, sectionChange: expected === null ? 'cleared' : 'set' },
+      }),
+    ]);
+  });
+
+  it('rejects a section over 40 characters inside the service with no audit', async () => {
+    const service = serviceRef.current as QuizTopicAdminService;
+    const result = await service.setQuizSection(
+      TOPIC_HOA,
+      QUIZ_A,
+      { section: 'x'.repeat(41) },
+      ADMIN.user,
+    );
+    expect(result).toMatchObject({ success: false, code: 'validation_error' });
+    expect(auditEntries).toEqual([]);
+  });
+
+  it('restores the section when the audit write fails', async () => {
+    await repo.updateAssignmentSection(nextId(901), null, 'Tổng hợp');
+    auditRecord.mockRejectedValueOnce(new Error('audit down'));
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+    expect(response.status).toBe(500);
+    expect(repo.assignments[0]).toMatchObject({ section: 'Tổng hợp' });
+  });
+
+  it('returns the current detail without a write or audit when the section is unchanged', async () => {
+    await repo.updateAssignmentSection(nextId(901), null, 'Chương 1');
+    const updateSection = vi.spyOn(repo, 'updateAssignmentSection');
+
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: '  Chương 1  ' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.quizzes[0]).toMatchObject({ section: 'Chương 1' });
+    expect(updateSection).not.toHaveBeenCalled();
+    expect(auditRecord).not.toHaveBeenCalled();
+    expect(notifyChanged).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 when setting a section on a quiz outside the topic', async () => {
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_C),
+    );
+
+    expect(response.status).toBe(404);
+    expect(auditRecord).not.toHaveBeenCalled();
+  });
+
+  it('returns 409 and preserves a concurrent section edit', async () => {
+    const writeSection = repo.updateAssignmentSection.bind(repo);
+    vi.spyOn(repo, 'updateAssignmentSection').mockImplementationOnce(
+      async (id, previous, section) => {
+        await writeSection(id, previous, 'Chương 2');
+        return writeSection(id, previous, section);
+      },
+    );
+
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'conflict' } });
+    expect(repo.assignments[0]).toMatchObject({ section: 'Chương 2' });
+    expect(auditRecord).not.toHaveBeenCalled();
+    expect(notifyChanged).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 without auditing or invalidating the hub when the section write throws', async () => {
+    vi.spyOn(repo, 'updateAssignmentSection').mockRejectedValueOnce(new Error('repository down'));
+
+    const response = await REORDER(
+      jsonRequest('PATCH', '/x', { section: 'Chương 1' }),
+      topicQuizContext(TOPIC_HOA, QUIZ_A),
+    );
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'internal_error' } });
+    expect(repo.assignments[0]?.section ?? null).toBeNull();
+    expect(auditRecord).not.toHaveBeenCalled();
+    expect(notifyChanged).not.toHaveBeenCalled();
+  });
+
   it('moves a quiz and records quiz_topic.quiz_reordered', async () => {
     const response = await REORDER(
       jsonRequest('PATCH', '/x', { order: 1 }),
@@ -667,6 +801,7 @@ describe('DELETE /api/admin/quiz-topics/[id]/quizzes/[quizId]', () => {
   });
 
   it('puts the quiz back under its old id when the audit write fails', async () => {
+    await repo.updateAssignmentSection(nextId(901), null, 'Tổng hợp');
     auditRecord.mockRejectedValueOnce(new Error('audit down'));
     const response = await UNASSIGN(
       jsonRequest('DELETE', '/x'),
@@ -677,7 +812,10 @@ describe('DELETE /api/admin/quiz-topics/[id]/quizzes/[quizId]', () => {
       [QUIZ_A, 1],
       [QUIZ_B, 2],
     ]);
-    expect(repo.assignments.find(({ quizId }) => quizId === QUIZ_A)?.id).toBe(nextId(901));
+    expect(repo.assignments.find(({ quizId }) => quizId === QUIZ_A)).toMatchObject({
+      id: nextId(901),
+      section: 'Tổng hợp',
+    });
   });
 
   it('returns 404 for a quiz not in the topic', async () => {

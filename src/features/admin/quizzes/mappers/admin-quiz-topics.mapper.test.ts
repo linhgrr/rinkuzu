@@ -19,7 +19,15 @@ const topicDto = {
 };
 
 function quizDto(quizId: string, order: number) {
-  return { quizId, order, slug: `${quizId}-slug`, title: quizId, questionCount: 4, isPublic: true };
+  return {
+    quizId,
+    order,
+    section: null,
+    slug: `${quizId}-slug`,
+    title: quizId,
+    questionCount: 4,
+    isPublic: true,
+  };
 }
 
 describe('admin quiz topic mappers (RIN-1248)', () => {
@@ -34,11 +42,16 @@ describe('admin quiz topic mappers (RIN-1248)', () => {
   it('sorts a topic’s quizzes by order', () => {
     const detail: AdminQuizTopicDetailDto = {
       topic: topicDto,
-      quizzes: [quizDto('b', 2), quizDto('a', 1)],
+      quizzes: [quizDto('b', 2), { ...quizDto('a', 1), section: 'Chương 1' }],
     };
-    expect(toAdminQuizTopicDetailViewModel(detail).quizzes.map(({ quizId }) => quizId)).toEqual([
-      'a',
-      'b',
+    expect(
+      toAdminQuizTopicDetailViewModel(detail).quizzes.map(({ quizId, section }) => [
+        quizId,
+        section,
+      ]),
+    ).toEqual([
+      ['a', 'Chương 1'],
+      ['b', null],
     ]);
   });
 

@@ -9,6 +9,7 @@ import {
   fetchAdminQuizTopicDetail,
   fetchAdminQuizTopics,
   reorderTopicQuiz,
+  setTopicQuizSection,
   unassignTopicQuiz,
   updateQuizTopic,
 } from '@/features/admin/quizzes/api/admin-quiz-topics-api';
@@ -147,6 +148,7 @@ export interface AdminQuizTopicsController {
   setPublished: (topic: AdminQuizTopicViewModel, published: boolean) => Promise<void>;
   toggleTopic: (topicId: string) => void;
   moveQuiz: (quizId: string, position: number) => Promise<void>;
+  setQuizSection: (quizId: string, section: string | null) => Promise<boolean>;
   removeQuiz: (quizId: string) => Promise<void>;
   openAssign: (target: TopicAssignTarget | null) => void;
   assign: (topicId: string, order?: number) => Promise<void>;
@@ -239,12 +241,13 @@ export function useAdminQuizTopics(): AdminQuizTopicsController {
   ) {
     const topicId = state.openTopicId;
     const previous = state.detail;
-    if (!topicId || !previous) return;
+    if (!topicId || !previous || state.pendingId !== null) return false;
     if (optimistic) dispatch({ type: 'detailSettled', detail: optimistic });
     dispatch({ type: 'pending', pendingId: quizId });
     const result = await settle(() => request(topicId));
     dispatch({ type: 'detailSettled', detail: result.ok ? result.value : previous });
     if (!result.ok) toast.error(describeError(result.error, fallback));
+    return result.ok;
   }
 
   async function moveQuiz(quizId: string, position: number) {
@@ -260,6 +263,14 @@ export function useAdminQuizTopics(): AdminQuizTopicsController {
 
   async function removeQuiz(quizId: string) {
     await writeDetail(quizId, (topicId) => unassignTopicQuiz(topicId, quizId), t('removeError'));
+  }
+
+  function setQuizSection(quizId: string, section: string | null) {
+    return writeDetail(
+      quizId,
+      (topicId) => setTopicQuizSection(topicId, quizId, section),
+      t('sectionError'),
+    );
   }
 
   async function assign(topicId: string, order?: number) {
@@ -297,6 +308,7 @@ export function useAdminQuizTopics(): AdminQuizTopicsController {
     toggleTopic: (topicId) =>
       dispatch({ type: 'topicOpened', topicId: state.openTopicId === topicId ? null : topicId }),
     moveQuiz,
+    setQuizSection,
     removeQuiz,
     openAssign: (target) => dispatch({ type: 'assignOpened', target }),
     assign,

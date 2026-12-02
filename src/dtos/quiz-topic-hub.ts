@@ -4,6 +4,7 @@ import type { PublicQuizAuthorDto } from '@/dtos/quiz';
 export interface QuizTopicHubQuizDto {
   slug: string;
   title: string;
+  section: string | null;
   questionCount: number;
   /** For the card's author line (RIN-1469). */
   author: PublicQuizAuthorDto | null;

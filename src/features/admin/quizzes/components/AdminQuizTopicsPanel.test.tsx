@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   updateTopic: vi.fn(),
   assignQuiz: vi.fn(),
   reorderQuiz: vi.fn(),
+  setSection: vi.fn(),
   unassignQuiz: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
@@ -65,6 +66,7 @@ vi.mock('@/features/admin/quizzes/api/admin-quiz-topics-api', () => ({
   updateQuizTopic: (...args: unknown[]) => mocks.updateTopic(...args),
   assignQuizToTopic: (...args: unknown[]) => mocks.assignQuiz(...args),
   reorderTopicQuiz: (...args: unknown[]) => mocks.reorderQuiz(...args),
+  setTopicQuizSection: (...args: unknown[]) => mocks.setSection(...args),
   unassignTopicQuiz: (...args: unknown[]) => mocks.unassignQuiz(...args),
 }));
 
@@ -91,7 +93,14 @@ function topic(
 }
 
 function topicQuiz(quizId: string, order: number): AdminQuizTopicQuizViewModel {
-  return { quizId, order, title: `Fake quiz ${quizId}`, questionCount: 6, isPublic: true };
+  return {
+    quizId,
+    order,
+    section: null,
+    title: `Fake quiz ${quizId}`,
+    questionCount: 6,
+    isPublic: true,
+  };
 }
 
 function detailOf(
@@ -281,6 +290,39 @@ describe('AdminQuizzesPageClient topic panel (RIN-1248)', () => {
     );
     expect(within(quizzes).getAllByRole('listitem')[0]).toHaveTextContent('1. Fake quiz q1');
   });
+
+  it.each(['Enter', 'blur'] as const)(
+    'saves a section on %s and restores it on error',
+    async (trigger) => {
+      const base = topic('a', 1);
+      const firstQuiz = topicQuiz('q1', 1);
+      const initial = detailOf(base, [firstQuiz]);
+      mocks.fetchTopics.mockResolvedValue([initial.topic]);
+      mocks.fetchDetail.mockResolvedValue(initial);
+      mocks.setSection
+        .mockResolvedValueOnce(detailOf(base, [{ ...firstQuiz, section: 'Chapter 1' }]))
+        .mockRejectedValueOnce(apiError(500, 'internal_error'));
+      const user = userEvent.setup();
+      render(<AdminQuizzesPageClient />);
+      await user.click(await screen.findByRole('button', { name: 'showQuizzes(1)' }));
+
+      const section = () => screen.getByRole('textbox', { name: 'sectionLabel(Fake quiz q1)' });
+      const input = await screen.findByRole('textbox', { name: 'sectionLabel(Fake quiz q1)' });
+      await user.type(input, '  Chapter 1  ');
+      if (trigger === 'Enter') await user.keyboard('{Enter}');
+      else await user.tab();
+      await waitFor(() => expect(section()).toHaveValue('Chapter 1'));
+      expect(mocks.setSection).toHaveBeenNthCalledWith(1, 'a', 'q1', 'Chapter 1');
+
+      await user.clear(section());
+      await user.tab();
+      expect(mocks.setSection).toHaveBeenNthCalledWith(2, 'a', 'q1', null);
+      await waitFor(() =>
+        expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('sectionError')),
+      );
+      expect(section()).toHaveValue('Chapter 1');
+    },
+  );
 
   it('removes a quiz from the open topic and updates the count', async () => {
     const base = topic('a', 1, { quizCount: 1 });

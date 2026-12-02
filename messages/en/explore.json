@@ -49,6 +49,7 @@
     "h1": "{name} quiz with answers",
     "count": "{count} quiz sets",
     "listHeading": "Choose a quiz set",
+    "unlabelledSection": "Other quizzes",
     "more": "Explore more quizzes",
     "emptyTitle": "No quiz sets for this topic yet",
     "emptyText": "Check back later or explore other quizzes.",

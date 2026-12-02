@@ -1,3 +1,5 @@
+import type { PostSignInPage } from '@/shared/constants/post-signin-pages';
+
 export interface AdminStatsDailyCountRecord {
   date: string;
   count: number;
@@ -65,6 +67,10 @@ export interface AdminActivationAfterSignInLearner {
   signupAt: Date;
   /** An unsubmitted quiz with no answer saved, updated within 7 days of signup. */
   openedQuizNoAnswer: boolean;
+  /** RIN-2085 `postSignIn.pagesSeen`; absent when nothing was recorded. */
+  pagesSeen?: readonly PostSignInPage[];
+  /** RIN-2085 `postSignIn.firstPage`; absent when nothing was recorded. */
+  firstPage?: PostSignInPage;
 }
 
 /**

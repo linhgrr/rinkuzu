@@ -81,7 +81,10 @@ export default async function TopicHubPage({ params }: Props) {
           ))}
         </ul>
         {index === groups.length - 1 ? (
-          <Link href="/explore" className="inline-flex min-h-11 items-center text-sm text-accent">
+          <Link
+            href="/explore"
+            className="inline-flex min-h-11 items-center text-sm text-brand-trust hover:text-brand-trust-hover"
+          >
             {t('more')}
           </Link>
         ) : null}

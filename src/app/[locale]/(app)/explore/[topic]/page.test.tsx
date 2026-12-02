@@ -109,6 +109,16 @@ describe('topic hub metadata (B4, B5)', () => {
 });
 
 describe('topic hub page (B3, B7)', () => {
+  it('uses the accessible link colors for the more quizzes link', async () => {
+    getTopicWithIndexableQuizzes.mockResolvedValue(hub(3));
+    await renderHub();
+
+    expect(screen.getByRole('link', { name: 'Xem thêm quiz khác' })).toHaveClass(
+      'text-brand-trust',
+      'hover:text-brand-trust-hover',
+    );
+  });
+
   it('lists crawlable hub-tagged quiz links with authors and no play button', async () => {
     getTopicWithIndexableQuizzes.mockResolvedValue(hub(3));
     await renderHub();

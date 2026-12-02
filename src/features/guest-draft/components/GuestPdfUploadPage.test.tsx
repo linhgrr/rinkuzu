@@ -32,12 +32,16 @@ const { reportUploadRejectionMock, reportDropzoneRejectionMock } = vi.hoisted(()
   reportUploadRejectionMock: vi.fn(),
   reportDropzoneRejectionMock: vi.fn(),
 }));
+const { trimPdf } = vi.hoisted(() => ({ trimPdf: vi.fn() }));
+vi.mock('@/lib/pdf-trim', async (importActual) => ({
+  ...(await importActual<typeof import('@/lib/pdf-trim')>()),
+  openPdfForTrim: async (file: File) => ({ pageCount: await getPdfPageCount(file), trim: trimPdf }),
+}));
 // RIN-1785: refusals are counted with the surface they happened on.
 vi.mock('@/lib/upload-rejection-client', () => ({
   reportUploadRejection: reportUploadRejectionMock,
   reportDropzoneRejection: reportDropzoneRejectionMock,
 }));
-vi.mock('@/lib/pdf', () => ({ getPdfPageCount }));
 vi.mock('@/features/guest-draft/api/guest-draft-api', async (importActual) => ({
   ...(await importActual<typeof import('@/features/guest-draft/api/guest-draft-api')>()),
   createGuestDraft,
@@ -117,24 +121,100 @@ describe('GuestPdfUploadPage (RIN-1448)', () => {
     expect(submit.compareDocumentPosition(copy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('refuses a PDF over 10 pages in the browser and uploads nothing', async () => {
-    getPdfPageCount.mockResolvedValue(11);
+  it('offers the first ten pages of a large PDF without counting a refusal', async () => {
+    getPdfPageCount.mockResolvedValue(60);
     renderPage();
-    await choose(pdf());
+    await choose(pdf('lecture.pdf', 15 * 1024 * 1024));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This PDF is over the trial limit: up to 10 pages and 4 MB.',
-    );
-    expect(screen.getByRole('link', { name: 'Sign up free' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create quiz' })).toBeDisabled();
+    expect(screen.getByText(/Your file has 60 pages/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Make a quiz from pages 1–10' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Sign up to use the whole file' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Create quiz' })).not.toBeInTheDocument();
+    expect(reportUploadRejectionMock).not.toHaveBeenCalled();
     expect(createGuestDraft).not.toHaveBeenCalled();
   });
 
-  it('refuses a file over 4 MB without reading its pages', async () => {
+  it.each(['remove', 'replace', 'pagehide'] as const)(
+    'counts an abandoned PDF on %s only once',
+    async (action) => {
+      getPdfPageCount.mockResolvedValueOnce(60);
+      renderPage();
+      const file = pdf();
+      await choose(file);
+      expect(reportUploadRejectionMock).not.toHaveBeenCalled();
+
+      if (action === 'remove') fireEvent.click(screen.getByRole('button', { name: 'Remove file' }));
+      if (action === 'replace') await choose(pdf('other.pdf'));
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new Event('pagehide'));
+      expect(reportUploadRejectionMock).toHaveBeenCalledExactlyOnceWith({
+        file,
+        reason: 'too_many_pages',
+        surface: 'try_pdf',
+      });
+    },
+  );
+
+  it('uses the specified Vietnamese label for the first range', async () => {
+    getPdfPageCount.mockResolvedValue(60);
+    renderPage('vi');
+    await choose(pdf());
+    expect(screen.getByRole('button', { name: 'Tạo quiz từ trang 1–10' })).toBeEnabled();
+  });
+
+  it('submits the trimmed file, keeps its range on retry and skips the abandonment count', async () => {
+    getPdfPageCount.mockResolvedValue(60);
+    let finishTrim: ((file: File) => void) | undefined;
+    trimPdf.mockReturnValueOnce(
+      new Promise<File>((resolve) => {
+        finishTrim = resolve;
+      }),
+    );
+    createGuestDraft.mockRejectedValueOnce(apiError(503)).mockResolvedValueOnce(processing);
+    renderPage();
+    await choose(pdf('lecture.PDF'));
+    fireEvent.click(screen.getByRole('button', { name: 'Make a quiz from pages 1–10' }));
+    expect(screen.getByRole('button', { name: 'Remove file' })).toBeDisabled();
+    expect(screen.getByRole('status', { name: 'Preparing pages 1–10…' })).toBeInTheDocument();
+    await act(() => finishTrim?.(pdf()));
+    expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't upload your file");
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('40% done • 3 questions')).toBeInTheDocument();
+    expect(trimPdf).toHaveBeenCalledExactlyOnceWith({ start: 1, end: 10, count: 10 });
+    expect(createGuestDraft).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        file: expect.objectContaining({ name: 'lecture (pp. 1–10).pdf' }),
+        trimmedFromPages: 60,
+      }),
+    );
+    window.dispatchEvent(new Event('pagehide'));
+    expect(reportUploadRejectionMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null, "Couldn't prepare these pages"],
+    [4 * 1024 * 1024 + 1, 'This PDF is over the trial limit'],
+  ])('keeps the original and offers recovery after an unsuccessful trim', async (bytes, copy) => {
+    getPdfPageCount.mockResolvedValue(60);
+    if (bytes === null) trimPdf.mockRejectedValueOnce(new Error('cannot copy pages'));
+    else trimPdf.mockResolvedValueOnce(pdf('trimmed.pdf', bytes));
+    renderPage();
+    await choose(pdf());
+    fireEvent.click(screen.getByRole('button', { name: 'Make a quiz from pages 1–10' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(copy);
+    await waitFor(() => expect(alert).toHaveFocus());
+    expect(screen.getByText('notes.pdf')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Choose another file' })).toBeEnabled();
+    expect(createGuestDraft).not.toHaveBeenCalled();
+    expect(reportUploadRejectionMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a short PDF over 4 MB after reading its pages', async () => {
     renderPage();
     await choose(pdf('big.pdf', 4 * 1024 * 1024 + 1));
     expect(await screen.findByRole('alert')).toHaveTextContent('over the trial limit');
-    expect(getPdfPageCount).not.toHaveBeenCalled();
+    expect(getPdfPageCount).toHaveBeenCalledOnce();
     expect(reportUploadRejectionMock).toHaveBeenCalledWith(
       expect.objectContaining({ reason: 'too_large', surface: 'try_pdf' }),
     );

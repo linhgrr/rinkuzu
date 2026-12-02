@@ -14,6 +14,7 @@ import {
   GuestDraftProgressCard,
 } from '@/features/guest-draft/components/GuestDraftProgressCard';
 import { GuestPdfDropZone } from '@/features/guest-draft/components/GuestPdfDropZone';
+import { GuestPdfTrimCard } from '@/features/guest-draft/components/GuestPdfTrimCard';
 import { useGuestPdfDraft } from '@/features/guest-draft/hooks/useGuestPdfDraft';
 import { GUEST_DRAFT_LIMIT_COPY } from '@/features/guest-draft/lib/guest-limit-copy';
 import type { GuestUploadState } from '@/features/guest-draft/lib/guest-upload-state';
@@ -88,20 +89,29 @@ function UploadForm({ flow, slides }: { flow: Flow; slides: boolean }) {
       <GuestPdfDropZone
         file={state.file}
         checking={checking}
-        disabled={false}
+        disabled={flow.trimStatus === 'trimming'}
         slides={slides}
         onChoose={(file) => void flow.choose(file)}
         onRemove={flow.remove}
+        renderSelectedActions={
+          flow.trimPages
+            ? (open) => (
+                <GuestPdfTrimCard flow={flow} chooseAnother={open} signUpHref={SIGN_UP_HREF} />
+              )
+            : undefined
+        }
       />
-      <Button
-        size="lg"
-        loading={checking}
-        disabled={!state.file || checking}
-        onClick={() => void flow.submit()}
-        className="h-14 w-full sm:w-auto sm:min-w-64"
-      >
-        {state.alert === 'upload_error' ? t('tryAgain') : t('submit')}
-      </Button>
+      {!flow.trimPages && (
+        <Button
+          size="lg"
+          loading={checking}
+          disabled={!state.file || checking}
+          onClick={() => void flow.submit()}
+          className="h-14 w-full sm:w-auto sm:min-w-64"
+        >
+          {state.alert === 'upload_error' ? t('tryAgain') : t('submit')}
+        </Button>
+      )}
       <p className="text-xs leading-relaxed text-neutral-500">{t('privacy')}</p>
     </>
   );
@@ -183,9 +193,11 @@ export function GuestPdfUploadPage({ children, surface = 'try_pdf' }: GuestPdfUp
             {t(slides ? 'slidesSubtitle' : 'subtitle', GUEST_DRAFT_LIMIT_COPY)}
           </p>
           <FlowBody flow={flow} slides={slides} />
-          <Link href={SIGN_UP_HREF} className={GUEST_SIGN_UP_LINK_CLASS}>
-            {t('higherLimits')}
-          </Link>
+          {!flow.trimPages && (
+            <Link href={SIGN_UP_HREF} className={GUEST_SIGN_UP_LINK_CLASS}>
+              {t('higherLimits')}
+            </Link>
+          )}
           {children}
         </div>
       </main>

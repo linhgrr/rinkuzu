@@ -34,7 +34,10 @@ vi.mock('@/lib/upload-rejection-client', () => ({
   reportUploadRejection: reportUploadRejectionMock,
   reportDropzoneRejection: vi.fn(),
 }));
-vi.mock('@/lib/pdf', () => ({ getPdfPageCount: vi.fn().mockResolvedValue(3) }));
+vi.mock('@/lib/pdf-trim', async (importActual) => ({
+  ...(await importActual<typeof import('@/lib/pdf-trim')>()),
+  openPdfForTrim: async () => ({ pageCount: 3, trim: vi.fn() }),
+}));
 vi.mock('@/lib/office-text', () => ({ extractOfficeText }));
 vi.mock('@/features/guest-draft/api/guest-draft-api', async (importActual) => ({
   ...(await importActual<typeof import('@/features/guest-draft/api/guest-draft-api')>()),

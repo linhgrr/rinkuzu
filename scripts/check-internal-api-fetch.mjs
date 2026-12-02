@@ -18,6 +18,10 @@ const allowedDirectInternalFetches = new Map([
     'src/features/adaptive/lib/adaptive-api-methods.ts',
     'Adaptive transport owns its own low-level health/upload flow and is the approved boundary.',
   ],
+  [
+    'src/features/quiz/lib/guest-quiz-progress-beacon.ts',
+    'Guest quiz telemetry uses a keepalive fallback for an empty 204 and silently drops errors.',
+  ],
 ]);
 
 const failures = [];

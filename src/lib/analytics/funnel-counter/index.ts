@@ -4,6 +4,7 @@ import { FIRST_TOUCH_COOKIE, parseFirstTouch } from '@/lib/attribution/first-tou
 
 import { FunnelAggregator, TRIMMED_PDF_DRAFT_SOURCE, type FunnelCountEntry } from './aggregator';
 import { bucketUtmSource, classifyPageLoad } from './classifier';
+import type { GuestQuizEntryBucket, GuestQuizStep } from './guest-quiz';
 
 /**
  * Cookie-free server-side funnel counters (RIN-1953).
@@ -41,6 +42,19 @@ export function countPageLoad(request: NextRequest): void {
   } catch {
     /* never reaches the response */
   }
+}
+
+/** Counts one guest quiz start or halfway point by entry bucket (RIN-2076). Synchronous, never throws. */
+export function countGuestQuizStep(step: GuestQuizStep, entry: GuestQuizEntryBucket): void {
+  if (disabled()) return;
+  aggregator().record({
+    kind: step === 'start' ? 'guest_quiz_start' : 'guest_quiz_halfway',
+    routeGroup: '',
+    locale: '',
+    utmSource: '',
+    referrerType: '',
+    source: entry,
+  });
 }
 
 /**

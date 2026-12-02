@@ -332,6 +332,14 @@ const topFunnelWeekSchema = z
         byUtmSource: z.array(utmSourceCountSchema),
       })
       .strict(),
+    /** Guest quiz starts and halfway points (RIN-2076); byEntry lists every entry bucket. */
+    guestQuizStarts: z
+      .object({
+        total: countSchema,
+        halfway: countSchema,
+        byEntry: z.record(funnelKeySchema, countSchema),
+      })
+      .strict(),
   })
   .strict();
 
@@ -379,6 +387,8 @@ export const adminActivationStatsSchema = z
         byUtmSource: z.string(),
         byReferrerType: z.string(),
         guestDraftsStarted: z.string(),
+        guestQuizStarts: z.string(),
+        guestQuizHalfway: z.string(),
       })
       .strict(),
     // 'unavailable': the adaptive API did not answer, so every number is

@@ -107,6 +107,7 @@ function setup(existing: GuestDraftRecord | null = null) {
     ready: vi.fn(async () => undefined),
     failed: vi.fn(async () => undefined),
     claimed: vi.fn(async () => undefined),
+    refused: vi.fn(async () => undefined),
   } satisfies GuestDraftEvents;
   const service = new GuestDraftService(repository, limiter, upstream, events, () => NOW);
   return { service, repository, limiter, upstream, events };
@@ -197,6 +198,22 @@ describe('GuestDraftService.createFromImages (RIN-1792)', () => {
     expect(await service.createFromImages(imageInput)).toMatchObject({ error: 'limit' });
     expect(upstream.createFromImages).not.toHaveBeenCalled();
   });
+
+  it('a refused photo start reports source image and the photo count (RIN-2072)', async () => {
+    const { service, limiter, events } = setup();
+    limiter.reserve.mockResolvedValue({ ok: false, scope: 'daily', retryAfterSeconds: 60 });
+
+    await service.createFromImages(imageInput);
+
+    expect(events.refused).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        scope: 'daily',
+        source: 'image',
+        pageCount: 3,
+        entry: 'try_photo',
+      }),
+    );
+  });
 });
 
 describe('GuestDraftService.create', () => {
@@ -250,6 +267,34 @@ describe('GuestDraftService.create', () => {
     expect(result).toEqual({ ok: false, error: 'limit', scope, retryAfterSeconds: 60 });
     expect(upstream.create).not.toHaveBeenCalled();
     expect(repository.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['ip', 'daily'] as const)(
+    'a hit %s cap emits guest_draft_refused once, with no IP (RIN-2072)',
+    async (scope) => {
+      const { service, limiter, events } = setup();
+      limiter.reserve.mockResolvedValue({ ok: false, scope, retryAfterSeconds: 60 });
+
+      await service.create(createInput);
+
+      expect(events.refused).toHaveBeenCalledExactlyOnceWith({
+        scope,
+        locale: 'en',
+        entry: 'landing',
+        source: 'pdf',
+        fileType: undefined,
+      });
+      expect(JSON.stringify(events.refused.mock.calls)).not.toContain(IP);
+      expect(events.started).not.toHaveBeenCalled();
+    },
+  );
+
+  it('an accepted start emits no refusal (RIN-2072)', async () => {
+    const { service, events } = setup();
+
+    await service.create(createInput);
+
+    expect(events.refused).not.toHaveBeenCalled();
   });
 
   it('refunds both slots when the API refuses the upload with a 4xx', async () => {

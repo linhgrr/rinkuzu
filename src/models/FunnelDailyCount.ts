@@ -1,18 +1,20 @@
 import mongoose, { Schema } from 'mongoose';
 
+import { FUNNEL_COUNT_KINDS } from '@/lib/analytics/funnel-counter/aggregator';
+
 /** Retention of a daily funnel count (RIN-1953, AC 8). */
 const FUNNEL_COUNT_TTL_SECONDS = 400 * 24 * 60 * 60;
 
 /**
  * Cookie-free daily funnel counters: page loads by route group, locale,
- * `utm_source` bucket and referrer type, and guest drafts started by source and
- * `utm_source`. Counts only; no IP, user agent, cookie id, user id or URL.
+ * `utm_source` bucket and referrer type, guest drafts started by source and
+ * `utm_source`, and guest quiz starts and halfway points by entry bucket (RIN-2076). Counts only; no IP, user agent, cookie id, user id or URL.
  * Unused dimensions are `''` so one unique index covers both kinds.
  */
 export interface FunnelDailyCountDocument {
   /** UTC midnight of the day counted. */
   day: Date;
-  kind: 'page_load' | 'guest_draft_started';
+  kind: (typeof FUNNEL_COUNT_KINDS)[number];
   routeGroup: string;
   locale: string;
   utmSource: string;
@@ -24,7 +26,7 @@ export interface FunnelDailyCountDocument {
 const FunnelDailyCountSchema = new Schema<FunnelDailyCountDocument>(
   {
     day: { type: Date, required: true },
-    kind: { type: String, required: true, enum: ['page_load', 'guest_draft_started'] },
+    kind: { type: String, required: true, enum: [...FUNNEL_COUNT_KINDS] },
     routeGroup: { type: String, required: true, default: '' },
     locale: { type: String, required: true, default: '' },
     utmSource: { type: String, required: true, default: '' },

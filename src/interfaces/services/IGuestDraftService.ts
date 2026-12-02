@@ -59,11 +59,18 @@ export interface GuestDraftEventContext {
   fileType?: GuestDraftFileType | undefined;
 }
 
+/** A start a cap refused (RIN-2072): no draft exists, so no draft id; never the IP. */
+export interface GuestDraftRefusalContext extends Omit<GuestDraftEventContext, 'draftId'> {
+  scope: 'ip' | 'daily';
+}
+
 /**
  * Server-side guest_draft_* events: locale, entry, source and file type only, never content (file or
  * pasted text), IP or token.
  */
 export interface GuestDraftEvents {
+  /** Once per start a per-IP or global cap refused (RIN-2072), before any upstream call. */
+  refused(context: GuestDraftRefusalContext): Promise<void>;
   started(context: GuestDraftEventContext): Promise<void>;
   /**
    * The draft became playable (RIN-1619): its first batch, or the whole set when the API

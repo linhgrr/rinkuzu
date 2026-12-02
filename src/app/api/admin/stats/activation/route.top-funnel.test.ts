@@ -58,6 +58,34 @@ function draft(weekStart: Date, source: string, utmSource: string, count: number
   };
 }
 
+function quizStep(
+  weekStart: Date,
+  kind: 'guest_quiz_start' | 'guest_quiz_halfway',
+  entry: string,
+  count: number,
+): FunnelWeekCount {
+  return {
+    weekStart,
+    kind,
+    routeGroup: '',
+    locale: '',
+    utmSource: '',
+    referrerType: '',
+    source: entry,
+    count,
+  };
+}
+
+const NO_ENTRIES = {
+  landing: 0,
+  quiz_landing: 0,
+  hub: 0,
+  blog: 0,
+  draft_failed: 0,
+  none: 0,
+  other: 0,
+};
+
 /** W44 and W45 counted, W43 before the counter shipped. */
 const COUNTS: FunnelWeekCount[] = [
   pageLoad(W44, 'home', 'none', 'direct', 40),
@@ -65,6 +93,11 @@ const COUNTS: FunnelWeekCount[] = [
   pageLoad(W44, 'blog', 'none', 'search', 3),
   draft(W44, 'pdf', 'threads', 2),
   draft(W44, 'text', 'none', 1),
+  quizStep(W44, 'guest_quiz_start', 'landing', 9),
+  quizStep(W44, 'guest_quiz_start', 'none', 4),
+  quizStep(W44, 'guest_quiz_start', 'other', 1),
+  quizStep(W44, 'guest_quiz_halfway', 'landing', 5),
+  quizStep(W44, 'guest_quiz_halfway', 'none', 2),
   // Twelve utm_source values in W45: the top 10 are kept, the last two summed as other.
   ...Array.from({ length: 12 }, (_, index) =>
     pageLoad(W45, 'quiz_public', `src${String(index).padStart(2, '0')}`, 'referral', 20 - index),
@@ -166,6 +199,11 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
           { utmSource: 'none', count: 1 },
         ],
       },
+      guestQuizStarts: {
+        total: 14,
+        halfway: 7,
+        byEntry: { ...NO_ENTRIES, landing: 9, none: 4, other: 1 },
+      },
     });
   });
 
@@ -188,6 +226,7 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       pageLoads: 0,
       byUtmSource: [],
       guestDraftsStarted: { total: 0, bySource: { pdf: 0, text: 0, image: 0 }, byUtmSource: [] },
+      guestQuizStarts: { total: 0, halfway: 0, byEntry: NO_ENTRIES },
     });
     expect(Object.values(weeks[0].byRouteGroup).every((count) => count === 0)).toBe(true);
   });
@@ -201,6 +240,8 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       'byUtmSource',
       'byReferrerType',
       'guestDraftsStarted',
+      'guestQuizStarts',
+      'guestQuizHalfway',
     ]) {
       expect(definitions[key]).toEqual(expect.any(String));
     }
@@ -212,6 +253,9 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
     expect(definitions.pageLoads).toMatch(/\/api/);
     expect(definitions.topFunnel).toMatch(/earlier weeks read 0/);
     expect(definitions.byUtmSource).toMatch(/top 10/i);
+    expect(definitions.guestQuizStarts).toMatch(/first answer/);
+    expect(definitions.guestQuizStarts).toMatch(/earlier weeks read 0/);
+    expect(definitions.guestQuizHalfway).toMatch(/ceil\(n\/2\)/);
   });
 
   it('serves an admin session too and nobody else', async () => {

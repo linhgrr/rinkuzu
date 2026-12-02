@@ -39,6 +39,7 @@ export function toAdminQuizTopicDetailViewModel(
       .map((quiz): AdminQuizTopicQuizViewModel => ({
         quizId: quiz.quizId,
         order: quiz.order,
+        section: quiz.section ?? null,
         title: quiz.title,
         questionCount: quiz.questionCount,
         isPublic: quiz.isPublic,

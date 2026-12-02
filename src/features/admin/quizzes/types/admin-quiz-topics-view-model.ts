@@ -15,6 +15,7 @@ export interface AdminQuizTopicQuizViewModel {
   quizId: string;
   /** 1-based position in the topic. */
   order: number;
+  section: string | null;
   /** Null only when the quiz no longer exists. */
   title: string | null;
   questionCount: number;

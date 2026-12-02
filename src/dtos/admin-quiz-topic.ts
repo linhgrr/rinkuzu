@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { objectIdSchema } from '@/lib/validation/common';
-import { QUIZ_TOPIC_LOCALES, QUIZ_TOPIC_SLUG_PATTERN } from '@/shared/constants/quiz-topic';
+import {
+  QUIZ_TOPIC_LOCALES,
+  QUIZ_TOPIC_SECTION_MAX_LENGTH,
+  QUIZ_TOPIC_SLUG_PATTERN,
+} from '@/shared/constants/quiz-topic';
 
 const topicSlugSchema = z.string().trim().min(2).max(80).regex(QUIZ_TOPIC_SLUG_PATTERN);
 const topicNameSchema = z.string().trim().min(2).max(120);
@@ -50,10 +54,23 @@ export const adminQuizTopicAssignBodySchema = z
 
 export type AdminQuizTopicAssignBodyDto = z.infer<typeof adminQuizTopicAssignBodySchema>;
 
-/** PATCH …/quizzes/[quizId]: move the quiz to a 1-based position in the topic. */
-export const adminQuizTopicReorderBodySchema = z.object({ order: positionSchema }).strict();
+const adminQuizTopicReorderBodySchema = z.object({ order: positionSchema }).strict();
 
 export type AdminQuizTopicReorderBodyDto = z.infer<typeof adminQuizTopicReorderBodySchema>;
+
+export const quizTopicSectionSchema = z
+  .string()
+  .trim()
+  .max(QUIZ_TOPIC_SECTION_MAX_LENGTH)
+  .nullable();
+const adminQuizTopicSectionBodySchema = z.object({ section: quizTopicSectionSchema }).strict();
+export type AdminQuizTopicSectionBodyDto = z.infer<typeof adminQuizTopicSectionBodySchema>;
+
+/** PATCH …/quizzes/[quizId]: change either the position or the section label. */
+export const adminQuizTopicAssignmentPatchSchema = z.union([
+  adminQuizTopicReorderBodySchema,
+  adminQuizTopicSectionBodySchema,
+]);
 
 export interface AdminQuizTopicItemDto {
   id: string;
@@ -74,6 +91,7 @@ export interface AdminQuizTopicListDto {
 interface AdminQuizTopicQuizDto {
   quizId: string;
   order: number;
+  section: string | null;
   /** Null only when the quiz no longer exists. */
   slug: string | null;
   title: string | null;

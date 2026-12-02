@@ -37,12 +37,14 @@ export interface QuizTopicAssignmentRecord {
   quizId: string;
   topicId: string;
   order: number;
+  section?: string | null;
 }
 
 export interface QuizTopicAssignmentInsertInput {
   quizId: string;
   topicId: string;
   order: number;
+  section?: string | null;
   actorId: string;
   /** Re-insert under a known id (undoing an unassign whose audit write failed). */
   id?: string;
@@ -74,4 +76,13 @@ export interface IQuizTopicAdminRepository {
   ): Promise<QuizTopicAssignmentRecord | null>;
   updateAssignmentOrders(changes: readonly QuizTopicAssignmentOrderChange[]): Promise<void>;
   deleteAssignment(id: string): Promise<boolean>;
+}
+
+export interface IQuizTopicAssignmentSectionRepository {
+  /** Update only if the current section still matches, including legacy rows with no field. */
+  updateAssignmentSection(
+    id: string,
+    previous: string | null,
+    section: string | null,
+  ): Promise<boolean>;
 }

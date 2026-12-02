@@ -25,8 +25,6 @@
     // Remove these two entries in the RIN-1793 PR that imports them.
     "src/features/quiz-images/lib/prepare-quiz-image.ts!",
     "src/features/quiz-images/lib/quiz-image-error.ts!",
-    // RIN-2083: remove this entry when RIN-2074 or RIN-2075 first imports the trim helpers.
-    "src/lib/pdf-trim.ts!",
   ],
   "project": [
     "src/**/*.{ts,tsx}!",

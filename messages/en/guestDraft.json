@@ -23,6 +23,13 @@
     "slidesSubtitle": "Upload a .pptx or Word file of up to {officeMb} MB. Rin reads the text and writes up to {questions} questions, and you play straight away. A PDF works too.",
     "slidesLimitHint": "PowerPoint (.pptx) or Word (.docx) up to {officeMb} MB. PDF up to {pages} pages and {mb} MB"
   },
+  "trim": {
+    "firstPages": "Your file has {pages} pages. Rinkuzu will make a quiz from the first {limit}.",
+    "submit": "Make a quiz from pages {start}–{end}",
+    "signUp": "Sign up to use the whole file",
+    "preparing": "Preparing pages {start}–{end}…",
+    "error": "Couldn't prepare these pages. Try again or choose another file."
+  },
   "alerts": {
     "tooLarge": "This PDF is over the trial limit: up to {pages} pages and {mb} MB. Sign up free for the full limits.",
     "tooLargeLink": "Sign up free",

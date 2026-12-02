@@ -26,7 +26,22 @@ afterEach(() => {
 });
 
 function mount(overrides: Partial<typeof initial> = {}) {
-  return renderHook(useGuestQuizProgressBeacon, { initialProps: { ...initial, ...overrides } });
+  return renderHook(
+    ({ attemptKey, isGuest, answeredCount, questionCount, quickRoundSize, entry }) =>
+      useGuestQuizProgressBeacon({
+        quiz: { questions: Array.from({ length: questionCount }, () => attemptKey) },
+        ready: true,
+        signedOut: isGuest,
+        sessionEmail: undefined,
+        isGuestDraft: false,
+        answeredCount,
+        quickIndices: quickRoundSize
+          ? Array.from({ length: quickRoundSize }, (_, index) => index)
+          : null,
+        entry,
+      }),
+    { initialProps: { ...initial, ...overrides } },
+  );
 }
 
 function beacons() {

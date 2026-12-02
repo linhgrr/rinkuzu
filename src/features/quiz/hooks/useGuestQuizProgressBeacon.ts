@@ -4,20 +4,24 @@ import { useEffect, useRef } from 'react';
 import { sendGuestQuizProgressBeacon } from '@/features/quiz/lib/guest-quiz-progress-beacon';
 
 interface GuestQuizProgress {
-  attemptKey: object | undefined;
-  isGuest: boolean;
+  quiz: { questions: readonly object[] } | null;
+  ready: boolean;
+  signedOut: boolean;
+  sessionEmail: string | undefined;
+  isGuestDraft: boolean;
   answeredCount: number;
-  questionCount: number;
-  quickRoundSize: number | undefined;
+  quickIndices: readonly number[] | null;
   entry: string | null | undefined;
 }
 
 export function useGuestQuizProgressBeacon({
-  attemptKey,
-  isGuest,
+  quiz,
+  ready,
+  signedOut,
+  sessionEmail,
+  isGuestDraft,
   answeredCount,
-  questionCount,
-  quickRoundSize,
+  quickIndices,
   entry,
 }: GuestQuizProgress): void {
   const progress = useRef<{
@@ -26,7 +30,10 @@ export function useGuestQuizProgressBeacon({
     started: boolean;
     halfway: boolean;
   } | null>(null);
-  const halfwayAt = Math.ceil((quickRoundSize ?? questionCount) / 2);
+  // A fresh draw creates new question objects. Answer edits and navigation keep them.
+  const attemptKey = quiz?.questions[0];
+  const halfwayAt = Math.ceil((quickIndices?.length ?? quiz?.questions.length ?? 0) / 2);
+  const isGuest = ready && signedOut && !sessionEmail && !isGuestDraft;
 
   useEffect(() => {
     if (!attemptKey || answeredCount < 1 || halfwayAt < 1) return;

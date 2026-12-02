@@ -1081,16 +1081,13 @@ export default function QuizPlayerClient({
   const currentQuestion = quiz?.questions[state.currentQuestionIndex] || null;
   const answeredQuestions = quiz ? countAnswered(quiz, state.userAnswers) : 0;
   useGuestQuizProgressBeacon({
-    // A fresh draw creates new question objects. Answer edits and navigation keep them.
-    attemptKey: quiz?.questions[0],
-    isGuest:
-      state.status === 'ready' &&
-      sessionStatus === 'unauthenticated' &&
-      !sessionEmail &&
-      !guestDraft,
+    quiz,
+    ready: state.status === 'ready',
+    signedOut: sessionStatus === 'unauthenticated',
+    sessionEmail,
+    isGuestDraft: Boolean(guestDraft),
     answeredCount: answeredQuestions,
-    questionCount: quiz?.questions.length ?? 0,
-    quickRoundSize: state.quickIndices?.length,
+    quickIndices: state.quickIndices,
     entry,
   });
   const progress = quiz ? Math.round((answeredQuestions / quiz.questions.length) * 100) : 0;

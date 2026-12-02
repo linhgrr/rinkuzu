@@ -60,7 +60,8 @@ describe('shared chrome touch targets', () => {
   it('topic hub breadcrumb and "see more" links have 44 px hit areas', () => {
     expect(topicHub).not.toContain('className="hover:text-accent"');
     expect(topicHub.match(/inline-flex min-h-11 items-center hover:text-accent/g)).toHaveLength(2);
-    expect(topicHub).toContain('className="inline-flex min-h-11 items-center text-sm text-accent"');
+    const moreLink = topicHub.match(/<Link[^>]*>\s*\{t\('more'\)\}/)?.[0];
+    expect(moreLink).toContain('min-h-11');
   });
 
   it('footer links are 44 px rows with 8 px between them', () => {

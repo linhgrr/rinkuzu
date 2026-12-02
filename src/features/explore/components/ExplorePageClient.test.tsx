@@ -41,7 +41,9 @@ vi.mock('next-intl', () => ({
 }));
 
 // Settled responses by key predicate; a key with no match stays loading.
-const swrData = vi.hoisted(() => ({ settled: [] as { match: string; data: unknown }[] }));
+const swrData = vi.hoisted(() => ({
+  settled: [] as { match: string; data?: unknown; error?: Error }[],
+}));
 
 vi.mock('swr', () => ({
   default: (key: unknown) => {
@@ -49,7 +51,7 @@ vi.mock('swr', () => ({
     const settled =
       typeof key === 'string' ? swrData.settled.find(({ match }) => key.includes(match)) : null;
     if (settled) {
-      return { data: settled.data, error: undefined, isLoading: false, mutate: vi.fn() };
+      return { data: settled.data, error: settled.error, isLoading: false, mutate: vi.fn() };
     }
     return { data: undefined, error: undefined, isLoading: key !== null, mutate: vi.fn() };
   },
@@ -214,6 +216,17 @@ describe('ExplorePageClient All tab: one row per signed-in section (RIN-1406)', 
     // QuizCardSkeleton is min-h-36 (144px); LibraryCardSkeleton 196px, 212px from sm (scale: 144/192/208).
     expect(screen.getByText('sections.mine.empty')).toHaveClass('min-h-36');
     expect(screen.getByText('sections.adaptive.empty')).toHaveClass('min-h-48', 'sm:min-h-52');
+  });
+
+  it('uses the accessible link colors for the community quiz retry button', () => {
+    search.params = new URLSearchParams('type=quizzes');
+    swrData.settled = [{ match: '/api/quizzes', error: new Error('Request failed') }];
+    render(<ExplorePageClient />);
+
+    expect(screen.getByRole('button', { name: 'retry' })).toHaveClass(
+      'text-brand-trust',
+      'hover:text-brand-trust-hover',
+    );
   });
 
   it('section cards hold quiz cards with less padding on mobile: no card-in-card squeeze (RIN-1555)', () => {

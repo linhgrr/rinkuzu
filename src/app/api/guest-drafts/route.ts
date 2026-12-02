@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 
-import { createGuestDraftFieldsSchema } from '@/dtos/guest-draft';
+import { createGuestDraftFieldsSchema, guestDraftTrimmedFromPagesSchema } from '@/dtos/guest-draft';
 import { countGuestDraftStarted } from '@/lib/analytics/funnel-counter';
 import { apiErr } from '@/lib/api/response';
 import { extractRequestContext } from '@/lib/audit';
@@ -62,11 +62,13 @@ export async function POST(request: NextRequest) {
     return apiErr('unsupported_media_type', 'Only PDF files are accepted', 415);
   }
 
+  const trimmed = guestDraftTrimmedFromPagesSchema.safeParse(form?.get('trimmedFromPages'));
   const result = await getGuestDraftService().create({
     ...fields.data,
     pdf: file,
     ip: extractRequestContext(request).ip,
+    ...(trimmed.success ? { trimmedFromPages: trimmed.data } : {}),
   });
-  if (result.ok) countGuestDraftStarted(request, 'pdf');
+  if (result.ok) countGuestDraftStarted(request, 'pdf', { trimmed: trimmed.success });
   return guestDraftResponse(result, 201);
 }

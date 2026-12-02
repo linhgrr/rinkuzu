@@ -6,7 +6,9 @@ import { guestClaimTokenSchema } from '@/lib/validation/guest-claim-token';
 import {
   GUEST_DRAFT_ENTRIES,
   GUEST_DRAFT_FILE_TYPES,
+  GUEST_DRAFT_MAX_PAGES,
   GUEST_DRAFT_OFFICE_SURFACES,
+  GUEST_DRAFT_TRIMMED_FROM_MAX_PAGES,
   type GuestDraftCompletion,
 } from '@/shared/constants/guest-draft';
 
@@ -16,6 +18,17 @@ export const createGuestDraftFieldsSchema = z.object({
   locale: z.enum(['vi', 'en']),
   entry: z.enum(GUEST_DRAFT_ENTRIES),
 });
+
+/**
+ * Optional `trimmedFromPages` form field of `POST /api/guest-drafts` (RIN-2073): the page
+ * count of a PDF the browser trimmed to `GUEST_DRAFT_MAX_PAGES` pages. Parsed on its own so
+ * that a bad value only reads as untrimmed and never refuses the guest's draft.
+ */
+export const guestDraftTrimmedFromPagesSchema = z
+  .string()
+  .regex(/^\d{1,5}$/)
+  .transform(Number)
+  .pipe(z.number().int().gt(GUEST_DRAFT_MAX_PAGES).max(GUEST_DRAFT_TRIMMED_FROM_MAX_PAGES));
 
 /**
  * JSON body of `POST /api/guest-drafts/text` (RIN-1538) plus the header token. The text

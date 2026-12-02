@@ -65,6 +65,8 @@ const COUNTS: FunnelWeekCount[] = [
   pageLoad(W44, 'blog', 'none', 'search', 3),
   draft(W44, 'pdf', 'threads', 2),
   draft(W44, 'text', 'none', 1),
+  // A PDF trimmed in the browser (RIN-2073): a pdf draft, also counted as trimmed.
+  draft(W44, 'pdf_trimmed', 'threads', 1),
   // Twelve utm_source values in W45: the top 10 are kept, the last two summed as other.
   ...Array.from({ length: 12 }, (_, index) =>
     pageLoad(W45, 'quiz_public', `src${String(index).padStart(2, '0')}`, 'referral', 20 - index),
@@ -159,10 +161,11 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       ],
       byReferrerType: { direct: 40, internal: 0, search: 3, social: 7, referral: 0 },
       guestDraftsStarted: {
-        total: 3,
-        bySource: { pdf: 2, text: 1, image: 0 },
+        total: 4,
+        bySource: { pdf: 3, text: 1, image: 0 },
+        trimmed: 1,
         byUtmSource: [
-          { utmSource: 'threads', count: 2 },
+          { utmSource: 'threads', count: 3 },
           { utmSource: 'none', count: 1 },
         ],
       },
@@ -187,7 +190,12 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       isoWeek: '2026-W43',
       pageLoads: 0,
       byUtmSource: [],
-      guestDraftsStarted: { total: 0, bySource: { pdf: 0, text: 0, image: 0 }, byUtmSource: [] },
+      guestDraftsStarted: {
+        total: 0,
+        bySource: { pdf: 0, text: 0, image: 0 },
+        trimmed: 0,
+        byUtmSource: [],
+      },
     });
     expect(Object.values(weeks[0].byRouteGroup).every((count) => count === 0)).toBe(true);
   });
@@ -212,6 +220,8 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
     expect(definitions.pageLoads).toMatch(/\/api/);
     expect(definitions.topFunnel).toMatch(/earlier weeks read 0/);
     expect(definitions.byUtmSource).toMatch(/top 10/i);
+    expect(definitions.guestDraftsStarted).toMatch(/trimmed/);
+    expect(definitions.guestDraftsStarted).toMatch(/more than 10 pages/);
   });
 
   it('serves an admin session too and nobody else', async () => {

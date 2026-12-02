@@ -327,6 +327,8 @@ const topFunnelWeekSchema = z
       .object({
         total: countSchema,
         bySource: z.record(funnelKeySchema, countSchema),
+        // PDF drafts trimmed to 10 pages in the browser, also in total and bySource.pdf (RIN-2073).
+        trimmed: countSchema,
         byUtmSource: z.array(utmSourceCountSchema),
       })
       .strict(),

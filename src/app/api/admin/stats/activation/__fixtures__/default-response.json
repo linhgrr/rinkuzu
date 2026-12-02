@@ -37,7 +37,7 @@
       "byRouteGroup": "topFunnel.weeks[]: pageLoads split by page type: home, try_hub, try_pdf, try_photo, try_text, try_slides, quiz_public, blog, topic_hub, explore, premium, auth, other (everything else). Every group is listed, 0 when none was counted; the groups add up to pageLoads.",
       "byUtmSource": "topFunnel.weeks[] and guestDraftsStarted: counts by the utm_source of the URL (page loads) or of the first-touch cookie (guest drafts), lower-cased, none when absent, too long or not URL-safe. The top 10 values of the week, most first (ties by name), then one other row summing the rest; the rows add up to the total.",
       "byReferrerType": "topFunnel.weeks[]: pageLoads split by the type of the referring site: direct (no referrer), internal (this site), search, social, referral (any other site). Every type is listed, 0 when none was counted. Only the type is kept, never the referring URL.",
-      "guestDraftsStarted": "topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor."
+      "guestDraftsStarted": "topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none), trimmed and byUtmSource (top 10, rest as other). trimmed: PDF drafts where the PDF the visitor picked had more than 10 pages and they sent a range of up to 10 pages cut in the browser; they are also in total and bySource.pdf. trimmed counting started when RIN-2073 deployed; earlier weeks read 0. Counted per draft, not per visitor."
     },
     "sources": {
       "adaptive": "ok"
@@ -250,6 +250,7 @@
               "text": 0,
               "image": 0
             },
+            "trimmed": 0,
             "byUtmSource": []
           }
         },
@@ -286,6 +287,7 @@
               "text": 0,
               "image": 0
             },
+            "trimmed": 0,
             "byUtmSource": []
           }
         }

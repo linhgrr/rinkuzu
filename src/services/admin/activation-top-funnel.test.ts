@@ -67,5 +67,17 @@ describe('buildTopFunnelWeeks (RIN-1954)', () => {
     expect(built.pageLoads).toBe(0);
     expect(built.byUtmSource).toEqual([]);
     expect(built.guestDraftsStarted.total).toBe(0);
+    expect(built.guestDraftsStarted.trimmed).toBe(0);
+  });
+
+  it('counts a trimmed PDF draft as pdf and as trimmed (RIN-2073)', () => {
+    const built = week([
+      row({ kind: 'guest_draft_started', source: 'pdf', count: 2 }),
+      row({ kind: 'guest_draft_started', source: 'pdf_trimmed', count: 3 }),
+      row({ kind: 'guest_draft_started', source: 'text', count: 1 }),
+    ]);
+    expect(built.guestDraftsStarted.total).toBe(6);
+    expect(built.guestDraftsStarted.bySource).toEqual({ pdf: 5, text: 1, image: 0 });
+    expect(built.guestDraftsStarted.trimmed).toBe(3);
   });
 });

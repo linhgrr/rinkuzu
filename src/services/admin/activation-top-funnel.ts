@@ -1,5 +1,6 @@
 import type { AdminActivationStatsDto } from '@/dtos/admin-stats';
 import type { FunnelWeekCount } from '@/interfaces/repositories/IFunnelCountRepository';
+import { TRIMMED_PDF_DRAFT_SOURCE } from '@/lib/analytics/funnel-counter/aggregator';
 import { ROUTE_GROUPS } from '@/lib/analytics/funnel-counter/classifier';
 import type { trailingIsoWeeks } from '@/lib/analytics/iso-week';
 import { REFERRER_CLASSES } from '@/lib/attribution/first-touch';
@@ -26,7 +27,7 @@ export const TOP_FUNNEL_DEFINITIONS = {
   byReferrerType:
     'topFunnel.weeks[]: pageLoads split by the type of the referring site: direct (no referrer), internal (this site), search, social, referral (any other site). Every type is listed, 0 when none was counted. Only the type is kept, never the referring URL.',
   guestDraftsStarted:
-    'topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor.',
+    'topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none), trimmed and byUtmSource (top 10, rest as other). trimmed: PDF drafts where the PDF the visitor picked had more than 10 pages and they sent a range of up to 10 pages cut in the browser; they are also in total and bySource.pdf. trimmed counting started when RIN-2073 deployed; earlier weeks read 0. Counted per draft, not per visitor.',
 } as const;
 
 function zeros(keys: readonly string[]): Record<string, number> {
@@ -64,6 +65,7 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
   const draftUtm = new Map<string, number>();
   let pageLoads = 0;
   let drafts = 0;
+  let trimmed = 0;
   for (const row of rows) {
     if (row.kind === 'page_load') {
       pageLoads += row.count;
@@ -73,7 +75,10 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
       addTo(pageUtm, utmKey(row.utmSource), row.count);
     } else {
       drafts += row.count;
-      addListed(bySource, row.source, row.count);
+      // A trimmed PDF (RIN-2073) is still a pdf draft, and is also counted as trimmed.
+      const isTrimmed = row.source === TRIMMED_PDF_DRAFT_SOURCE;
+      if (isTrimmed) trimmed += row.count;
+      addListed(bySource, isTrimmed ? 'pdf' : row.source, row.count);
       addTo(draftUtm, utmKey(row.utmSource), row.count);
     }
   }
@@ -83,7 +88,12 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
     byRouteGroup,
     byUtmSource: topUtmSources(pageUtm),
     byReferrerType,
-    guestDraftsStarted: { total: drafts, bySource, byUtmSource: topUtmSources(draftUtm) },
+    guestDraftsStarted: {
+      total: drafts,
+      bySource,
+      trimmed,
+      byUtmSource: topUtmSources(draftUtm),
+    },
   };
 }
 

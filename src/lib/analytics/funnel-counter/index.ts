@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 
 import { FIRST_TOUCH_COOKIE, parseFirstTouch } from '@/lib/attribution/first-touch';
 
-import { FunnelAggregator, type FunnelCountEntry } from './aggregator';
+import { FunnelAggregator, TRIMMED_PDF_DRAFT_SOURCE, type FunnelCountEntry } from './aggregator';
 import { bucketUtmSource, classifyPageLoad } from './classifier';
 
 /**
@@ -43,10 +43,14 @@ export function countPageLoad(request: NextRequest): void {
   }
 }
 
-/** Counts one guest draft created, by source and the first-touch `utm_source` of `rk_ft`. */
+/**
+ * Counts one guest draft created, by source and the first-touch `utm_source` of `rk_ft`.
+ * `trimmed`: a PDF the browser cut to 10 pages (RIN-2073), counted as `pdf_trimmed`.
+ */
 export function countGuestDraftStarted(
   request: NextRequest,
   source: 'pdf' | 'text' | 'image',
+  { trimmed = false }: { trimmed?: boolean } = {},
 ): void {
   if (disabled()) return;
   try {
@@ -57,7 +61,7 @@ export function countGuestDraftStarted(
       locale: '',
       referrerType: '',
       utmSource: bucketUtmSource(touch?.utm_source),
-      source,
+      source: trimmed && source === 'pdf' ? TRIMMED_PDF_DRAFT_SOURCE : source,
     });
   } catch {
     /* never reaches the response */

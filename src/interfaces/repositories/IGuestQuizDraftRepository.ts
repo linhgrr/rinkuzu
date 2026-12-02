@@ -58,6 +58,8 @@ export interface NewGuestDraft {
   pageCount?: number;
   /** Set on a text draft made from a Word or PowerPoint file (RIN-1786). */
   sourceFileType?: GuestDraftFileType | undefined;
+  /** PDF drafts trimmed in the browser (RIN-2073): the original page count, nothing else. */
+  trimmedFromPages?: number;
   expiresAt: Date;
 }
 

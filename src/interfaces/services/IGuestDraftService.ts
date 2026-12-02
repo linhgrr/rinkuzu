@@ -91,6 +91,8 @@ interface GuestDraftCreateBase {
 
 export interface GuestDraftCreateInput extends GuestDraftCreateBase {
   pdf: Blob;
+  /** Page count of the visitor's PDF when the browser trimmed it to 10 pages (RIN-2073). */
+  trimmedFromPages?: number | undefined;
 }
 
 /** The text is passed to the API and never stored, logged or sent to analytics here. */

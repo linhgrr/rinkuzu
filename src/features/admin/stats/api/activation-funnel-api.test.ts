@@ -31,7 +31,7 @@ function topWeek(isoWeek: string, pageLoads: number, guestStarts: number) {
     byRouteGroup: {},
     byUtmSource: [],
     byReferrerType: {},
-    guestDraftsStarted: { total: guestStarts, bySource: {}, byUtmSource: [] },
+    guestDraftsStarted: { total: guestStarts, bySource: {}, trimmed: 0, byUtmSource: [] },
   };
 }
 

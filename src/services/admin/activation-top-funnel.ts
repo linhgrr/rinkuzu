@@ -1,5 +1,6 @@
 import type { AdminActivationStatsDto } from '@/dtos/admin-stats';
 import type { FunnelWeekCount } from '@/interfaces/repositories/IFunnelCountRepository';
+import { TRIMMED_PDF_DRAFT_SOURCE } from '@/lib/analytics/funnel-counter/aggregator';
 import { ROUTE_GROUPS } from '@/lib/analytics/funnel-counter/classifier';
 import { GUEST_QUIZ_ENTRY_BUCKETS } from '@/lib/analytics/funnel-counter/guest-quiz';
 import type { trailingIsoWeeks } from '@/lib/analytics/iso-week';
@@ -27,7 +28,7 @@ export const TOP_FUNNEL_DEFINITIONS = {
   byReferrerType:
     'topFunnel.weeks[]: pageLoads split by the type of the referring site: direct (no referrer), internal (this site), search, social, referral (any other site). Every type is listed, 0 when none was counted. Only the type is kept, never the referring URL.',
   guestDraftsStarted:
-    'topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none) and byUtmSource (top 10, rest as other). Counted per draft, not per visitor.',
+    'topFunnel.weeks[]: guest drafts created (a signed-out visitor started making a quiz), counted when the draft request is accepted. total, bySource (pdf, text, image; every source listed, 0 when none), trimmed and byUtmSource (top 10, rest as other). trimmed: PDF drafts where the PDF the visitor picked had more than 10 pages and they sent a range of up to 10 pages cut in the browser; they are also in total and bySource.pdf. trimmed counting started when RIN-2073 deployed; earlier weeks read 0. Counted per draft, not per visitor.',
   guestQuizStarts:
     'topFunnel.weeks[].guestQuizStarts: a signed-out visitor started a ready quiz, counted on the first answer of an attempt, once per attempt per page load; a retry is a new attempt. total, halfway (see guestQuizHalfway) and byEntry: starts by how the quiz was opened, named like the attempt entry and activatedByEntry: landing (home play-first), quiz_landing (public quiz page), hub (topic hub), blog, draft_failed, none (no tracked entry: a direct link, the /try redirect, explore), other (an entry only signed-in learners get). Every entry is listed, 0 when none. Counted by the web server from a cookie-free browser beacon: no IP, user agent, cookie id, user id or answer is stored, only daily counts per entry; our own agents, bots, signed-in visitors and more than 60 a minute from one address are not counted. Counting started when RIN-2076 deployed; earlier weeks read 0.',
   guestQuizHalfway:
@@ -69,6 +70,7 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
   const draftUtm = new Map<string, number>();
   let pageLoads = 0;
   let drafts = 0;
+  let trimmed = 0;
   const byEntry = zeros(GUEST_QUIZ_ENTRY_BUCKETS);
   let quizStarts = 0;
   let quizHalfway = 0;
@@ -81,7 +83,10 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
       addTo(pageUtm, utmKey(row.utmSource), row.count);
     } else if (row.kind === 'guest_draft_started') {
       drafts += row.count;
-      addListed(bySource, row.source, row.count);
+      // A trimmed PDF (RIN-2073) is still a pdf draft, and is also counted as trimmed.
+      const isTrimmed = row.source === TRIMMED_PDF_DRAFT_SOURCE;
+      if (isTrimmed) trimmed += row.count;
+      addListed(bySource, isTrimmed ? 'pdf' : row.source, row.count);
       addTo(draftUtm, utmKey(row.utmSource), row.count);
     } else if (row.kind === 'guest_quiz_start') {
       quizStarts += row.count;
@@ -97,7 +102,7 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
     byRouteGroup,
     byUtmSource: topUtmSources(pageUtm),
     byReferrerType,
-    guestDraftsStarted: { total: drafts, bySource, byUtmSource: topUtmSources(draftUtm) },
+    guestDraftsStarted: { total: drafts, bySource, trimmed, byUtmSource: topUtmSources(draftUtm) },
     guestQuizStarts: { total: quizStarts, halfway: quizHalfway, byEntry },
   };
 }

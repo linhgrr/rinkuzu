@@ -1,7 +1,8 @@
+import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FunnelAggregator } from './aggregator';
-import { countGuestQuizStep } from './index';
+import { countGuestDraftStarted, countGuestQuizStep } from './index';
 
 describe('countGuestQuizStep (RIN-2076)', () => {
   afterEach(() => {
@@ -25,5 +26,32 @@ describe('countGuestQuizStep (RIN-2076)', () => {
     const record = vi.spyOn(FunnelAggregator.prototype, 'record').mockImplementation(() => {});
     countGuestQuizStep('start', 'landing');
     expect(record).not.toHaveBeenCalled();
+  });
+});
+
+const request = () => new NextRequest('http://localhost/api/guest-drafts', { method: 'POST' });
+
+describe('countGuestDraftStarted (RIN-2073)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('counts a PDF trimmed in the browser under its own source', () => {
+    const record = vi.spyOn(FunnelAggregator.prototype, 'record').mockImplementation(() => {});
+    countGuestDraftStarted(request(), 'pdf', { trimmed: true });
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'guest_draft_started', source: 'pdf_trimmed' }),
+    );
+  });
+
+  it.each([
+    ['pdf', { trimmed: false }],
+    ['pdf', undefined],
+    ['text', undefined],
+    ['image', undefined],
+  ] as const)('counts %s untrimmed under its source', (source, options) => {
+    const record = vi.spyOn(FunnelAggregator.prototype, 'record').mockImplementation(() => {});
+    countGuestDraftStarted(request(), source, options);
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ source }));
   });
 });

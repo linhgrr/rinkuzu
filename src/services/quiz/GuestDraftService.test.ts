@@ -241,6 +241,23 @@ describe('GuestDraftService.create', () => {
     });
   });
 
+  it('stores the page count of a PDF trimmed in the browser and nothing else (RIN-2073)', async () => {
+    const { service, repository, upstream } = setup();
+
+    await service.create({ ...createInput, trimmedFromPages: 37 });
+
+    expect(upstream.create).toHaveBeenCalledWith(pdf);
+    expect(repository.create).toHaveBeenCalledWith({
+      tokenHash: hashGuestClaimToken(TOKEN),
+      apiDraftId: 'api-draft-1',
+      locale: 'en',
+      entry: 'landing',
+      source: 'pdf',
+      trimmedFromPages: 37,
+      expiresAt: new Date('2026-11-11T03:00:00.000Z'),
+    });
+  });
+
   it.each(['ip', 'daily'] as const)('a hit %s cap never calls the API', async (scope) => {
     const { service, limiter, upstream, repository } = setup();
     limiter.reserve.mockResolvedValue({ ok: false, scope, retryAfterSeconds: 60 });

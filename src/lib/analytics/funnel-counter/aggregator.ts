@@ -25,9 +25,18 @@ export interface FunnelCountKey {
   readonly utmSource: string;
   /** Page loads only, else `''`. */
   readonly referrerType: string;
-  /** Guest drafts: `pdf`, `text`, `image`; guest quiz steps: the entry bucket; else `''`. */
+  /**
+   * Guest drafts only (`pdf`, `text`, `image`, or `pdf_trimmed` for a PDF the browser
+   * trimmed to 10 pages, RIN-2073), else `''`.
+   */
   readonly source: string;
 }
+
+/**
+ * `source` of a guest PDF draft trimmed in the browser (RIN-2073). A value of the existing
+ * key rather than a new key field, so the unique index on the daily counts stays as it is.
+ */
+export const TRIMMED_PDF_DRAFT_SOURCE = 'pdf_trimmed';
 
 export interface FunnelCountEntry extends FunnelCountKey {
   readonly count: number;

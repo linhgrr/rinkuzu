@@ -5,8 +5,10 @@ import {
   GUEST_DRAFT_COMPLETIONS,
   GUEST_DRAFT_ENTRIES,
   GUEST_DRAFT_FILE_TYPES,
+  GUEST_DRAFT_MAX_PAGES,
   GUEST_DRAFT_SOURCES,
   GUEST_DRAFT_STATUSES,
+  GUEST_DRAFT_TRIMMED_FROM_MAX_PAGES,
   type GuestDraftCompletion,
   type GuestDraftEntry,
   type GuestDraftFileType,
@@ -41,6 +43,11 @@ export interface GuestQuizDraftDocument {
   pageCount?: number;
   /** Set when the text came from a .docx or .pptx read in the browser (RIN-1786). */
   sourceFileType?: GuestDraftFileType;
+  /**
+   * PDF drafts only (RIN-2073): the page count of the visitor's PDF when the browser cut a
+   * range of up to 10 pages from it. Absent when untrimmed. Nothing else about the file.
+   */
+  trimmedFromPages?: number;
   failureReason?: string;
   expiresAt: Date;
   createdAt: Date;
@@ -61,6 +68,12 @@ const GuestQuizDraftSchema = new Schema<GuestQuizDraftDocument>(
     source: { type: String, enum: GUEST_DRAFT_SOURCES, default: 'pdf', immutable: true },
     pageCount: { type: Number, min: 1, max: 5, immutable: true },
     sourceFileType: { type: String, enum: GUEST_DRAFT_FILE_TYPES, immutable: true },
+    trimmedFromPages: {
+      type: Number,
+      min: GUEST_DRAFT_MAX_PAGES + 1,
+      max: GUEST_DRAFT_TRIMMED_FROM_MAX_PAGES,
+      immutable: true,
+    },
     failureReason: { type: String, maxlength: 64 },
     expiresAt: { type: Date, required: true },
   },

@@ -14,12 +14,10 @@ import {
   toTopicRecord,
   type QuizTopicPersistence,
 } from '@/repositories/QuizTopicAdminRepository';
-import type {
-  QuizTopicAssignmentRecord,
-  QuizTopicRecord,
-} from '@/interfaces/repositories/IQuizTopicAdminRepository';
+import type { QuizTopicRecord } from '@/interfaces/repositories/IQuizTopicAdminRepository';
 import type {
   IQuizTopicHubRepository,
+  QuizTopicHubAssignmentRecord,
   QuizTopicHubQuizRecord,
 } from '@/interfaces/repositories/IQuizTopicHubRepository';
 
@@ -28,6 +26,7 @@ interface HubAssignmentPersistence {
   quizId: Types.ObjectId;
   topicId: Types.ObjectId;
   order: number;
+  updatedAt?: Date;
 }
 
 interface HubQuizPersistence {
@@ -44,7 +43,7 @@ interface HubQuizPersistence {
   contentUpdatedAt?: Date | null;
 }
 
-const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1 };
+const ASSIGNMENT_PROJECTION = { _id: 1, quizId: 1, topicId: 1, order: 1, updatedAt: 1 };
 
 function toObjectIds(ids: readonly string[]): Types.ObjectId[] {
   return ids.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id));
@@ -95,7 +94,7 @@ export class QuizTopicHubRepository implements IQuizTopicHubRepository {
 
   async listAssignmentsByTopicIds(
     topicIds: readonly string[],
-  ): Promise<QuizTopicAssignmentRecord[]> {
+  ): Promise<QuizTopicHubAssignmentRecord[]> {
     const ids = toObjectIds(topicIds);
     if (ids.length === 0) return [];
     await connectDB();
@@ -111,6 +110,7 @@ export class QuizTopicHubRepository implements IQuizTopicHubRepository {
       quizId: row.quizId.toString(),
       topicId: row.topicId.toString(),
       order: row.order,
+      ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}),
     }));
   }
 

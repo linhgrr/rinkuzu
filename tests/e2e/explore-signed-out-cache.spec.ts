@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { ObjectId, type Db } from 'mongodb';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { login, withAccounts } from './support/admin-accounts';
 
@@ -8,6 +10,56 @@ import { login, withAccounts } from './support/admin-accounts';
  */
 
 const NAMES = ['E2E Admin User', 'E2E Regular User'] as const;
+
+async function seedExploreTopics(db: Db, runId: string) {
+  const now = new Date();
+  const timestamps = { _e2eRun: runId, createdAt: now, updatedAt: now };
+  const subjects = [
+    { slug: 'cong-nghe-phan-mem', name: 'Trắc nghiệm Công nghệ phần mềm', published: true },
+    { slug: 'sinh-hoc', name: 'Sinh học', published: true },
+    { slug: 'de-nhap', name: 'Đề nháp', published: false },
+  ];
+  const topics = subjects.map((subject, index) => ({
+    ...subject,
+    ...timestamps,
+    _id: new ObjectId(),
+    slug: `${subject.slug}-${runId}`,
+    intro: 'Mỗi bộ câu hỏi giúp ôn tập kiến thức cơ bản. '.repeat(12).trim(),
+    locale: 'vi',
+    order: index + 1,
+  }));
+  await db.collection('quiztopics').insertMany(topics);
+
+  const assignments = topics.flatMap((topic) =>
+    Array.from({ length: 3 }, (_, index) => ({
+      ...timestamps,
+      topicId: topic._id,
+      quizId: new ObjectId(),
+      order: index + 1,
+      slug: `${topic.slug}-${index + 1}`,
+    })),
+  );
+  await db.collection('quizzes').insertMany(
+    assignments.map(({ quizId, slug }) => ({
+      ...timestamps,
+      _id: quizId,
+      author: new ObjectId(),
+      slug,
+      title: 'Bộ câu hỏi ôn tập',
+      visibility: 'public',
+      questions: Array.from({ length: 5 }, (_, index) => ({
+        _id: new ObjectId(),
+        type: 'single',
+        question: `Câu hỏi ${index + 1}?`,
+        options: ['Đúng', 'Sai'],
+        correctIndex: 0,
+      })),
+    })),
+  );
+  await db
+    .collection('quiztopicassignments')
+    .insertMany(assignments.map(({ slug: _slug, ...assignment }) => assignment));
+}
 
 async function html(request: APIRequestContext, path: string) {
   const response = await request.get(path);
@@ -21,6 +73,68 @@ async function html(request: APIRequestContext, path: string) {
 }
 
 test.describe('signed-out explore from the cache (RIN-1646)', () => {
+  test('the first signed-out Explore response contains public hub links with room below the heading', async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    await withAccounts(testInfo, async ({ admin, db }) => {
+      const runId = randomUUID();
+      try {
+        await seedExploreTopics(db, runId);
+        const softwareHref = `/vi/explore/cong-nghe-phan-mem-${runId}`;
+        const biologyHref = `/vi/explore/sinh-hoc-${runId}`;
+        const firstResponse = await html(request, '/vi/explore');
+        expect(firstResponse.cacheControl).toContain('s-maxage=600');
+        expect(firstResponse.body.includes(`href="${softwareHref}"`), softwareHref).toBe(true);
+        expect(firstResponse.body.includes(`href="${biologyHref}"`), biologyHref).toBe(true);
+        expect(firstResponse.body.includes(`href="/vi/explore/de-nhap-${runId}"`), 'draft').toBe(
+          false,
+        );
+
+        await page.setViewportSize({ width: 375, height: 900 });
+        await page.goto('/vi/explore', { waitUntil: 'domcontentloaded' });
+
+        const heading = page.getByRole('heading', { name: 'Đề trắc nghiệm theo môn' });
+        const hubs = page.getByRole('navigation', { name: 'Đề trắc nghiệm theo môn' });
+        const software = hubs.getByRole('link', { name: 'Công nghệ phần mềm', exact: true });
+        const biology = hubs.getByRole('link', { name: 'Sinh học', exact: true });
+        await expect(software).toHaveAttribute('href', softwareHref);
+        await expect(biology).toHaveAttribute('href', biologyHref);
+
+        for (const width of [320, 375, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+          });
+          await expect(software).toBeVisible();
+          const headingBottom = await heading.evaluate((element) => {
+            const text = document.createRange();
+            text.selectNodeContents(element);
+            return text.getBoundingClientRect().bottom;
+          });
+          for (const link of [software, biology]) {
+            const top = await link.evaluate((element) => element.getBoundingClientRect().top);
+            expect.soft(top - headingBottom, `${width} px viewport`).toBeGreaterThanOrEqual(16);
+          }
+        }
+
+        await login(page, admin);
+        await page.goto('/vi/admin/quizzes');
+        const topics = page.getByRole('region', { name: 'Chủ đề', exact: true });
+        await expect(
+          topics.getByText('Trắc nghiệm Công nghệ phần mềm', { exact: true }),
+        ).toBeVisible();
+      } finally {
+        await Promise.all(
+          ['quiztopics', 'quizzes', 'quiztopicassignments'].map((collection) =>
+            db.collection(collection).deleteMany({ _e2eRun: runId }),
+          ),
+        );
+      }
+    });
+  });
+
   test('the signed-out HTML is shared and session-free; each session sees only itself', async ({
     browser,
     playwright,

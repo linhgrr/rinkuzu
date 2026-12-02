@@ -7,7 +7,7 @@ const { findNonIndexableOwnerCandidates, findPublicSitemapEntries, loggerError, 
     loggerError: vi.fn(),
     hubData: {
       topics: [] as QuizTopicRecord[],
-      assignments: [] as QuizTopicAssignmentRecord[],
+      assignments: [] as QuizTopicHubAssignmentRecord[],
       quizzes: [] as QuizTopicHubQuizRecord[],
     },
   }));
@@ -50,12 +50,10 @@ import type {
   IQuizRepository,
   PublicQuizSitemapQuery,
 } from '@/interfaces/repositories/IQuizRepository';
-import type {
-  QuizTopicAssignmentRecord,
-  QuizTopicRecord,
-} from '@/interfaces/repositories/IQuizTopicAdminRepository';
+import type { QuizTopicRecord } from '@/interfaces/repositories/IQuizTopicAdminRepository';
 import type {
   IQuizTopicHubRepository,
+  QuizTopicHubAssignmentRecord,
   QuizTopicHubQuizRecord,
 } from '@/interfaces/repositories/IQuizTopicHubRepository';
 import { INDEXABLE_STATIC_PUBLIC_ROUTES } from '@/lib/seo.routes';
@@ -241,9 +239,7 @@ describe('sitemap', () => {
     expect(xml).toMatch(/hreflang="x-default"/);
   });
 
-  // RIN-1249 B5/D15: only hubs that pass `isTopicIndexable`, one vi URL each,
-  // dated by the newest content change of its quizzes, never by the topic's own
-  // `updatedAt`, which topic reorders bump in bulk (RIN-2021).
+  // RIN-1249 B5/D15: only indexable hubs, with one Vietnamese URL each.
   it('lists eligible topic hubs only, without hreflang', async () => {
     serveQuizzes([]);
     const intro = Array.from({ length: 130 }, (_, i) => `từ${i}`).join(' ');
@@ -260,10 +256,21 @@ describe('sitemap', () => {
     hubData.topics = [
       topic('t-sinh', 'sinh-hoc', new Date('2026-11-08T00:00:00.000Z')),
       topic('t-toan', 'toan'),
+      { ...topic('t-merged', 'cong-nghe-phan-mem-chuong-6-9'), published: false },
     ];
-    const ids = { 't-sinh': ['s1', 's2', 's3'], 't-toan': ['m1', 'm2'] };
+    const ids = {
+      't-sinh': ['s1', 's2', 's3'],
+      't-toan': ['m1', 'm2'],
+      't-merged': ['a1', 'a2', 'a3'],
+    };
     hubData.assignments = Object.entries(ids).flatMap(([topicId, quizIds]) =>
-      quizIds.map((quizId, index) => ({ id: `a-${quizId}`, topicId, quizId, order: index })),
+      quizIds.map((quizId, index) => ({
+        id: `a-${quizId}`,
+        topicId,
+        quizId,
+        order: index,
+        ...(quizId === 's3' ? { updatedAt: new Date('2026-11-09T00:00:00.000Z') } : {}),
+      })),
     );
     hubData.quizzes = Object.values(ids)
       .flat()
@@ -287,10 +294,11 @@ describe('sitemap', () => {
     expect(hubEntries).toEqual([
       {
         url: expect.stringMatching(/\/vi\/explore\/sinh-hoc$/),
-        lastModified: new Date('2026-11-05T00:00:00.000Z'),
+        lastModified: new Date('2026-11-09T00:00:00.000Z'),
       },
     ]);
-    expect(xml).toContain('/vi/explore/sinh-hoc');
+    expect(xml).toMatch(/\/vi\/explore\/sinh-hoc<\/loc>\s*<lastmod>2026-11-09<\/lastmod>/);
+    expect(xml).not.toContain('/explore/cong-nghe-phan-mem-chuong-6-9');
     expect(xml).not.toContain('/explore/toan');
     expect(xml).not.toContain('/en/explore/sinh-hoc');
     expect(loggerError).not.toHaveBeenCalled();

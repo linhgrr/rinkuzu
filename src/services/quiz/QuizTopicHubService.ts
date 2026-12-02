@@ -7,10 +7,12 @@ import type {
 import type { QuizTopicRecord } from '@/interfaces/repositories/IQuizTopicAdminRepository';
 import type {
   IQuizTopicHubRepository,
+  QuizTopicHubAssignmentRecord,
   QuizTopicHubQuizRecord,
 } from '@/interfaces/repositories/IQuizTopicHubRepository';
 import type { IQuizRepository } from '@/interfaces/repositories/IQuizRepository';
 import { isQuizIndexable } from '@/lib/seo/quiz-indexability';
+import { topicDisplayName } from '@/lib/seo/topic-display-name';
 import { isNonIndexableQuizOwner } from '@/shared/constants/analytics-exclusions';
 import { isTopicIndexable } from '@/shared/constants/quiz-topic';
 
@@ -26,6 +28,11 @@ interface IndexableQuiz {
   lastModified: Date;
 }
 
+interface TopicQuizData {
+  quizzesByTopic: Map<string, IndexableQuiz[]>;
+  assignments: QuizTopicHubAssignmentRecord[];
+}
+
 /**
  * Read side of the topic hubs (RIN-1248 A4, pages in RIN-1249). A hub lists only
  * the assigned quizzes that pass `isQuizIndexable` (RIN-1246), in admin order,
@@ -38,12 +45,12 @@ export class QuizTopicHubService {
   async getTopicWithIndexableQuizzes(slug: string): Promise<QuizTopicHubDto | null> {
     const topic = await this.deps.hubRepository.findPublishedTopicBySlug(slug);
     if (!topic) return null;
-    const quizzesByTopic = await this.loadIndexableQuizzes([topic]);
+    const { quizzesByTopic } = await this.loadIndexableQuizzes([topic]);
     const quizzes = (quizzesByTopic.get(topic.id) ?? []).map(({ dto }) => dto);
     return {
       slug: topic.slug,
       locale: topic.locale,
-      name: topic.name,
+      name: topicDisplayName(topic.name),
       intro: topic.intro,
       quizzes,
       indexable: isTopicIndexable({
@@ -61,19 +68,26 @@ export class QuizTopicHubService {
   async getQuizTopicContext(quizId: string, limit: number): Promise<QuizTopicContextDto | null> {
     const topic = await this.deps.hubRepository.findPublishedTopicByQuizId(quizId);
     if (!topic) return null;
-    const quizzesByTopic = await this.loadIndexableQuizzes([topic]);
+    const { quizzesByTopic } = await this.loadIndexableQuizzes([topic]);
     const quizzes = (quizzesByTopic.get(topic.id) ?? [])
       .filter((entry) => entry.quizId !== quizId)
       .slice(0, limit)
       .map(({ dto }) => dto);
-    return { slug: topic.slug, name: topic.name, quizzes };
+    return { slug: topic.slug, name: topicDisplayName(topic.name), quizzes };
   }
 
   /** Published topics that pass `isTopicIndexable`, in admin order. */
   async listIndexableTopics(): Promise<QuizTopicHubSummaryDto[]> {
     const topics = await this.deps.hubRepository.listPublishedTopics();
     if (topics.length === 0) return [];
-    const quizzesByTopic = await this.loadIndexableQuizzes(topics);
+    const { quizzesByTopic, assignments } = await this.loadIndexableQuizzes(topics);
+    const assignmentDates = new Map<string, number>();
+    for (const { topicId, updatedAt } of assignments) {
+      if (!updatedAt) continue;
+      const previous = assignmentDates.get(topicId) ?? -Infinity;
+      assignmentDates.set(topicId, Math.max(previous, updatedAt.getTime()));
+    }
+
     return topics.flatMap((topic) => {
       const quizzes = quizzesByTopic.get(topic.id) ?? [];
       const indexable = isTopicIndexable({
@@ -82,15 +96,18 @@ export class QuizTopicHubService {
         indexableQuizCount: quizzes.length,
       });
       if (!indexable) return [];
-      // The newest content change among its quizzes (RIN-2021). Not the topic's own
-      // `updatedAt`: creating a topic renumbers the others and bumps it in bulk.
-      // An indexable hub always has quizzes, so the max is finite.
-      const newest = Math.max(...quizzes.map(({ lastModified }) => lastModified.getTime()));
+      // RIN-2021 dates quizzes by content changes. RIN-2051 includes topic edits
+      // and assignment changes. Topic renumbering preserves the topic timestamp.
+      const newest = Math.max(
+        topic.updatedAt?.getTime() ?? -Infinity,
+        assignmentDates.get(topic.id) ?? -Infinity,
+        ...quizzes.map(({ lastModified }) => lastModified.getTime()),
+      );
       return [
         {
           slug: topic.slug,
           locale: topic.locale,
-          name: topic.name,
+          name: topicDisplayName(topic.name),
           indexableQuizCount: quizzes.length,
           lastModified: new Date(newest).toISOString(),
         },
@@ -98,14 +115,12 @@ export class QuizTopicHubService {
     });
   }
 
-  /** Indexable quizzes keyed by topic id, each list in assignment order. */
-  private async loadIndexableQuizzes(
-    topics: readonly QuizTopicRecord[],
-  ): Promise<Map<string, IndexableQuiz[]>> {
+  /** Assignments and indexable quizzes keyed by topic id, each quiz list in assignment order. */
+  private async loadIndexableQuizzes(topics: readonly QuizTopicRecord[]): Promise<TopicQuizData> {
     const { hubRepository } = this.deps;
     const assignments = await hubRepository.listAssignmentsByTopicIds(topics.map(({ id }) => id));
-    const byTopic = new Map<string, IndexableQuiz[]>();
-    if (assignments.length === 0) return byTopic;
+    const quizzesByTopic = new Map<string, IndexableQuiz[]>();
+    if (assignments.length === 0) return { quizzesByTopic, assignments };
 
     const [quizzes, excludedOwnerIds] = await Promise.all([
       hubRepository.findPublicQuizzesByIds(assignments.map(({ quizId }) => quizId)),
@@ -116,11 +131,11 @@ export class QuizTopicHubService {
     for (const assignment of assignments) {
       const quiz = quizById.get(assignment.quizId);
       if (!quiz || !isHubQuizIndexable(quiz, excludedOwnerIds)) continue;
-      const list = byTopic.get(assignment.topicId) ?? [];
+      const list = quizzesByTopic.get(assignment.topicId) ?? [];
       list.push(toIndexableQuiz(quiz));
-      byTopic.set(assignment.topicId, list);
+      quizzesByTopic.set(assignment.topicId, list);
     }
-    return byTopic;
+    return { quizzesByTopic, assignments };
   }
 
   private async loadExcludedOwnerIds(): Promise<Set<string>> {

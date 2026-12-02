@@ -88,6 +88,11 @@ const nextConfig = {
         destination: '/api/adaptive/:path*',
         permanent: true,
       },
+      {
+        source: '/vi/explore/cong-nghe-phan-mem-chuong-6-9',
+        destination: '/vi/explore/cong-nghe-phan-mem',
+        permanent: true,
+      },
     ];
   },
   async headers() {

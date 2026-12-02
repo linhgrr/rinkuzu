@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  QuizTopicAssignmentRecord,
-  QuizTopicRecord,
-} from '@/interfaces/repositories/IQuizTopicAdminRepository';
+import type { QuizTopicRecord } from '@/interfaces/repositories/IQuizTopicAdminRepository';
 import type {
   IQuizTopicHubRepository,
+  QuizTopicHubAssignmentRecord,
   QuizTopicHubQuizRecord,
 } from '@/interfaces/repositories/IQuizTopicHubRepository';
 import type { QuizOwnerIndexingRecord } from '@/interfaces/repositories/IQuizRepository';
@@ -41,18 +39,23 @@ function quiz(id: string, overrides: Partial<QuizTopicHubQuizRecord> = {}): Quiz
   };
 }
 
-function assign(topicId: string, quizIds: readonly string[]): QuizTopicAssignmentRecord[] {
+function assign(
+  topicId: string,
+  quizIds: readonly string[],
+  updatedAt?: Date,
+): QuizTopicHubAssignmentRecord[] {
   return quizIds.map((quizId, index) => ({
     id: `a-${topicId}-${quizId}`,
     quizId,
     topicId,
     order: index + 1,
+    ...(updatedAt ? { updatedAt } : {}),
   }));
 }
 
 interface FakeData {
   topics: QuizTopicRecord[];
-  assignments: QuizTopicAssignmentRecord[];
+  assignments: QuizTopicHubAssignmentRecord[];
   quizzes: QuizTopicHubQuizRecord[];
   owners?: QuizOwnerIndexingRecord[];
 }
@@ -86,6 +89,26 @@ function buildService(data: FakeData) {
   });
   return { service, calls };
 }
+
+it('uses the same cleaned topic name in every public DTO', async () => {
+  const { service } = buildService({
+    topics: [topic({ slug: 'cong-nghe-phan-mem', name: 'Trắc nghiệm Công nghệ phần mềm' })],
+    assignments: assign('topic-sinh', ['q1', 'q2', 'q3']),
+    quizzes: [quiz('q1'), quiz('q2'), quiz('q3')],
+  });
+
+  const [detail, [summary], context] = await Promise.all([
+    service.getTopicWithIndexableQuizzes('cong-nghe-phan-mem'),
+    service.listIndexableTopics(),
+    service.getQuizTopicContext('q1', 2),
+  ]);
+
+  expect([detail?.name, summary?.name, context?.name]).toEqual([
+    'Công nghệ phần mềm',
+    'Công nghệ phần mềm',
+    'Công nghệ phần mềm',
+  ]);
+});
 
 describe('QuizTopicHubService.getTopicWithIndexableQuizzes', () => {
   it('returns the topic with its indexable quizzes in assignment order', async () => {
@@ -264,23 +287,32 @@ describe('QuizTopicHubService.listIndexableTopics', () => {
     expect(calls).toEqual({ quizLookups: 1, ownerLookups: 1 });
   });
 
-  // RIN-2021: creating a topic renumbers the others and bumps their `updatedAt`,
-  // so a topic's own timestamp is noise; the hub is dated by its quizzes only.
-  it('ignores a newer topic updatedAt and dates the hub by its newest quiz content', async () => {
-    const { service } = buildService({
-      topics: [topic({ updatedAt: new Date('2026-11-09T08:00:00.000Z') })],
-      assignments: assign('topic-sinh', ['s1', 's2', 's3']),
-      quizzes: [
-        quiz('s1'),
-        quiz('s2', { contentUpdatedAt: new Date('2026-11-03T00:00:00.000Z') }),
-        quiz('s3', { createdAt: new Date('2026-11-04T00:00:00.000Z') }),
-      ],
-    });
+  it.each([
+    ['quiz content', '2026-11-09', '2026-11-08', '2026-11-07'],
+    ['topic', '2026-11-07', '2026-11-09', '2026-11-08'],
+    ['assignment', '2026-11-08', '2026-11-07', '2026-11-09'],
+  ])(
+    'uses the newest timestamp when the %s was updated last',
+    async (_source, quizDate, topicDate, assignmentDate) => {
+      const { service } = buildService({
+        topics: [topic({ updatedAt: new Date(topicDate) })],
+        assignments: [
+          ...assign('topic-sinh', ['s1', 's2', 's3'], new Date('2026-11-06')),
+          ...assign('topic-sinh', ['thin'], new Date(assignmentDate)),
+        ],
+        quizzes: [
+          quiz('s1'),
+          quiz('s2', { contentUpdatedAt: new Date(quizDate) }),
+          quiz('s3'),
+          quiz('thin', { questionCount: 2 }),
+        ],
+      });
 
-    const [hub] = await service.listIndexableTopics();
+      const [hub] = await service.listIndexableTopics();
 
-    expect(hub?.lastModified).toBe('2026-11-04T00:00:00.000Z');
-  });
+      expect(hub?.lastModified).toBe('2026-11-09T00:00:00.000Z');
+    },
+  );
 
   it('returns an empty list when nothing is published', async () => {
     const { service, calls } = buildService({

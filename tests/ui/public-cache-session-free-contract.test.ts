@@ -56,7 +56,9 @@ describe('cached signed-out twins stay session-free (RIN-1646)', () => {
     const names = guarded.map(relative);
 
     expect(names).toContain('src/app/[locale]/(public-cache)/layout.tsx');
-    expect(names).toContain('src/app/[locale]/(public-cache)/signed-out/explore/page.tsx');
+    expect(names).toContain(
+      'src/app/[locale]/(public-cache)/signed-out/explore/[[...segments]]/page.tsx',
+    );
     expect(names).toContain('src/app/[locale]/(app)/explore/[topic]/page.tsx');
     expect(names).toContain('src/app/[locale]/(app)/explore/TopicHubLinks.tsx');
     expect(names).toContain('src/app/[locale]/(public-cache)/signed-out/premium-quizzes/page.tsx');

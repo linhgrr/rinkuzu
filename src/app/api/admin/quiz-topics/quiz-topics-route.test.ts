@@ -293,6 +293,7 @@ describe('admin quiz topic routes: auth', () => {
 
 describe('GET /api/admin/quiz-topics', () => {
   it('lists topics in order with word and quiz counts, and audits nothing', async () => {
+    await repo.updateTopics([{ id: TOPIC_HOA, name: 'Trắc nghiệm Hóa học 12' }]);
     const response = await GET(jsonRequest('GET', ''), noParams);
     expect(response.status).toBe(200);
     const body = await response.json();
@@ -300,6 +301,7 @@ describe('GET /api/admin/quiz-topics', () => {
       expect.objectContaining({
         id: TOPIC_HOA,
         slug: 'hoa-hoc-12',
+        name: 'Trắc nghiệm Hóa học 12',
         introWords: 150,
         published: true,
         quizCount: 2,

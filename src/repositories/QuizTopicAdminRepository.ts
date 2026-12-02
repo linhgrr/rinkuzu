@@ -121,6 +121,8 @@ export class QuizTopicAdminRepository implements IQuizTopicAdminRepository {
           updateOne: {
             filter: { _id: new Types.ObjectId(id) },
             update: { $set: { ...fields, updatedBy } },
+            // RIN-2051: changing list position alone leaves the hub's sitemap date intact.
+            timestamps: Object.keys(fields).some((key) => key !== 'order'),
           },
         })),
         { ordered: true },

@@ -23,7 +23,7 @@ function TopicHubLinks({ heading, hubs }: { heading: string; hubs: TopicHubLink[
       <h2 id="explore-hubs-heading" className="font-home text-lg font-semibold text-ink">
         {heading}
       </h2>
-      <ul className="mt-3 flex flex-wrap gap-2">
+      <ul className="mt-4 flex flex-wrap gap-2">
         {hubs.map((hub) => (
           <li key={hub.slug}>
             <IntentPrefetchLink

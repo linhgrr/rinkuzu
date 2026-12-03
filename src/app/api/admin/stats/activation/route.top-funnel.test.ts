@@ -91,6 +91,7 @@ const COUNTS: FunnelWeekCount[] = [
   pageLoad(W44, 'home', 'none', 'direct', 40),
   pageLoad(W44, 'try_pdf', 'threads', 'social', 7),
   pageLoad(W44, 'blog', 'none', 'search', 3),
+  pageLoad(W44, 'auth', 'none', 'direct', 2),
   draft(W44, 'pdf', 'threads', 2),
   draft(W44, 'text', 'none', 1),
   // A PDF trimmed in the browser (RIN-2073): a pdf draft, also counted as trimmed.
@@ -172,7 +173,7 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
     const { weeks } = await topFunnelWeeks(3);
     expect(weeks[1]).toEqual({
       isoWeek: '2026-W44',
-      pageLoads: 50,
+      pageLoads: 52,
       byRouteGroup: {
         home: 40,
         try_hub: 0,
@@ -180,19 +181,32 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
         try_photo: 0,
         try_text: 0,
         try_slides: 0,
+        try_play: 0,
         quiz_public: 0,
+        quiz_subpage: 0,
         blog: 3,
         topic_hub: 0,
         explore: 0,
         premium: 0,
-        auth: 0,
+        login: 0,
+        register: 0,
+        auth_flow: 0,
+        dashboard: 0,
+        start: 0,
+        create: 0,
+        personalized: 0,
+        library: 0,
+        account: 0,
+        static: 0,
+        admin: 0,
         other: 0,
+        auth: 2,
       },
       byUtmSource: [
-        { utmSource: 'none', count: 43 },
+        { utmSource: 'none', count: 45 },
         { utmSource: 'threads', count: 7 },
       ],
-      byReferrerType: { direct: 40, internal: 0, search: 3, social: 7, referral: 0 },
+      byReferrerType: { direct: 42, internal: 0, search: 3, social: 7, referral: 0 },
       guestDraftsStarted: {
         total: 4,
         bySource: { pdf: 3, text: 1, image: 0 },
@@ -237,10 +251,11 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
       guestQuizStarts: { total: 0, halfway: 0, byEntry: NO_ENTRIES },
     });
     expect(Object.values(weeks[0].byRouteGroup).every((count) => count === 0)).toBe(true);
+    expect(Object.keys(weeks[0].byRouteGroup)).toEqual(Object.keys(weeks[1].byRouteGroup));
   });
 
   it('defines every new field, with the exclusions and the lower bound', async () => {
-    const { definitions } = await topFunnelWeeks(1);
+    const { definitions, weeks } = await topFunnelWeeks(1);
     for (const key of [
       'topFunnel',
       'pageLoads',
@@ -259,6 +274,10 @@ describe('GET /api/admin/stats/activation topFunnel (RIN-1954)', () => {
     expect(definitions.pageLoads).toMatch(/RSC/);
     expect(definitions.pageLoads).toMatch(/static assets/);
     expect(definitions.pageLoads).toMatch(/\/api/);
+    for (const group of Object.keys(weeks[0].byRouteGroup)) {
+      expect(definitions.byRouteGroup).toContain(`${group} (`);
+    }
+    expect(definitions.byRouteGroup).toMatch(/auth \(legacy/);
     expect(definitions.topFunnel).toMatch(/earlier weeks read 0/);
     expect(definitions.byUtmSource).toMatch(/top 10/i);
     expect(definitions.guestDraftsStarted).toMatch(/trimmed/);

@@ -28,17 +28,44 @@ describe('classifyPageLoad: route groups', () => {
     ['/vi/try/photo', 'try_photo'],
     ['/en/try/text', 'try_text'],
     ['/en/try/slides', 'try_slides'],
-    ['/vi/try/pdf/play', 'other'],
+    ['/vi/try/pdf/play', 'try_play'],
+    ['/en/try/photo/play', 'try_play'],
+    ['/vi/try/unknown/play', 'other'],
+    ['/vi/try/pdf/play/unknown', 'other'],
+    ['/vi/try/constructor', 'other'],
     ['/vi/quiz/abc-123', 'quiz_public'],
-    ['/vi/quiz/abc-123/result', 'other'],
+    ['/vi/quiz/abc-123/result', 'quiz_subpage'],
+    ['/en/quiz/abc-123/flashcards', 'quiz_subpage'],
+    ['/en/quiz/abc-123/result/details', 'quiz_subpage'],
+    ['/en/quiz', 'other'],
     ['/vi/blog', 'blog'],
     ['/en/blog/some-post', 'blog'],
     ['/vi/explore', 'explore'],
     ['/vi/explore/toan-hoc', 'topic_hub'],
     ['/vi/premium-quizzes', 'premium'],
-    ['/vi/login', 'auth'],
-    ['/en/register', 'auth'],
-    ['/vi/dashboard', 'other'],
+    ['/vi/login', 'login'],
+    ['/en/register', 'register'],
+    ['/en/register/', 'register'],
+    ['/en/register/unknown', 'other'],
+    ['/vi/check-email', 'auth_flow'],
+    ['/vi/verify-email', 'auth_flow'],
+    ['/en/forgot-password', 'auth_flow'],
+    ['/en/reset-password', 'auth_flow'],
+    ['/vi/dashboard', 'dashboard'],
+    ['/vi/start', 'start'],
+    ['/en/create/pdf/mobile', 'create'],
+    ['/vi/draft/abc/edit', 'create'],
+    ['/vi/edit/abc', 'create'],
+    ['/vi/adaptive/result/abc', 'personalized'],
+    ['/en/my-quizzes/folder/abc', 'library'],
+    ['/en/history/abc', 'library'],
+    ['/vi/profile/email-preferences', 'account'],
+    ['/en/checkout', 'account'],
+    ['/vi/pricing', 'static'],
+    ['/vi/help', 'static'],
+    ['/vi/feedback/preferences', 'static'],
+    ['/en/admin/stats', 'admin'],
+    ['/vi/unknown', 'other'],
   ])('%s is %s', (path, group) => {
     expect(classify(path)?.routeGroup).toBe(group);
   });
@@ -46,6 +73,25 @@ describe('classifyPageLoad: route groups', () => {
   it('reads the locale from the path', () => {
     expect(classify('/vi/blog')?.locale).toBe('vi');
     expect(classify('/en/blog')?.locale).toBe('en');
+  });
+
+  it('emits only aggregate dimensions for a page with a slug, cookie and referrer URL', () => {
+    expect(
+      classify(
+        '/vi/quiz/quiz-slug/result',
+        {
+          cookie: 'session=test-session',
+          'x-forwarded-for': '192.0.2.1',
+          referer: 'https://www.example.test/vi/users/test-user',
+        },
+        { query: 'utm_source=Threads&userId=test-user' },
+      ),
+    ).toEqual({
+      routeGroup: 'quiz_subpage',
+      locale: 'vi',
+      utmSource: 'threads',
+      referrerType: 'internal',
+    });
   });
 });
 

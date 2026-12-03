@@ -93,6 +93,9 @@ for (const { locale, copy, unsupported } of [
         localStorage.setItem('rinkuzu_analytics_consent_v1', 'denied'),
       );
       await page.setViewportSize({ width: 320, height: 812 });
+      page.on('filechooser', () => {
+        // Enable browser interception during navigation, before either key can open the picker.
+      });
       await page.goto(`/${locale}/try/${tool}`);
 
       const picker = page.getByRole('button', { name: copy.dropzoneLabel });
@@ -107,18 +110,27 @@ for (const { locale, copy, unsupported } of [
       await expect(picker).toBeFocused();
       await expect(picker).toHaveCSS('outline-style', 'solid');
 
-      const chooser = page.waitForEvent('filechooser');
-      await page.keyboard.press('Enter');
-      await (
-        await chooser
-      ).setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('notes') });
+      const [enterChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.keyboard.press('Enter'),
+      ]);
+      await enterChooser.setFiles({
+        name: 'notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('notes'),
+      });
       await expect(page.getByText(unsupported, { exact: true })).toBeVisible();
       await expect(submit).toBeDisabled();
 
       const source = await PDFDocument.create();
       source.addPage();
       const filename = `${'LectureNotes'.repeat(16)}.pdf`;
-      await page.locator('input[type="file"]').setInputFiles({
+      await picker.focus();
+      const [spaceChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.keyboard.press('Space'),
+      ]);
+      await spaceChooser.setFiles({
         name: filename,
         mimeType: 'application/pdf',
         buffer: Buffer.from(await source.save()),

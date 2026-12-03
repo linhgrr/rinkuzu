@@ -134,6 +134,47 @@ async function expectCleanPage(page: Page, fixture: Fixture): Promise<void> {
 }
 
 test.describe('signed-in Premium preview (RIN-1758)', () => {
+  test('Vietnamese navigation stays inside the question card at 320px', async ({
+    page,
+  }, testInfo) => {
+    const viewport = { width: 320, height: 812 };
+    await page.setViewportSize(viewport);
+    await withPreviewFixture(page, testInfo, 0, async ({ slug }) => {
+      await page.goto(`/vi/quiz/${slug}`);
+      await expect(page.getByText('Premium question 1?', { exact: true })).toBeVisible();
+
+      const next = page.getByRole('button', { name: 'Câu tiếp', exact: true });
+      const previous = page.getByRole('button', { name: 'Câu trước', exact: true });
+      const card = page.locator('.card').filter({ has: next });
+      await expect(next).toBeEnabled();
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const [cardBounds, previousBounds, nextBounds] = await Promise.all([
+        card.boundingBox(),
+        previous.boundingBox(),
+        next.boundingBox(),
+      ]);
+      if (!cardBounds || !previousBounds || !nextBounds) {
+        throw new Error('Expected the question card and navigation buttons to be visible');
+      }
+      expect
+        .soft(previousBounds.x - cardBounds.x, 'Previous keeps the card gutter')
+        .toBeGreaterThanOrEqual(16);
+      expect
+        .soft(
+          cardBounds.x + cardBounds.width - nextBounds.x - nextBounds.width,
+          'Next keeps the card gutter',
+        )
+        .toBeGreaterThanOrEqual(16);
+      expect
+        .soft(await page.evaluate(() => document.documentElement.scrollWidth), 'No page overflow')
+        .toBe(viewport.width);
+
+      await next.press('Enter');
+      await expect(page.getByText('Premium question 2?', { exact: true })).toBeVisible();
+    });
+  });
+
   test('0 credits: plays the preview and gets the upgrade path, not an unlock', async ({
     page,
   }, testInfo) => {

@@ -65,7 +65,7 @@ export function QuizQuestionCard({
   }, [error, submitting]);
 
   return (
-    <Card>
+    <Card className="max-sm:p-0">
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
@@ -156,11 +156,11 @@ export function QuizQuestionCard({
           </div>
         ) : null}
 
-        <div className="mt-8 flex items-center justify-between gap-3">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
           <Button variant="outline" onClick={onPrevious} disabled={questionIndex === 0}>
             {t('previous')}
           </Button>
-          <div className="whitespace-nowrap sm:min-w-16 text-center text-sm text-neutral-600">
+          <div className="whitespace-nowrap text-center text-sm text-neutral-600 max-[375px]:order-first max-[375px]:basis-full sm:min-w-16">
             {questionIndex + 1} / <QuestionTotal count={questionCount} />
           </div>
           {questionIndex === questionCount - 1 ? (

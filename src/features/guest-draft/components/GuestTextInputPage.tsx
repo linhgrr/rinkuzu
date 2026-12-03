@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type FocusEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { Pill } from '@/components/ui/Pill';
@@ -25,6 +25,24 @@ import { ROUTES } from '@/shared/constants/routes';
 
 const SIGN_UP_HREF = withAuthCallback(ROUTES.REGISTER, ROUTES.CREATE_QUIZ);
 const LIMITS = { min: QUIZ_TEXT_MIN_CHARS, max: QUIZ_TEXT_MAX_CHARS } as const;
+
+function revealAccountLinkOnFocus({ currentTarget: link }: FocusEvent<HTMLAnchorElement>) {
+  if (!link.matches(':focus-visible')) return;
+
+  // The consent spacer measures the fixed banner's distance from the bottom edge.
+  const consentInset = document.querySelector<HTMLElement>('[data-consent-spacer]')?.offsetHeight;
+  if (!consentInset) return;
+
+  const { outlineWidth, outlineOffset } = getComputedStyle(link);
+  const outline = (Number.parseFloat(outlineWidth) || 0) + (Number.parseFloat(outlineOffset) || 0);
+  if (
+    link.getBoundingClientRect().bottom + Math.max(0, outline) >
+    window.innerHeight - consentInset
+  ) {
+    // Clear the banner during keyboard focus even when the page uses smooth scrolling.
+    link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
+  }
+}
 
 type Flow = ReturnType<typeof useGuestTextDraft>;
 
@@ -140,8 +158,12 @@ export function GuestTextInputPage({ children }: GuestTextInputPageProps) {
           </h1>
           <p className="text-base text-neutral-600">{t('subtitle', LIMITS)}</p>
           <FlowBody flow={flow} text={text} onTextChange={setText} />
-          <Link href={SIGN_UP_HREF} className={GUEST_SIGN_UP_LINK_CLASS}>
-            {t('higherLimits')}
+          <Link
+            href={SIGN_UP_HREF}
+            className={GUEST_SIGN_UP_LINK_CLASS}
+            onFocus={revealAccountLinkOnFocus}
+          >
+            {t('createFreeAccount')}
           </Link>
           {children}
         </div>

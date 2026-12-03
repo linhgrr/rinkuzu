@@ -16,7 +16,7 @@ export default function CoreIntelligence({ locale }: { locale: string }) {
       <div className="flex w-full shrink-0 flex-col gap-12 2xl:w-[959px] 2xl:gap-[96px]">
         {/* Header */}
         <Reveal className="flex w-full flex-col items-center gap-[20px] text-center text-white 2xl:w-[634px] 2xl:items-start 2xl:text-left">
-          <h2 className="font-unbounded font-extrabold text-4xl xl:text-[48px] leading-[1.2] xl:leading-[1.4] w-full">
+          <h2 className="font-unbounded font-extrabold text-4xl max-[375px]:text-[27px] xl:text-[48px] leading-[1.2] xl:leading-[1.4] w-full">
             <span>{isVi ? 'NỀN TẢNG ' : 'CORE '}</span>
             <span className="text-[#fd761a]">{isVi ? 'CỐT LÕI' : 'INTELLIGENCE'}</span>
           </h2>
@@ -36,7 +36,7 @@ export default function CoreIntelligence({ locale }: { locale: string }) {
               y={28}
               amount={0.4}
               duration={0.55}
-              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-w-[300px]"
+              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-[375px]:min-w-[300px]"
             >
               <div className="bg-[#ff541b] rounded-[100px] w-[48px] h-[48px] xl:w-[56px] xl:h-[56px] flex items-center justify-center shrink-0">
                 <div className="w-[32px] h-[32px] relative overflow-hidden">
@@ -67,7 +67,7 @@ export default function CoreIntelligence({ locale }: { locale: string }) {
               amount={0.4}
               duration={0.55}
               delay={0.1}
-              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-w-[300px]"
+              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-[375px]:min-w-[300px]"
             >
               <div className="bg-[#ff541b] rounded-[100px] w-[48px] h-[48px] xl:w-[56px] xl:h-[56px] flex items-center justify-center shrink-0">
                 <div className="w-[32px] h-[32px] relative">
@@ -101,7 +101,7 @@ export default function CoreIntelligence({ locale }: { locale: string }) {
               amount={0.4}
               duration={0.55}
               delay={0.2}
-              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-w-[300px]"
+              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-[375px]:min-w-[300px]"
             >
               <div className="bg-[#ff541b] rounded-[100px] w-[48px] h-[48px] xl:w-[56px] xl:h-[56px] flex items-center justify-center shrink-0">
                 <div className="w-[32px] h-[32px] relative overflow-hidden">
@@ -132,7 +132,7 @@ export default function CoreIntelligence({ locale }: { locale: string }) {
               amount={0.4}
               duration={0.55}
               delay={0.3}
-              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-w-[300px]"
+              className="flex flex-1 flex-col gap-[28px] items-center sm:items-start text-center sm:text-left min-[375px]:min-w-[300px]"
             >
               <div className="bg-[#ff541b] rounded-[100px] w-[48px] h-[48px] xl:w-[56px] xl:h-[56px] flex items-center justify-center shrink-0">
                 <div className="w-[32px] h-[32px] relative">

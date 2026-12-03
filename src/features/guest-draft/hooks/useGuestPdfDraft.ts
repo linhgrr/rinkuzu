@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   classifyGuestDraftError,
   createGuestDraft,
@@ -22,6 +22,7 @@ import {
   resolveGuestDraftEntry,
 } from '@/features/guest-draft/lib/resolve-guest-entry';
 import { reportUploadRejection } from '@/lib/upload-rejection-client';
+import { usePdfPageLimitRefusal } from '@/hooks/usePdfPageLimitRefusal';
 import { pdfTrimRange, trimmedFits, trimmedTitleSuffix } from '@/lib/pdf-trim';
 import {
   GUEST_DRAFT_MAX_PAGES,
@@ -60,6 +61,7 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
   const [trimStatus, setTrimStatus] = useState<TrimStatus>(null);
   const [trimmedFromPages, setTrimmedFromPages] = useState<number>();
   const selection = useRef<{ file: File; pendingRefusal: boolean } | null>(null);
+  const reportAbandonment = usePdfPageLimitRefusal(selection, surface);
   const startPage = trimStart === null ? 1 : Number(trimStart);
   const trimRange =
     trimOffer && Number.isInteger(startPage) && startPage >= 1 && startPage <= trimOffer.pages
@@ -68,22 +70,6 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
   const { state, dispatch, start, cancel, playNow } = useGuestDraftRun(
     office ? ROUTES.TRY_TEXT_PLAY : ROUTES.TRY_PDF_PLAY,
   );
-
-  const reportAbandonment = useCallback(() => {
-    const pending = selection.current;
-    if (!pending?.pendingRefusal) return;
-    pending.pendingRefusal = false;
-    reportUploadRejection({ file: pending.file, reason: 'too_many_pages', surface });
-  }, [surface]);
-
-  useEffect(() => {
-    window.addEventListener('pagehide', reportAbandonment);
-    return () => {
-      window.removeEventListener('pagehide', reportAbandonment);
-      reportAbandonment();
-      selection.current = null;
-    };
-  }, [reportAbandonment]);
 
   const dropSelection = () => {
     reportAbandonment();

@@ -6,6 +6,8 @@ import { useRouter } from '@/i18n/navigation';
 import { useCallback, useEffect, useReducer } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslations } from 'next-intl';
+import { GuestPdfTrimCard } from '@/features/guest-draft/components/GuestPdfTrimCard';
+import { useCreatePdfTrim } from '@/features/quiz/hooks/useCreatePdfTrim';
 import { useDraftStore } from '@/store/useDraftStore';
 import {
   HiOutlineUpload,
@@ -56,7 +58,7 @@ type MobileCreateState = {
   aiPrompt: string;
   isUploading: boolean;
   /**
-   * File-level error (wrong type, too many pages, unreadable, too large),
+   * File-level error (wrong type, unreadable, too large),
    * shown under the dropzone until the file changes, as on desktop (RIN-1082).
    */
   fileError: string;
@@ -111,12 +113,19 @@ export function MobileCreateQuizPage() {
   const [state, dispatch] = useReducer(mobileCreateReducer, initialState);
   const isRedirecting = useCreateResponsiveRedirect('mobile');
   const uploadPolicy = usePdfUploadPolicy('quiz');
+  const { beginSelection, discard, accept, ...trim } = useCreatePdfTrim(
+    'create_pdf_mobile',
+    uploadPolicy.maxPages,
+    uploadPolicy.maxBytes,
+  );
 
   const selectPdf = useCallback(
     async (file: File) => {
+      const selection = beginSelection(file);
       if (createFileKind(file) !== 'pdf') {
         // Word and PowerPoint are read here, in the browser; anything else is refused.
         const read = await readOfficeFile(file);
+        if (!selection.isCurrent()) return;
         if (!read.ok) {
           reportUploadRejection({ file, reason: read.reason, surface: 'create_pdf_mobile' });
           dispatch({
@@ -130,26 +139,23 @@ export function MobileCreateQuizPage() {
       }
       try {
         const pageCount = await getPdfPageCount(file);
+        if (!selection.isCurrent()) return;
         if (pageCount > uploadPolicy.maxPages) {
-          reportUploadRejection({ file, reason: 'too_many_pages', surface: 'create_pdf_mobile' });
+          selection.offerTrim(pageCount);
           dispatch({
             type: 'patch',
-            value: {
-              fileError: t('pdfTooManyPages', {
-                pages: pageCount,
-                maxPages: uploadPolicy.maxPages,
-              }),
-            },
+            value: { file: null, office: null, fileError: '', submitError: '' },
           });
           return;
         }
         dispatch({ type: 'setFile', value: file });
       } catch {
+        if (!selection.isCurrent()) return;
         reportUploadRejection({ file, reason: 'unreadable', surface: 'create_pdf_mobile' });
         dispatch({ type: 'patch', value: { fileError: t('pdfUnreadable') } });
       }
     },
-    [t, uploadPolicy.maxPages],
+    [beginSelection, t, uploadPolicy.maxPages],
   );
 
   // Pick up a PDF dropped on the dashboard, if any.
@@ -167,9 +173,10 @@ export function MobileCreateQuizPage() {
     }
   };
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
     onDropRejected: (rejections) => {
+      discard();
       reportDropzoneRejection(rejections, 'create_pdf_mobile');
       dispatch({
         type: 'patch',
@@ -182,35 +189,35 @@ export function MobileCreateQuizPage() {
     disabled: state.isUploading || uploadPolicy.isLoading,
   });
 
-  const handleSubmit = async () => {
-    if (!state.file || !state.title.trim()) return;
+  const handleSubmit = async (form = state) => {
+    if (!form.file || !form.title.trim()) return;
 
     dispatch({ type: 'patch', value: { isUploading: true, fileError: '', submitError: '' } });
 
     let pendingS3Key: string | null = null;
     try {
-      const description = state.description.trim();
-      const prompt = state.aiPrompt.trim();
+      const description = form.description.trim();
+      const prompt = form.aiPrompt.trim();
       let draft;
-      if (state.office) {
+      if (form.office) {
         // A Word or PowerPoint file was read in the browser: only its text is sent, as a text draft.
         draft = await createTextQuizDraft({
-          title: state.title.trim(),
-          text: state.office.text,
-          folderId: state.selectedFolderId,
-          office: { fileType: state.office.fileType, surface: 'create_pdf_mobile' },
+          title: form.title.trim(),
+          text: form.office.text,
+          folderId: form.selectedFolderId,
+          office: { fileType: form.office.fileType, surface: 'create_pdf_mobile' },
           ...(description ? { description } : {}),
           ...(prompt ? { prompt } : {}),
         });
       } else {
-        const { s3Key } = await uploadPdfViaPresignedUrl(state.file);
+        const { s3Key } = await uploadPdfViaPresignedUrl(form.file);
         pendingS3Key = s3Key;
         draft = await createQuizDraft({
-          title: state.title.trim(),
+          title: form.title.trim(),
           s3Key,
-          fileName: state.file.name,
-          fileSize: state.file.size,
-          folderId: state.selectedFolderId,
+          fileName: form.file.name,
+          fileSize: form.file.size,
+          folderId: form.selectedFolderId,
           description: description || undefined,
           prompt: prompt || undefined,
         });
@@ -219,7 +226,7 @@ export function MobileCreateQuizPage() {
 
       addDraft({
         id: draft.id,
-        title: state.title.trim(),
+        title: form.title.trim(),
         status: 'processing',
         chunksTotal: 1,
         chunksProcessed: 0,
@@ -258,9 +265,35 @@ export function MobileCreateQuizPage() {
         <p className="text-neutral-500 mt-1">{t('uploadDescription')}</p>
       </div>
 
+      {trim.trimPages && (
+        <div className="space-y-4">
+          <PublicQuizNotice variant="full" />
+          <GuestPdfTrimCard
+            flow={{
+              ...trim,
+              submit: () =>
+                accept(async (file) => {
+                  dispatch({ type: 'setFile', value: file });
+                  await handleSubmit({
+                    ...state,
+                    file,
+                    office: null,
+                    title: titleFromFileName(file.name),
+                  });
+                }),
+            }}
+            chooseAnother={() => {
+              discard();
+              open();
+            }}
+            plan={uploadPolicy}
+          />
+        </div>
+      )}
       {/* Upload Zone */}
       <div
         {...getRootProps()}
+        hidden={Boolean(trim.trimPages)}
         className={`
           relative rounded-2xl border-2 border-dashed p-8
           flex flex-col items-center justify-center
@@ -422,7 +455,7 @@ export function MobileCreateQuizPage() {
       {state.file && (
         <Button
           type="button"
-          onClick={handleSubmit}
+          onClick={() => void handleSubmit()}
           disabled={state.isUploading || !state.title.trim()}
           size="lg"
           className="mt-6 w-full rounded-full"

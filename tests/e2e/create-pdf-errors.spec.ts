@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
 import enCreate from '../../messages/en/create.json';
 import { login, withAccounts } from './support/admin-accounts';
 
@@ -80,6 +81,72 @@ async function openReadyDropzone(page: Page) {
 }
 
 test.describe('create from PDF error states (RIN-991)', () => {
+  for (const width of [375, 1440]) {
+    test(`creates a draft from the first 30 PDF pages at ${width}px (RIN-2075)`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width, height: 900 });
+      await withAccounts(testInfo, async ({ regular }) => {
+        await login(page, regular);
+        const input = await openReadyDropzone(page);
+        const pdf = await PDFDocument.create();
+        for (let pageNumber = 0; pageNumber < 31; pageNumber++) pdf.addPage();
+
+        await page.route('**/api/storage/presigned-url', (route) =>
+          route.fulfill({
+            json: {
+              success: true,
+              data: {
+                uploadUrl: '/__e2e-object-storage/trim.pdf',
+                uploadMethod: 'PUT',
+                s3Key: 'trim.pdf',
+              },
+            },
+          }),
+        );
+        await page.route('**/__e2e-object-storage/trim.pdf', (route) =>
+          route.fulfill({ status: 200 }),
+        );
+        await page.route('**/api/quiz-drafts', (route) =>
+          route.request().method() === 'POST'
+            ? route.fulfill({
+                status: 201,
+                json: {
+                  success: true,
+                  data: { draft: { ...fakeTextDraft('docx'), source_type: 'pdf' } },
+                },
+              })
+            : route.fallback(),
+        );
+
+        await input.setInputFiles({
+          name: 'Lecture.pdf',
+          mimeType: 'application/pdf',
+          buffer: Buffer.from(await pdf.save()),
+        });
+        await expect(page.getByRole('link', { name: 'View plans' })).toHaveAttribute(
+          'href',
+          '/en/subscription',
+        );
+        const [upload, draft] = await Promise.all([
+          page.waitForRequest('**/__e2e-object-storage/trim.pdf'),
+          page.waitForRequest(
+            (request) => request.method() === 'POST' && request.url().endsWith('/api/quiz-drafts'),
+          ),
+          page.getByRole('button', { name: 'Make a quiz from pages 1–30' }).click(),
+        ]);
+        const bytes = upload.postDataBuffer();
+        if (!bytes) throw new Error('Expected the trimmed PDF as the upload body');
+        expect((await PDFDocument.load(bytes)).getPageCount()).toBe(30);
+        expect(draft.postDataJSON()).toMatchObject({
+          title: 'Lecture (pp. 1–30)',
+          file_name: 'Lecture (pp. 1–30).pdf',
+        });
+        await expect(page).toHaveURL(/\/en\/create$/);
+      });
+    });
+  }
+
   test('a non-PDF file gets its own message, a corrupted PDF keeps the unreadable one', async ({
     page,
   }, testInfo) => {

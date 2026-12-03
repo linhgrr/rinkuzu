@@ -4,11 +4,13 @@ import { useRouter } from '@/i18n/navigation';
 import { IntentPrefetchLink } from '@/components/navigation/IntentPrefetchLink';
 import { matchesMedia } from '@/hooks/useMediaQuery';
 import { MEDIA_MAX_MD } from '@/shared/constants/breakpoints';
-import { useCallback, useEffect, useReducer } from 'react';
+import { useCallback, useEffect, useReducer, type ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslations } from 'next-intl';
 import useSWR from 'swr';
 import { useSession } from 'next-auth/react';
+import { GuestPdfTrimCard } from '@/features/guest-draft/components/GuestPdfTrimCard';
+import { useCreatePdfTrim } from '@/features/quiz/hooks/useCreatePdfTrim';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/Card';
 import { PdfPanelSkeleton, RedirectPageSkeleton } from '@/components/ui/PageLoadingSkeletons';
@@ -255,6 +257,7 @@ function PDFViewerComponent({ file, onClose }: { file: File; onClose: () => void
 }
 
 interface UploadSectionProps {
+  trimCard: ReactNode;
   extracting: boolean;
   isDragActive: boolean;
   getInputProps: ReturnType<typeof useDropzone>['getInputProps'];
@@ -276,10 +279,12 @@ function UploadSection({
   office,
   maxPages,
   t,
+  trimCard,
 }: UploadSectionProps) {
   return (
     <div>
       <p className="mb-3 text-sm font-semibold text-neutral-700">{t('pdfDocument')}</p>
+      {trimCard}
       {pdfFile ? (
         <Card variant="bordered" className="p-4">
           <div className="flex items-center justify-between">
@@ -319,6 +324,7 @@ function UploadSection({
           {...getRootProps({
             'aria-label': t('pdfDocument'),
           })}
+          hidden={Boolean(trimCard)}
           className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-[background-color,border-color,transform] duration-300 ${isDragActive ? 'scale-105 border-brand-action/60 bg-orange-50/50' : 'border-neutral-300 hover:border-brand-action/40 hover:bg-orange-50/30'}`}
         >
           <input {...getInputProps()} />
@@ -361,6 +367,7 @@ function UploadSection({
 }
 
 interface FormCardProps {
+  trimCard: ReactNode;
   error: string;
   submitError: string;
   getInputProps: ReturnType<typeof useDropzone>['getInputProps'];
@@ -418,6 +425,7 @@ function CreateQuizFormCard({
   tCommon,
   title,
   maxPages,
+  trimCard,
 }: FormCardProps) {
   const { extracting, isDragActive, showPDFViewer } = interaction;
 
@@ -490,6 +498,7 @@ function CreateQuizFormCard({
                 office={office}
                 maxPages={maxPages}
                 t={t}
+                trimCard={trimCard}
               />
             </div>
 
@@ -523,25 +532,27 @@ function CreateQuizFormCard({
                   {tCommon('cancel')}
                 </IntentPrefetchLink>
 
-                <Button
-                  type="submit"
-                  variant="gradient"
-                  size="lg"
-                  loading={extracting}
-                  className="w-full sm:w-auto"
-                >
-                  {extracting ? (
-                    <>
-                      <HiOutlineRefresh className="size-4 mr-2 animate-spin" />
-                      {t('creatingDraft')}
-                    </>
-                  ) : (
-                    <>
-                      <HiOutlineArrowRight className="size-4 mr-2" />
-                      {t('createQuizBackground')}
-                    </>
-                  )}
-                </Button>
+                {!trimCard && (
+                  <Button
+                    type="submit"
+                    variant="gradient"
+                    size="lg"
+                    loading={extracting}
+                    className="w-full sm:w-auto"
+                  >
+                    {extracting ? (
+                      <>
+                        <HiOutlineRefresh className="size-4 mr-2 animate-spin" />
+                        {t('creatingDraft')}
+                      </>
+                    ) : (
+                      <>
+                        <HiOutlineArrowRight className="size-4 mr-2" />
+                        {t('createQuizBackground')}
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
             </div>
           </form>
@@ -598,12 +609,19 @@ export function CreateQuizPage() {
   const [state, dispatch] = useReducer(createQuizReducer, initialCreateQuizState);
   const isRedirecting = useCreateResponsiveRedirect('desktop');
   const uploadPolicy = usePdfUploadPolicy('quiz');
+  const { beginSelection, discard, accept, ...trim } = useCreatePdfTrim(
+    'create_pdf',
+    uploadPolicy.maxPages,
+    uploadPolicy.maxBytes,
+  );
 
   const selectPdf = useCallback(
     async (file: File) => {
+      const selection = beginSelection(file);
       if (createFileKind(file) !== 'pdf') {
         // Word and PowerPoint are read here, in the browser; anything else is refused.
         const read = await readOfficeFile(file);
+        if (!selection.isCurrent()) return;
         if (!read.ok) {
           reportUploadRejection({ file, reason: read.reason, surface: 'create_pdf' });
           dispatch({
@@ -621,12 +639,16 @@ export function CreateQuizPage() {
       }
       try {
         const pageCount = await getPdfPageCount(file);
+        if (!selection.isCurrent()) return;
         if (pageCount > uploadPolicy.maxPages) {
-          reportUploadRejection({ file, reason: 'too_many_pages', surface: 'create_pdf' });
+          selection.offerTrim(pageCount);
           dispatch({
             type: 'patch',
             value: {
-              error: t('pdfTooManyPages', { pages: pageCount, maxPages: uploadPolicy.maxPages }),
+              pdfFile: null,
+              office: null,
+              showPDFViewer: false,
+              error: '',
               submitError: '',
             },
           });
@@ -635,11 +657,12 @@ export function CreateQuizPage() {
         dispatch({ type: 'patch', value: { error: '', submitError: '' } });
         dispatch({ type: 'setPdfFile', file });
       } catch {
+        if (!selection.isCurrent()) return;
         reportUploadRejection({ file, reason: 'unreadable', surface: 'create_pdf' });
         dispatch({ type: 'patch', value: { error: t('pdfUnreadable'), submitError: '' } });
       }
     },
-    [t, uploadPolicy.maxPages],
+    [beginSelection, t, uploadPolicy.maxPages],
   );
 
   useEffect(() => {
@@ -657,7 +680,7 @@ export function CreateQuizPage() {
     }
   }, [consumePendingFile, selectPdf, uploadPolicy.isLoading]);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop: (acceptedFiles: File[]) => {
       const file = acceptedFiles[0];
       if (file) {
@@ -665,6 +688,7 @@ export function CreateQuizPage() {
       }
     },
     onDropRejected: (rejections) => {
+      discard();
       reportDropzoneRejection(rejections, 'create_pdf');
       dispatch({
         type: 'patch',
@@ -678,20 +702,18 @@ export function CreateQuizPage() {
     disabled: state.extracting || uploadPolicy.isLoading,
   });
 
-  const handleBackgroundExtract = async (event: React.FormEvent) => {
-    event.preventDefault();
-
-    if (!state.title.trim()) {
+  const handleBackgroundExtract = async (form = state) => {
+    if (!form.title.trim()) {
       dispatch({ type: 'patch', value: { error: '', submitError: t('titleRequired') } });
       return;
     }
 
-    if (!state.pdfFile) {
+    if (!form.pdfFile) {
       dispatch({ type: 'patch', value: { error: '', submitError: t('uploadOnePDF') } });
       return;
     }
 
-    if (state.submitToPremium && !state.rightsAttested) {
+    if (form.submitToPremium && !form.rightsAttested) {
       dispatch({ type: 'patch', value: { error: '', submitError: t('premiumRightsRequired') } });
       return;
     }
@@ -700,18 +722,16 @@ export function CreateQuizPage() {
 
     let pendingS3Key: string | null = null;
     try {
-      const trimmedTitle = state.title.trim();
+      const trimmedTitle = form.title.trim();
       let draft;
-      if (state.office) {
+      if (form.office) {
         // A Word or PowerPoint file was read in the browser: only its text is sent, as a text draft.
-        draft = await createTextQuizDraft(
-          toOfficeTextDraftInput(state, state.office, 'create_pdf'),
-        );
+        draft = await createTextQuizDraft(toOfficeTextDraftInput(form, form.office, 'create_pdf'));
       } else {
-        const uploadFile = state.pdfFile;
+        const uploadFile = form.pdfFile;
         const { s3Key } = await uploadPdfViaPresignedUrl(uploadFile);
         pendingS3Key = s3Key;
-        draft = await createQuizDraft(toCreateQuizDraftInput(state, uploadFile, s3Key));
+        draft = await createQuizDraft(toCreateQuizDraftInput(form, uploadFile, s3Key));
         pendingS3Key = null;
       }
 
@@ -757,6 +777,27 @@ export function CreateQuizPage() {
             className={`px-4 pb-8 sm:px-6 lg:px-8 ${state.showPDFViewer ? 'lg:w-1/2 lg:pr-4' : 'w-full'}`}
           >
             <CreateQuizFormCard
+              trimCard={
+                trim.trimPages && (
+                  <GuestPdfTrimCard
+                    flow={{
+                      ...trim,
+                      submit: () =>
+                        accept(async (file) => {
+                          const title = state.title.trim() || titleFromFileName(file.name);
+                          const patch = { pdfFile: file, office: null, title };
+                          dispatch({ type: 'patch', value: patch });
+                          await handleBackgroundExtract({ ...state, ...patch });
+                        }),
+                    }}
+                    chooseAnother={() => {
+                      discard();
+                      open();
+                    }}
+                    plan={uploadPolicy}
+                  />
+                )
+              }
               aiPrompt={state.aiPrompt}
               description={state.description}
               error={state.error}
@@ -764,7 +805,7 @@ export function CreateQuizPage() {
               getInputProps={getInputProps}
               getRootProps={getRootProps}
               interaction={{
-                extracting: state.extracting,
+                extracting: state.extracting || trim.trimStatus === 'trimming',
                 isDragActive,
                 showPDFViewer: state.showPDFViewer,
               }}
@@ -777,7 +818,8 @@ export function CreateQuizPage() {
               }
               onRemoveFile={() => dispatch({ type: 'setPdfFile', file: null })}
               onSubmit={(event) => {
-                void handleBackgroundExtract(event);
+                event.preventDefault();
+                if (!trim.trimPages) void handleBackgroundExtract();
               }}
               onTitleChange={(value) =>
                 dispatch({ type: 'patch', value: { title: value, submitError: '' } })

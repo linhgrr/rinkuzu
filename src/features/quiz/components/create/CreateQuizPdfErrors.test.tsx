@@ -2,9 +2,11 @@
 
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { getPdfPageCount, uploadPdfViaPresignedUrl } from '@/lib/pdf';
+import { createQuizDraft } from '@/lib/quiz/draftApi';
 import { reportDropzoneRejection, reportUploadRejection } from '@/lib/upload-rejection-client';
 import { CreateQuizPage } from './CreateQuizPage';
 import { MobileCreateQuizPage } from './MobileCreateQuizPage';
@@ -14,7 +16,8 @@ import { MobileCreateQuizPage } from './MobileCreateQuizPage';
 // The alert focuses itself in a passive effect, which can run after
 // findByRole has already seen it in the DOM, so focus is awaited (RIN-1101).
 
-const translate = (key: string) => key;
+const translate = (key: string, values?: { end?: number }) =>
+  key === 'submit' && values?.end ? `${key} 1–${values.end}` : key;
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => translate,
@@ -277,12 +280,8 @@ describe('MobileCreateQuizPage file and submit errors', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
-  it('shows too-many-pages and unreadable PDFs in the alert, not a toast', async () => {
+  it('shows unreadable PDFs in the alert, not a toast', async () => {
     const { container } = render(<MobileCreateQuizPage />);
-
-    vi.mocked(getPdfPageCount).mockResolvedValueOnce(31);
-    pick(container, pdfFile());
-    expect(await screen.findByRole('alert')).toHaveTextContent('pdfTooManyPages');
 
     vi.mocked(getPdfPageCount).mockRejectedValueOnce(new Error('bad pdf'));
     pick(container, pdfFile());
@@ -318,6 +317,73 @@ describe('MobileCreateQuizPage file and submit errors', () => {
     // RIN-1082: the app h1 style (profile, checkout, quiz player).
     expect(headings[0]).toHaveClass('text-2xl', 'font-semibold', 'text-ink');
     expect(headings[0]?.className).toBe(desktopClass);
+  });
+});
+
+describe.each([
+  ['desktop', CreateQuizPage, 'create_pdf'],
+  ['mobile', MobileCreateQuizPage, 'create_pdf_mobile'],
+] as const)('over-limit PDF on %s', (_name, Page, surface) => {
+  it('uploads the first 30 pages as an ordinary PDF draft without reporting a refusal', async () => {
+    const source = await PDFDocument.create();
+    for (let page = 0; page < 31; page++) source.addPage([200 + page, 200]);
+    const bytes = Uint8Array.from(await source.save());
+    const file = new File([bytes], 'lecture.pdf', { type: 'application/pdf' });
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => bytes.buffer });
+    vi.mocked(getPdfPageCount).mockResolvedValueOnce(31);
+    vi.mocked(uploadPdfViaPresignedUrl).mockResolvedValueOnce({ s3Key: 'fixture.pdf' });
+    vi.mocked(createQuizDraft).mockResolvedValueOnce({ id: 'draft-1' } as Awaited<
+      ReturnType<typeof createQuizDraft>
+    >);
+    const { container, unmount } = render(<Page />);
+    pick(container, file);
+
+    const trim = await screen.findByRole('button', { name: 'submit 1–30' });
+    expect(screen.getByRole('link', { name: 'viewPlans' })).toHaveAttribute(
+      'href',
+      '/subscription',
+    );
+    expect(reportUploadRejection).not.toHaveBeenCalled();
+    expect(uploadPdfViaPresignedUrl).not.toHaveBeenCalled();
+    fireEvent.click(trim);
+
+    await waitFor(() => expect(createQuizDraft).toHaveBeenCalledOnce());
+    const uploaded = vi.mocked(uploadPdfViaPresignedUrl).mock.calls[0]?.[0];
+    expect(uploaded?.name).toBe('lecture (pp. 1–30).pdf');
+    if (!uploaded) throw new Error('expected a PDF upload');
+    const uploadedBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(uploaded);
+    });
+    const trimmed = await PDFDocument.load(uploadedBytes);
+    expect(trimmed.getPageCount()).toBe(30);
+    expect(trimmed.getPages().at(-1)?.getWidth()).toBe(229);
+    expect(createQuizDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ s3Key: 'fixture.pdf', title: 'lecture (pp. 1–30)' }),
+    );
+    unmount();
+    expect(reportUploadRejection).not.toHaveBeenCalled();
+  });
+
+  it('counts a page-limit refusal once when the learner chooses another file', async () => {
+    vi.mocked(getPdfPageCount).mockResolvedValueOnce(31);
+    const { container, unmount } = render(<Page />);
+    const file = pdfFile();
+    pick(container, file);
+
+    const chooseAnother = await screen.findByRole('button', { name: 'chooseAnother' });
+    expect(reportUploadRejection).not.toHaveBeenCalled();
+    fireEvent.click(chooseAnother);
+    expect(screen.queryByRole('button', { name: 'submit 1–30' })).not.toBeInTheDocument();
+    unmount();
+    expect(reportUploadRejection).toHaveBeenCalledExactlyOnceWith({
+      file,
+      reason: 'too_many_pages',
+      surface,
+    });
+    expect(uploadPdfViaPresignedUrl).not.toHaveBeenCalled();
   });
 });
 

@@ -88,6 +88,7 @@
   "pdfLimitHint": "Gói hiện tại hỗ trợ tối đa {pages} trang mỗi PDF",
   "pdfTechnicalLimit": "PDF tối đa {size}MB. Word và PowerPoint tối đa {officeSize}MB.",
   "pdfTooManyPages": "PDF có {pages} trang. Gói hiện tại hỗ trợ tối đa {maxPages} trang.",
+  "viewPlans": "Xem các gói",
   "pdfTooLarge": "Tệp vượt quá {size}MB. Hãy nén PDF hoặc giảm chất lượng ảnh rồi thử lại.",
   "pdfUnreadable": "Không thể đọc PDF. Hãy kiểm tra tệp không bị hỏng hoặc bảo vệ bằng mật khẩu.",
   "pdfWrongType": "Chỉ hỗ trợ tệp PDF, Word hoặc PowerPoint. Hãy chọn tệp .pdf, .docx hoặc .pptx.",

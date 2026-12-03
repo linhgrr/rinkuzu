@@ -12,6 +12,7 @@ type GuestPdfTrimOffer = {
 const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const LEGACY_MIMES: readonly string[] = ['application/msword', 'application/vnd.ms-powerpoint'];
+const PDF_CHECK_TIMEOUT_MS = 8_000;
 
 /**
  * What the file picker offers (RIN-1786): PDF, .docx and .pptx by MIME and by extension,
@@ -79,12 +80,23 @@ export async function checkGuestPdf(
     return file.size > OFFICE_MAX_FILE_BYTES ? 'office_too_large' : 'ok';
   }
   if (!allowTrim && file.size > GUEST_DRAFT_MAX_PDF_BYTES) return 'too_large';
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const { pageCount, trim } = await openPdfForTrim(file);
+    const opened = await Promise.race([
+      openPdfForTrim(file),
+      new Promise<null>((resolve) => {
+        timeout = setTimeout(() => resolve(null), PDF_CHECK_TIMEOUT_MS);
+      }),
+    ]);
+    // A stalled parser should not block a PDF the server can validate on submit.
+    if (!opened) return file.size > GUEST_DRAFT_MAX_PDF_BYTES ? 'too_large' : 'ok';
+    const { pageCount, trim } = opened;
     const decision = guestPdfTrimDecision({ pageCount, sizeBytes: file.size });
     if (decision !== 'trim') return decision;
     return allowTrim ? { kind: 'too_many_pages', pages: pageCount, trim } : 'too_large';
   } catch {
     return 'ok';
+  } finally {
+    clearTimeout(timeout);
   }
 }

@@ -155,6 +155,110 @@ describe('GuestPdfUploadPage (RIN-1448)', () => {
     },
   );
 
+  it('updates the range and blocks submission until the start page is valid', async () => {
+    getPdfPageCount.mockResolvedValue(60);
+    renderPage();
+    await choose(pdf());
+
+    const disclose = screen.getByRole('button', { name: 'Choose other pages' });
+    expect(disclose).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(disclose);
+    expect(disclose).toHaveAttribute('aria-expanded', 'true');
+    const start = screen.getByRole('spinbutton', { name: 'Start page' });
+    expect(start).toHaveValue(1);
+    expect(start).toHaveAttribute('min', '1');
+    expect(start).toHaveAttribute('max', '60');
+    expect(start).toHaveAttribute('step', '1');
+    fireEvent.change(start, { target: { value: '21' } });
+    expect(start).toHaveAccessibleDescription('Pages 21–30 of 60 will be used.');
+    expect(screen.getByRole('button', { name: 'Make a quiz from pages 21–30' })).toBeEnabled();
+    expect(screen.queryByText(/Rinkuzu will make a quiz from the first/)).not.toBeInTheDocument();
+
+    for (const invalid of ['', '0', '61', '2.5']) {
+      fireEvent.change(start, { target: { value: invalid } });
+      expect(start).toHaveAttribute('aria-invalid', 'true');
+      expect(start).toHaveAccessibleDescription('Enter a whole page number from 1 to 60.');
+      const submit = screen.getByRole('button', { name: 'Create quiz' });
+      expect(submit).toBeDisabled();
+      fireEvent.click(submit);
+    }
+    expect(createGuestDraft).not.toHaveBeenCalled();
+    expect(reportUploadRejectionMock).not.toHaveBeenCalled();
+
+    fireEvent.change(start, { target: { value: '60' } });
+    expect(screen.getByRole('button', { name: 'Make a quiz from pages 60–60' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['en', 'Choose other pages', 'Start page', 'Quiz from pages 9998–10000'],
+    ['vi', 'Chọn trang khác', 'Trang bắt đầu', 'Tạo quiz trang 9998–10000'],
+  ] as const)(
+    'uses the compact label for long page ranges (%s)',
+    async (locale, pick, field, label) => {
+      getPdfPageCount.mockResolvedValue(10_000);
+      renderPage(locale);
+      await choose(pdf());
+      fireEvent.click(screen.getByRole('button', { name: pick }));
+      fireEvent.change(screen.getByRole('spinbutton', { name: field }), {
+        target: { value: '9998' },
+      });
+      expect(screen.getByRole('button', { name: label })).toBeEnabled();
+    },
+  );
+
+  it('uses a shorter final range and keeps the Vietnamese suffix through retry', async () => {
+    getPdfPageCount.mockResolvedValue(60);
+    trimPdf
+      .mockResolvedValueOnce(pdf('trimmed.pdf', 4 * 1024 * 1024 + 1))
+      .mockResolvedValueOnce(pdf());
+    createGuestDraft.mockResolvedValueOnce(processing);
+    renderPage('vi');
+    await choose(pdf('lecture.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn trang khác' }));
+    const start = screen.getByRole('spinbutton', { name: 'Trang bắt đầu' });
+    fireEvent.change(start, { target: { value: '21' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo quiz từ trang 21–30' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(start).toHaveValue(21);
+    expect(createGuestDraft).not.toHaveBeenCalled();
+
+    fireEvent.change(start, { target: { value: '58' } });
+    expect(start).toHaveAccessibleDescription('Sẽ dùng trang 58–60 trong 60 trang.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo quiz từ trang 58–60' }));
+    await waitFor(() =>
+      expect(createGuestDraft).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          file: expect.objectContaining({ name: 'lecture (tr. 58–60).pdf' }),
+          trimmedFromPages: 60,
+        }),
+      ),
+    );
+    expect(trimPdf).toHaveBeenLastCalledWith({ start: 58, end: 60, count: 3 });
+    expect(reportUploadRejectionMock).not.toHaveBeenCalled();
+  });
+
+  it('resets the range when a guest picks a replacement PDF', async () => {
+    getPdfPageCount.mockResolvedValue(60);
+    renderPage();
+    const first = pdf();
+    await choose(first);
+    fireEvent.click(screen.getByRole('button', { name: 'Choose other pages' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Start page' }), {
+      target: { value: '21' },
+    });
+
+    await choose(pdf('replacement.pdf'));
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Make a quiz from pages 1–10' })).toBeEnabled();
+    expect(reportUploadRejectionMock).toHaveBeenCalledExactlyOnceWith({
+      file: first,
+      reason: 'too_many_pages',
+      surface: 'try_pdf',
+    });
+  });
+
   it('uses the specified Vietnamese label for the first range', async () => {
     getPdfPageCount.mockResolvedValue(60);
     renderPage('vi');

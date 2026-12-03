@@ -225,6 +225,23 @@ describe('RegisterForm callbackUrl', () => {
   );
 });
 
+describe('RegisterForm appearance', () => {
+  it('uses the locked auth colours for the submit button and links', async () => {
+    await renderRegisterForm();
+
+    expect(screen.getByRole('button', { name: 'createAccountButton' })).toHaveClass(
+      'bg-brand-trust',
+      'hover:bg-brand-trust-hover',
+    );
+    for (const name of ['Terms', 'Privacy', 'signIn']) {
+      expect(screen.getByRole('link', { name })).toHaveClass(
+        'text-brand-trust',
+        'hover:text-brand-trust-hover',
+      );
+    }
+  });
+});
+
 describe('RegisterForm field feedback', () => {
   it('describes invalid fields with their visible validation message', async () => {
     const user = userEvent.setup();

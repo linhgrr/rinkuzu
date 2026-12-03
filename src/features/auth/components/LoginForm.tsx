@@ -275,7 +275,7 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
               )}
               <Link
                 href="/forgot-password"
-                className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent-ink"
+                className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent"
               >
                 {t('forgotPassword')}
               </Link>

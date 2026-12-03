@@ -56,9 +56,15 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
   const [office, setOffice] = useState(false);
   const [truncated, setTruncated] = useState(false);
   const [trimOffer, setTrimOffer] = useState<TrimOffer | null>(null);
+  const [trimStart, setTrimStart] = useState<string | null>(null);
   const [trimStatus, setTrimStatus] = useState<TrimStatus>(null);
   const [trimmedFromPages, setTrimmedFromPages] = useState<number>();
   const selection = useRef<{ file: File; pendingRefusal: boolean } | null>(null);
+  const startPage = trimStart === null ? 1 : Number(trimStart);
+  const trimRange =
+    trimOffer && Number.isInteger(startPage) && startPage >= 1 && startPage <= trimOffer.pages
+      ? pdfTrimRange(trimOffer.pages, startPage, GUEST_DRAFT_MAX_PAGES)
+      : null;
   const { state, dispatch, start, cancel, playNow } = useGuestDraftRun(
     office ? ROUTES.TRY_TEXT_PLAY : ROUTES.TRY_PDF_PLAY,
   );
@@ -83,6 +89,7 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
     reportAbandonment();
     selection.current = null;
     setTrimOffer(null);
+    setTrimStart(null);
     setTrimStatus(null);
     setTrimmedFromPages(undefined);
     setTruncated(false);
@@ -153,8 +160,7 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
     if (!file || trimStatus === 'trimming') return;
     if (trimOffer) {
       const picked = selection.current;
-      if (!picked) return;
-      const trimRange = pdfTrimRange(trimOffer.pages, 1, GUEST_DRAFT_MAX_PAGES);
+      if (!picked || !trimRange) return;
       setTrimStatus('trimming');
       let trimmed: File;
       try {
@@ -196,7 +202,14 @@ export function useGuestPdfDraft(surface: GuestDraftOfficeSurface = 'try_pdf') {
     office,
     truncated,
     trimPages: trimOffer?.pages,
+    trimStart,
+    trimRange,
     trimStatus,
+    updateTrimStart: (value: string | null) => {
+      if (trimStatus === 'trimming') return;
+      setTrimStart(value);
+      setTrimStatus(null);
+    },
     choose,
     submit,
     remove: () => {

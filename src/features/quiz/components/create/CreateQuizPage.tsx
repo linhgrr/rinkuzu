@@ -794,7 +794,13 @@ export function CreateQuizPage() {
                       discard();
                       open();
                     }}
-                    plan={uploadPolicy}
+                    plan={{
+                      maxPages: uploadPolicy.maxPages,
+                      tooLargeMessage: t('pdfTooLarge', {
+                        size: uploadPolicy.maxBytes / 1024 ** 2,
+                      }),
+                      upgradeLabel: t('viewPlans'),
+                    }}
                   />
                 )
               }

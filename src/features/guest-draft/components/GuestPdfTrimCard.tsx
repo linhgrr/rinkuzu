@@ -20,7 +20,10 @@ type TrimCardProps = {
   chooseAnother: () => void;
 } & (
   | { signUpHref: string; plan?: never }
-  | { signUpHref?: never; plan: { maxPages: number; maxBytes: number } }
+  | {
+      signUpHref?: never;
+      plan: { maxPages: number; tooLargeMessage: string; upgradeLabel: string };
+    }
 );
 
 export function GuestPdfTrimCard({ flow, chooseAnother, signUpHref, plan }: TrimCardProps) {
@@ -28,7 +31,6 @@ export function GuestPdfTrimCard({ flow, chooseAnother, signUpHref, plan }: Trim
   const upload = useTranslations('guestDraft.upload');
   const alerts = useTranslations('guestDraft.alerts');
   const failed = useTranslations('guestDraft.failed');
-  const create = useTranslations('create');
   const { trimPages: pages, trimStart, trimRange, trimStatus, submit, updateTrimStart } = flow;
   const rangeFieldId = useId();
   const summaryRef = useRef<HTMLParagraphElement>(null);
@@ -52,11 +54,7 @@ export function GuestPdfTrimCard({ flow, chooseAnother, signUpHref, plan }: Trim
     <>
       {tooLarge && (
         <CreateQuizErrorAlert
-          message={
-            plan
-              ? create('pdfTooLarge', { size: plan.maxBytes / 1024 ** 2 })
-              : alerts('tooLarge', GUEST_DRAFT_LIMIT_COPY)
-          }
+          message={plan?.tooLargeMessage ?? alerts('tooLarge', GUEST_DRAFT_LIMIT_COPY)}
           focusOnShow
         />
       )}
@@ -125,7 +123,7 @@ export function GuestPdfTrimCard({ flow, chooseAnother, signUpHref, plan }: Trim
             )}
           </Button>
           <Link href={signUpHref ?? ROUTES.SUBSCRIPTION} className={GUEST_SIGN_UP_LINK_CLASS}>
-            {plan ? create('viewPlans') : tooLarge ? alerts('tooLargeLink') : t('signUp')}
+            {plan ? plan.upgradeLabel : tooLarge ? alerts('tooLargeLink') : t('signUp')}
           </Link>
           <Button variant="link" className="min-h-11" disabled={trimming} onClick={chooseAnother}>
             {failed('chooseAnother')}

@@ -123,7 +123,7 @@
     "submit": "Tạo quiz",
     "tryAgain": "Thử lại",
     "privacy": "Chúng tôi giữ văn bản của bạn 24 giờ rồi xóa. Chỉ bạn mở được.",
-    "higherLimits": "Cần giới hạn lớn hơn? Đăng ký miễn phí",
+    "createFreeAccount": "Tạo tài khoản miễn phí",
     "tooShort": "Văn bản quá ngắn. Cần ít nhất {min, number} ký tự.",
     "tooLong": "Văn bản dài quá {max, number} ký tự. Hãy rút gọn rồi thử lại.",
     "sendError": "Chúng tôi chưa gửi được văn bản của bạn. Kiểm tra kết nối và thử lại.",

@@ -486,6 +486,7 @@ function fakeSlideDeck(): Buffer {
 const GUEST_UPLOAD_COPY = {
   en: {
     create: 'Create quiz',
+    createFreeAccount: 'Create a free account',
     notice: /Kept for 24 hours/,
     finish: /finish \(1\/1 answered\)/i,
     submit: 'Submit Quiz',
@@ -497,6 +498,7 @@ const GUEST_UPLOAD_COPY = {
   },
   vi: {
     create: 'Tạo quiz',
+    createFreeAccount: 'Tạo tài khoản miễn phí',
     notice: /Chỉ lưu 24 giờ/,
     finish: /hoàn thành \(1\/1 đã trả lời\)/i,
     submit: 'Nộp bài',
@@ -2049,6 +2051,9 @@ test.describe('production critical paths', () => {
         try {
           await page.goto(`/${locale}/try/text`);
           await expect(page).toHaveURL(new RegExp(`/${locale}/try/text$`));
+          await expect(
+            page.getByRole('link', { name: copy.createFreeAccount, exact: true }),
+          ).toHaveAttribute('href', `/${locale}/register?callbackUrl=%2Fcreate`);
           const textbox = page.getByRole('textbox');
           await expect
             .poll(() =>

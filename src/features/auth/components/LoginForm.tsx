@@ -160,6 +160,42 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
       : '';
   const emailValue = useWatch({ control: form.control, name: 'email' }) ?? '';
   const displayedError = serverError ?? sessionReplacedError;
+  const errorNotice = displayedError && (
+    <Card
+      variant="bordered"
+      className="border-red-200 bg-red-50 p-4 animate-fadeInUp"
+      role="alert"
+      aria-live="assertive"
+    >
+      <div className="flex items-start text-red-700">
+        <HiOutlineExclamationCircle
+          className="size-5 mr-2 mt-0.5 flex-shrink-0"
+          aria-hidden="true"
+        />
+        <div className="text-sm">
+          {/* eslint-disable-next-line no-restricted-syntax -- serverError holds t() / useApiErrorMessage copy, never server text (RIN-756) */}
+          <p className="font-medium">{displayedError.message}</p>
+          {displayedError.code === 'account_locked' && retrySeconds > 0 && (
+            <p className="mt-1 text-red-600">
+              {t('tryAgainIn')} <span className="font-mono">{lockoutCountdownLabel}</span>
+            </p>
+          )}
+          {displayedError.code === 'email_not_verified' && (
+            <p className="mt-2">
+              <span>{t('emailNotVerifiedResendHint')} </span>
+              <Link
+                href={`/check-email?email=${encodeURIComponent(emailValue.trim().toLowerCase())}`}
+                className="font-semibold text-red-700 underline hover:text-red-800"
+              >
+                {t('resendVerificationInline')}
+              </Link>
+              <span>.</span>
+            </p>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
 
   return (
     <div>
@@ -171,42 +207,7 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
         />
       )}
       <form className="space-y-6" onSubmit={onSubmit} noValidate>
-        {displayedError && (
-          <Card
-            variant="bordered"
-            className="border-red-200 bg-red-50 p-4 animate-fadeInUp"
-            role="alert"
-            aria-live="assertive"
-          >
-            <div className="flex items-start text-red-700">
-              <HiOutlineExclamationCircle
-                className="size-5 mr-2 mt-0.5 flex-shrink-0"
-                aria-hidden="true"
-              />
-              <div className="text-sm">
-                {/* eslint-disable-next-line no-restricted-syntax -- serverError holds t() / useApiErrorMessage copy, never server text (RIN-756) */}
-                <p className="font-medium">{displayedError.message}</p>
-                {displayedError.code === 'account_locked' && retrySeconds > 0 && (
-                  <p className="mt-1 text-red-600">
-                    {t('tryAgainIn')} <span className="font-mono">{lockoutCountdownLabel}</span>
-                  </p>
-                )}
-                {displayedError.code === 'email_not_verified' && (
-                  <p className="mt-2">
-                    <span>{t('emailNotVerifiedResendHint')} </span>
-                    <Link
-                      href={`/check-email?email=${encodeURIComponent(emailValue.trim().toLowerCase())}`}
-                      className="font-semibold text-red-700 underline hover:text-red-800"
-                    >
-                      {t('resendVerificationInline')}
-                    </Link>
-                    <span>.</span>
-                  </p>
-                )}
-              </div>
-            </div>
-          </Card>
-        )}
+        {!serverError && errorNotice}
 
         <fieldset
           disabled={controlsDisabled}
@@ -228,7 +229,7 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
               {...register('email')}
             />
             {errors.email && (
-              <p id="email-error" className="mt-1.5 text-xs text-red-600">
+              <p id="email-error" className="mt-2 text-xs text-red-600">
                 {t('invalidEmailFormat')}
               </p>
             )}
@@ -241,7 +242,7 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
                 id="password"
                 type={showPassword ? 'text' : 'password'}
                 inputSize="lg"
-                className="rounded-full pr-12"
+                className="rounded-full pr-14"
                 autoComplete="current-password"
                 autoCapitalize="off"
                 autoCorrect="off"
@@ -258,7 +259,7 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
                 onClick={() => setShowPassword((v) => !v)}
                 aria-pressed={showPassword}
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                className="absolute bottom-2 right-4 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
+                className="absolute bottom-1 right-3 flex size-11 items-center justify-center rounded-full text-neutral-400 transition-colors hover:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
               >
                 {showPassword ? (
                   <HiOutlineEyeOff className="size-5" aria-hidden="true" />
@@ -267,15 +268,16 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
                 )}
               </button>
             </div>
-            {errors.password && (
-              <p id="password-error" className="mt-1.5 text-xs text-red-600">
-                {t('passwordRequired')}
-              </p>
-            )}
-            <div className="mt-2 text-right">
+            <div className="flex flex-wrap items-start gap-x-3">
+              {errors.password && (
+                <p id="password-error" className="mt-2 text-xs text-red-600">
+                  {t('passwordRequired')}
+                </p>
+              )}
+              {/* The lower part of the hit area uses the existing gap before submit. */}
               <Link
                 href="/forgot-password"
-                className="text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent"
+                className="-mb-5 ml-auto mt-2 inline-flex min-h-11 items-start pt-0.5 text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent"
               >
                 {t('forgotPassword')}
               </Link>
@@ -289,12 +291,14 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
             loading={submitPending}
             disabled={!hydrated || submitDisabled}
             aria-busy={submitPending}
+            aria-label={submitPending ? t('signingIn') : undefined}
             size="lg"
-            className="w-full rounded-full border-0 bg-landing-action font-system text-[19px] font-bold text-white shadow-sm transition-[filter] hover:brightness-95"
+            className="w-full rounded-full border-0 bg-landing-action font-system text-[19px] font-bold text-white shadow-sm transition-[filter] hover:transform-none hover:brightness-95"
           >
             {submitPending ? t('signingIn') : t('signInButton')}
           </Button>
         </div>
+        {serverError && errorNotice}
       </form>
 
       <div className="mt-8 border-t border-line pt-6">

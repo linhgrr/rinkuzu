@@ -225,6 +225,74 @@ describe('RegisterForm callbackUrl', () => {
   );
 });
 
+describe('RegisterForm appearance', () => {
+  it('uses the locked auth colours for the submit button and links', async () => {
+    await renderRegisterForm();
+
+    expect(screen.getByRole('button', { name: 'createAccountButton' })).toHaveClass(
+      'bg-brand-trust',
+      'hover:bg-brand-trust-hover',
+    );
+    for (const name of ['Terms', 'Privacy', 'signIn']) {
+      expect(screen.getByRole('link', { name })).toHaveClass(
+        'text-brand-trust',
+        'hover:text-brand-trust-hover',
+      );
+    }
+  });
+});
+
+describe('RegisterForm field feedback', () => {
+  it('leaves no reserved error slot on the empty form', async () => {
+    const { container } = await renderRegisterForm();
+
+    expect(container.querySelector('form .min-h-6, form .min-h-9')).not.toBeInTheDocument();
+    expect(container.querySelector('fieldset')).toHaveClass('space-y-6');
+  });
+
+  it('describes invalid fields with their visible validation message', async () => {
+    const user = userEvent.setup();
+    await renderRegisterForm();
+
+    const email = screen.getByLabelText('emailAddress');
+    await user.type(email, 'invalid');
+    await user.tab();
+
+    expect(await screen.findByText('invalidEmailFormat')).toHaveClass('mt-2');
+    expect(email).toHaveAccessibleDescription('invalidEmailFormat');
+  });
+
+  it('keeps the terms hit area without adding space above its validation message', async () => {
+    const user = userEvent.setup();
+    await renderRegisterForm();
+
+    const checkbox = screen.getByRole('checkbox');
+    const label = checkbox.closest('label');
+    await user.click(checkbox);
+    await user.click(checkbox);
+    await user.tab();
+
+    const error = await screen.findByText('mustAgreeTerms');
+    expect(checkbox).toHaveAccessibleDescription('mustAgreeTerms');
+    expect(error).toHaveClass('mt-2');
+    expect(label).toHaveClass('min-h-11', '-mb-6', 'pb-6');
+    expect(label?.className).not.toMatch(/has-\[input\[aria-invalid=true\]\]:(?:mb|pb)-0/);
+  });
+
+  it('lets keyboard users reach and activate the password visibility button', async () => {
+    const user = userEvent.setup();
+    await renderRegisterForm();
+
+    const password = screen.getByLabelText('password');
+    await user.click(password);
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'showPassword' })).toHaveFocus();
+    await user.keyboard(' ');
+    expect(password).toHaveAttribute('type', 'text');
+  });
+});
+
 describe('RegisterForm server errors', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -254,7 +322,12 @@ describe('RegisterForm server errors', () => {
 
     await submit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('errors.api.server');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('errors.api.server');
+    const submitButton = screen.getByRole('button', { name: 'createAccountButton' });
+    expect(
+      submitButton.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.queryByText(/MongoServerError/)).not.toBeInTheDocument();
   });
 

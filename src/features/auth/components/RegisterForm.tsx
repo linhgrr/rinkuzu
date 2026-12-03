@@ -327,8 +327,8 @@ function RegisterFormContent({
         <PasswordCriteriaCard title={t('passwordRequirements')} criteria={passwordCriteria} />
 
         <div className="flow-root">
-          {/* Without an error, the hit area extends into the existing gap before submit. */}
-          <label className="-mb-6 flex min-h-11 items-start gap-2 pb-6 text-sm text-ink-muted has-[input[aria-invalid=true]]:mb-0 has-[input[aria-invalid=true]]:pb-0">
+          {/* Extend the hit area without adding space before the validation message or submit. */}
+          <label className="-mb-6 flex min-h-11 items-start gap-2 pb-6 text-sm text-ink-muted">
             <input
               type="checkbox"
               className="mt-0.5 size-4 rounded border-line text-brand-trust focus:ring-brand-trust"

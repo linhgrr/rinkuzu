@@ -3,6 +3,7 @@
 import { act, type ReactElement } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuizPlayQuestionViewModel } from '@/features/quiz/types/quiz-play-view-model';
 import { MobileQuizLayout } from './MobileQuizLayout';
@@ -85,6 +86,9 @@ describe.each([
 
     expect(controls).toHaveLength(optionCount);
     controls.forEach((control) => expect(control.disabled).toBe(true));
+    for (const name of question.options) {
+      expect(within(container).getByRole('radio', { name })).toBeDisabled();
+    }
   });
 
   it('become interactive once React hydrates them', async () => {

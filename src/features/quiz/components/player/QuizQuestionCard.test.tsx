@@ -31,13 +31,44 @@ describe('QuizQuestionCard', () => {
       />,
     );
 
-    expect(screen.getByRole('radio', { name: 'Option B' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '4' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'previous' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('radio', { name: 'Option C' }));
+    fireEvent.click(screen.getByRole('radio', { name: '5' }));
     fireEvent.click(screen.getByRole('button', { name: 'next' }));
 
     expect(onSelectAnswer).toHaveBeenCalledWith(2);
     expect(onNext).toHaveBeenCalledOnce();
+  });
+
+  it('names multiple-choice controls from the full rendered answer and localized image alternative', () => {
+    const onSelectAnswer = vi.fn();
+    const longAnswer = 'Ti thể chuyển năng lượng từ chất dinh dưỡng thành ATP để tế bào sử dụng.';
+    render(
+      <QuizQuestionCard
+        question={{
+          ...question,
+          type: 'multiple',
+          options: [`**${longAnswer}**`, 'Lục lạp'],
+          optionImages: ['', '/diagram.png'],
+        }}
+        questionIndex={0}
+        questionCount={1}
+        answer={[0]}
+        onSelectAnswer={onSelectAnswer}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+        onSubmit={vi.fn()}
+        t={(key, values) =>
+          key === 'optionImageAlt' ? `Hình ảnh cho đáp án ${values?.['option']}` : key
+        }
+      />,
+    );
+
+    expect(screen.getByRole('checkbox', { name: longAnswer })).toBeChecked();
+    const imageChoice = screen.getByRole('checkbox', { name: 'Lục lạp Hình ảnh cho đáp án B' });
+    expect(imageChoice).not.toBeChecked();
+    fireEvent.click(imageChoice);
+    expect(onSelectAnswer).toHaveBeenCalledWith(1);
   });
 
   it('only reserves a minimum button and counter width from sm up, so the 375 px nav row cannot overflow', () => {

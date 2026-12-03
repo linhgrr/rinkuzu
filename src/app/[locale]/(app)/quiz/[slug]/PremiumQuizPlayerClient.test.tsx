@@ -108,7 +108,7 @@ describe('PremiumQuizPlayerClient', () => {
     );
 
     expect(await screen.findByText('Premium question?')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('radio', { name: 'Option B' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Yes' }));
     await waitFor(() => expect(saveAnswerMock).toHaveBeenCalledWith('session-1', 0, 1));
     fireEvent.click(screen.getByRole('button', { name: 'submitQuiz' }));
 
@@ -218,7 +218,7 @@ describe('PremiumQuizPlayerClient', () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole('radio', { name: 'Option B' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Yes' }));
 
     expect(await screen.findByRole('link', { name: 'premiumSignInButton' })).toBeInTheDocument();
     expect(screen.queryByText('Unauthorized')).not.toBeInTheDocument();
@@ -408,7 +408,7 @@ describe('PremiumQuizPlayerClient', () => {
       );
 
       renderPreviewPlayer(40);
-      fireEvent.click(await screen.findByRole('radio', { name: 'Option B' }));
+      fireEvent.click(await screen.findByRole('radio', { name: 'Yes' }));
 
       expect(await screen.findByText('premiumPreviewLimitError')).toBeInTheDocument();
       expect(screen.getByText('Question 1?')).toBeInTheDocument();

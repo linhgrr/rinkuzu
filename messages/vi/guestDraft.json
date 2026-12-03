@@ -25,6 +25,11 @@
   },
   "trim": {
     "firstPages": "Tệp có {pages} trang. Rinkuzu sẽ tạo quiz từ {limit} trang đầu.",
+    "pageCount": "Tệp có {pages} trang.",
+    "choosePages": "Chọn trang khác",
+    "startPage": "Trang bắt đầu",
+    "range": "Sẽ dùng trang {start}–{end} trong {pages} trang.",
+    "invalidStart": "Nhập số trang nguyên từ 1 đến {pages}.",
     "submit": "Tạo quiz từ trang {start}–{end}",
     "signUp": "Đăng ký để dùng toàn bộ tệp",
     "preparing": "Đang chuẩn bị trang {start}–{end}…",

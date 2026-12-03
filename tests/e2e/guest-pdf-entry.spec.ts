@@ -161,3 +161,49 @@ test.describe('guest PDF trimming (RIN-2074)', { tag: '@chromium-timing' }, () =
     expect((await PDFDocument.load(await file.arrayBuffer())).getPageCount()).toBe(10);
   });
 });
+
+test('guest PDF range selection sends only the chosen final pages (RIN-2074)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const source = await PDFDocument.create();
+  for (let index = 0; index < 60; index++) {
+    source.addPage([500 + index, 800]);
+  }
+  const labInit = process.env['PLAYWRIGHT_LAB_INIT_SCRIPT'];
+  if (labInit) await page.addInitScript({ content: labInit });
+  await page.addInitScript(() => localStorage.setItem('rinkuzu_analytics_consent_v1', 'denied'));
+  await page.route('**/api/guest-drafts', (route) => route.fulfill({ status: 429 }));
+  await page.goto('/en/try/pdf', { waitUntil: 'domcontentloaded' });
+  const picker = page.locator('input[type="file"]');
+  await waitForHydration(page, picker);
+  await picker.setInputFiles({
+    name: 'lecture.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from(await source.save()),
+  });
+
+  await page.getByRole('button', { name: 'Choose other pages' }).click();
+  const start = page.getByRole('spinbutton', { name: 'Start page' });
+  await start.fill('61');
+  await expect(start).toHaveAccessibleDescription('Enter a whole page number from 1 to 60.');
+  await expect(page.getByRole('button', { name: 'Create quiz', exact: true })).toBeDisabled();
+  await start.fill('58');
+  await expect(start).toHaveAccessibleDescription('Pages 58–60 of 60 will be used.');
+  const requestSent = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' && new URL(request.url()).pathname === '/api/guest-drafts',
+  );
+  await page.getByRole('button', { name: 'Make a quiz from pages 58–60' }).click();
+  const request = await requestSent;
+
+  const body = request.postDataBuffer();
+  expect(body).not.toBeNull();
+  const form = await new Response(Uint8Array.from(body ?? []), {
+    headers: request.headers(),
+  }).formData();
+  expect(form.get('trimmedFromPages')).toBe('60');
+  const file = form.get('file');
+  if (!(file instanceof File)) throw new Error('Expected the multipart PDF file');
+  expect(file.name).toBe('lecture (pp. 58–60).pdf');
+  const trimmed = await PDFDocument.load(await file.arrayBuffer());
+  expect(trimmed.getPages().map((sheet) => sheet.getWidth())).toEqual([557, 558, 559]);
+});

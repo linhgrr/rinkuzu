@@ -1,8 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Input } from '@/components/ui/Input';
 import { Spinner } from '@/components/ui/Spinner';
 import { GUEST_SIGN_UP_LINK_CLASS } from '@/features/guest-draft/components/GuestDraftCapCard';
 import type { useGuestPdfDraft } from '@/features/guest-draft/hooks/useGuestPdfDraft';
@@ -20,16 +22,18 @@ export function GuestPdfTrimCard({
   signUpHref: string;
 }) {
   const t = useTranslations('guestDraft.trim');
+  const upload = useTranslations('guestDraft.upload');
   const alerts = useTranslations('guestDraft.alerts');
   const failed = useTranslations('guestDraft.failed');
-  const { trimPages: pages, trimStatus, submit } = flow;
+  const { trimPages: pages, trimStart, trimRange, trimStatus, submit, updateTrimStart } = flow;
+  const rangeFieldId = useId();
+  const expanded = trimStart !== null;
   const trimming = trimStatus === 'trimming';
   const tooLarge = trimStatus === 'too_large';
 
   if (!pages) return null;
   const limit = GUEST_DRAFT_LIMIT_COPY.pages;
-  const values = { start: 1, end: limit };
-  const busyLabel = t('preparing', values);
+  const busyLabel = trimRange ? t('preparing', trimRange) : '';
 
   return (
     <>
@@ -39,11 +43,41 @@ export function GuestPdfTrimCard({
       {trimStatus === 'trim_failed' && <CreateQuizErrorAlert message={t('error')} focusOnShow />}
       <Card variant="bordered" className="space-y-4 p-4 sm:p-5">
         <p className="text-sm leading-relaxed text-neutral-700">
-          {t('firstPages', { pages, limit })}
+          {expanded ? t('pageCount', { pages }) : t('firstPages', { pages, limit })}
         </p>
         <div className="flex flex-col items-start gap-2">
           <Button
+            variant="secondary"
+            className="min-h-11 hover:translate-y-0"
+            aria-expanded={expanded}
+            aria-controls={rangeFieldId}
             disabled={trimming}
+            onClick={() => updateTrimStart(expanded ? null : '1')}
+          >
+            {t('choosePages')}
+          </Button>
+          <div id={rangeFieldId} hidden={!expanded} className="w-full">
+            {expanded && (
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={pages}
+                step={1}
+                value={trimStart}
+                label={t('startPage')}
+                hint={trimRange ? t('range', { ...trimRange, pages }) : ''}
+                error={trimRange ? '' : t('invalidStart', { pages })}
+                disabled={trimming}
+                onChange={(event) => updateTrimStart(event.currentTarget.value)}
+                className="max-w-32"
+              />
+            )}
+          </div>
+        </div>
+        <div className="flex flex-col items-start gap-2">
+          <Button
+            disabled={trimming || !trimRange}
             onClick={() => void submit()}
             className="min-h-11 w-full whitespace-nowrap px-4 hover:translate-y-0 sm:w-fit"
           >
@@ -56,8 +90,10 @@ export function GuestPdfTrimCard({
                 />
                 <span aria-hidden="true">{busyLabel}</span>
               </>
+            ) : trimRange ? (
+              t('submit', trimRange)
             ) : (
-              t('submit', values)
+              upload('submit')
             )}
           </Button>
           <Link href={signUpHref} className={GUEST_SIGN_UP_LINK_CLASS}>

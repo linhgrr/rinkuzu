@@ -1,5 +1,3 @@
-import { writeFile } from 'node:fs/promises';
-
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import enGuest from '../../messages/en/guestDraft.json';
@@ -178,8 +176,6 @@ test.describe('guest PDF trimming (RIN-2074)', { tag: '@chromium-timing' }, () =
     const bytes = await source.save();
     expect(bytes.byteLength).toBeGreaterThan(14 * 1024 * 1024);
     expect(bytes.byteLength).toBeLessThan(16 * 1024 * 1024);
-    const filePath = testInfo.outputPath('lecture.pdf');
-    await writeFile(filePath, bytes);
 
     const labInit = process.env['PLAYWRIGHT_LAB_INIT_SCRIPT'];
     if (labInit) await page.addInitScript({ content: labInit });
@@ -196,7 +192,12 @@ test.describe('guest PDF trimming (RIN-2074)', { tag: '@chromium-timing' }, () =
     await page.goto('/en/try/pdf', { waitUntil: 'domcontentloaded' });
     const picker = page.locator('input[type="file"]');
     await waitForHydration(page, picker);
-    await picker.setInputFiles(filePath);
+    // The test output path contains “×”, which Chromium cannot open under the gate's POSIX locale.
+    await picker.setInputFiles({
+      name: 'lecture.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(bytes),
+    });
     await expect(page.getByText(/Your file has 60 pages/)).toBeVisible();
     const primary = page.getByRole('button', { name: 'Make a quiz from pages 1–10' });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });

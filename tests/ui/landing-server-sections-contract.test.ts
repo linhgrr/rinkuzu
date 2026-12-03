@@ -30,3 +30,22 @@ describe('landing sections stay server components', () => {
     expect(source).toMatch(/^'use client';/);
   });
 });
+
+describe('Core Intelligence narrow layout', () => {
+  const source = readFileSync(path.join(HOME_DIR, 'CoreIntelligence.tsx'), 'utf8');
+
+  it('uses a 27px heading below 375px and preserves the wider heading sizes', () => {
+    const headingClasses = source.match(/<h2 className="([^"]+)"/)?.[1]?.split(' ');
+
+    expect(headingClasses).toEqual(
+      expect.arrayContaining(['text-4xl', '[@media(width<375px)]:text-[27px]', 'xl:text-[48px]']),
+    );
+    expect(headingClasses).not.toContain('text-[27px]');
+  });
+
+  it('applies the 300px minimum card width only from 375px upward', () => {
+    const cardMinimums = source.match(/\S*min-w-\[300px\]/g);
+
+    expect(cardMinimums).toEqual(Array(4).fill('min-[375px]:min-w-[300px]'));
+  });
+});

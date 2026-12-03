@@ -21,7 +21,8 @@ import { QUICK_ROUND_SIZE } from '@/shared/constants/quick-round';
 /** Analytics campaign for the week-1 return loop (RIN-911); events carry nothing else but `missed_count`. */
 const REVIEW_CAMPAIGN = 'w1-review';
 
-const PRIMARY_LINK = 'btn btn-primary w-full h-12 px-8 text-base';
+const LEADING_LINK = 'btn w-full h-12 px-8 text-base';
+const PRIMARY_LINK = `${LEADING_LINK} btn-primary`;
 const SECONDARY_LINK = 'btn btn-secondary w-full min-h-11 text-center';
 
 export type ResultViewer = 'signed_in' | 'guest' | 'pending';
@@ -33,6 +34,7 @@ interface ResultActionsProps {
   nextQuiz: { slug: string; title: string; quick?: boolean } | null;
   viewer: ResultViewer;
   contentLocked: boolean;
+  hasGuestSaveCard?: boolean;
   /** Result of a quick round (RIN-933): "Another 10" and "Full quiz" replace the redo link. */
   quickRound?: boolean;
   /** Public, non-Premium quiz only (RIN-1179): renders "Send to a classmate" as the last row. */
@@ -54,10 +56,8 @@ function choosePrimary(
 }
 
 /**
- * Result-page actions (RIN-917, Designer spec on the issue): exactly one primary
- * button ("Retry the N you missed", "Try another quiz", or Back Home), the
- * outline secondaries, and the explicit 2-day review choice for signed-in learners
- * (RIN-1362). Guests get neither; the page shows them the RIN-912 save-result card.
+ * Result-page actions (RIN-917), including the 2-day review choice for signed-in
+ * learners (RIN-1362). The guest save card takes priority when Back Home leads these actions.
  */
 export function ResultActions({
   attemptId,
@@ -66,6 +66,7 @@ export function ResultActions({
   nextQuiz,
   viewer,
   contentLocked,
+  hasGuestSaveCard = false,
   quickRound = false,
   share = null,
 }: ResultActionsProps) {
@@ -111,7 +112,10 @@ export function ResultActions({
     );
   } else {
     primaryNode = (
-      <IntentPrefetchLink href="/" className={PRIMARY_LINK}>
+      <IntentPrefetchLink
+        href="/"
+        className={hasGuestSaveCard ? `${LEADING_LINK} btn-secondary` : PRIMARY_LINK}
+      >
         {tQuiz('backHome')}
       </IntentPrefetchLink>
     );

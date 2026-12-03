@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { IntentPrefetchLink } from '@/components/navigation/IntentPrefetchLink';
-import { Suspense, useEffect, useReducer, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useReducer, useState, type ReactElement } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { HiOutlineInformationCircle } from 'react-icons/hi';
@@ -243,10 +243,12 @@ function formatAnswerValue(
 function QuizResultActions({
   backHomeLabel,
   encodedSlug,
+  hasGuestSaveCard,
   redoLabel,
 }: {
   backHomeLabel: string;
   encodedSlug: string;
+  hasGuestSaveCard: boolean;
   redoLabel: string;
 }) {
   return (
@@ -255,7 +257,7 @@ function QuizResultActions({
         <Button variant="outline">{redoLabel}</Button>
       </IntentPrefetchLink>
       <IntentPrefetchLink href="/">
-        <Button>{backHomeLabel}</Button>
+        <Button variant={hasGuestSaveCard ? 'secondary' : 'primary'}>{backHomeLabel}</Button>
       </IntentPrefetchLink>
     </div>
   );
@@ -281,7 +283,7 @@ interface QuizResultReadyStateProps {
   ) => string;
   formatCorrectAnswer: (question: QuizResultQuestion) => string;
   /** The signed-out "save your result" card, shown under the score (RIN-912). */
-  guestSaveCard: ReactNode;
+  guestSaveCard: ReactElement | null;
   onCancelRemove: () => void;
   onConfirmRemove: () => void;
   onDismissBookmarkMessage: () => void;
@@ -601,6 +603,7 @@ function QuizResultReadyState({
           nextQuiz={result.premiumPreview ? null : result.nextQuiz}
           viewer={viewer}
           contentLocked={contentLocked}
+          hasGuestSaveCard={guestSaveCard !== null}
           quickRound={result.mode === 'quick'}
           share={shareTargetFor(result)}
         />
@@ -754,6 +757,7 @@ function GuestScoreOnlyResult({
         <QuizResultActions
           backHomeLabel={backHomeLabel}
           encodedSlug={encodedSlug}
+          hasGuestSaveCard={saveVariant !== null}
           redoLabel={redoLabel}
         />
         <p role="status" className="flex items-start justify-center gap-2 text-sm text-ink-muted">

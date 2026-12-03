@@ -132,7 +132,7 @@ export function QuestionReviewList({
                   </div>
                   <div
                     data-review-part="badges"
-                    className="order-1 flex w-full flex-wrap items-center gap-2 md:order-3 md:w-auto md:shrink-0"
+                    className="order-1 flex w-full flex-wrap items-center gap-2 max-md:mb-2 md:order-3 md:w-auto md:shrink-0"
                   >
                     <span
                       className={`whitespace-nowrap px-2 py-1 rounded text-xs font-medium ${

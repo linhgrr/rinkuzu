@@ -1951,6 +1951,26 @@ test.describe('production critical paths', () => {
           await expect(home).toHaveClass(/\bbtn-secondary\b/);
           await expect(home).toHaveAttribute('href', `/${locale}`);
 
+          const originalViewport = page.viewportSize();
+          const badges = main.locator('[data-review-part="badges"]');
+          const reviewActions = main.locator('[data-review-part="actions"]');
+          for (const width of [320, 375]) {
+            await page.setViewportSize({ width, height: 812 });
+            await expect
+              .poll(
+                async () => {
+                  const [badgeBox, actionBox] = await Promise.all([
+                    badges.boundingBox(),
+                    reviewActions.boundingBox(),
+                  ]);
+                  return badgeBox && actionBox ? actionBox.y - badgeBox.y - badgeBox.height : 0;
+                },
+                { message: `Details badge-to-action spacing at ${width}px` },
+              )
+              .toBeGreaterThanOrEqual(16);
+          }
+          if (originalViewport) await page.setViewportSize(originalViewport);
+
           // Signing in claims the draft into the account (RIN-1447).
           await login(page, fixture.target);
           await expect.poll(authorOf, { timeout: 15_000 }).toBe(fixture.target.id.toHexString());

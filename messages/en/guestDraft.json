@@ -123,7 +123,7 @@
     "submit": "Create quiz",
     "tryAgain": "Try again",
     "privacy": "We keep your text for 24 hours, then delete it. Only you can open it.",
-    "higherLimits": "Need higher limits? Sign up free",
+    "createFreeAccount": "Create a free account",
     "tooShort": "The text is too short. It needs at least {min, number} characters.",
     "tooLong": "The text is over the limit of {max, number} characters. Shorten it and try again.",
     "sendError": "We couldn't send your text. Check your connection and try again.",

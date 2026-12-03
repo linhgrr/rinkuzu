@@ -141,7 +141,7 @@ export function GuestTextInputPage({ children }: GuestTextInputPageProps) {
           <p className="text-base text-neutral-600">{t('subtitle', LIMITS)}</p>
           <FlowBody flow={flow} text={text} onTextChange={setText} />
           <Link href={SIGN_UP_HREF} className={GUEST_SIGN_UP_LINK_CLASS}>
-            {t('higherLimits')}
+            {t('createFreeAccount')}
           </Link>
           {children}
         </div>

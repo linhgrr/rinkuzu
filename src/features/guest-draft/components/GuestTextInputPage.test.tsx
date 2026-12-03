@@ -72,6 +72,17 @@ describe('GuestTextInputPage', () => {
     expect(textbox()).not.toHaveAttribute('aria-invalid');
   });
 
+  it.each([
+    ['en', 'Create a free account'],
+    ['vi', 'Tạo tài khoản miễn phí'],
+  ] as const)('links to free account creation with empty or valid text (%s)', (locale, name) => {
+    renderPage(locale);
+    const accountLink = () => screen.getByRole('link', { name });
+    expect(accountLink()).toHaveAttribute('href', '/register?callbackUrl=%2Fcreate');
+    type('x'.repeat(20_000));
+    expect(accountLink()).toHaveAttribute('href', '/register?callbackUrl=%2Fcreate');
+  });
+
   it('formats the counter for vi and says how many characters are missing', () => {
     renderPage('vi');
     type('a'.repeat(150));

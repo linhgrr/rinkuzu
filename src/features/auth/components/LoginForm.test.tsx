@@ -149,7 +149,10 @@ describe('LoginForm', () => {
     await user.type(screen.getByLabelText('password'), 'wrong-password');
     await user.click(screen.getByRole('button', { name: 'signInButton' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('invalidEmailPassword');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('invalidEmailPassword');
+    const submit = screen.getByRole('button', { name: 'signInButton' });
+    expect(submit.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(replaceBrowserLocationMock).not.toHaveBeenCalled();
   });
 

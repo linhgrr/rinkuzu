@@ -121,7 +121,7 @@ function PasswordCriteriaCard({
 }) {
   return (
     <div id="password-criteria" className="rounded-2xl border border-line bg-accent-soft/40 p-4">
-      <h4 className="mb-2 text-sm font-semibold text-ink">{title}</h4>
+      <h2 className="mb-2 text-sm font-semibold text-ink">{title}</h2>
       <ul className="space-y-1 text-xs text-ink-muted">
         {criteria.map((criterion) => (
           <li
@@ -216,6 +216,8 @@ function RegisterFormContent({
     return <RegisterSuccessState title={t('checkEmailTitle')} message={serverSuccess} />;
   }
 
+  const submitPending = isSubmitting || navigationPending;
+
   return (
     <div>
       {googleEnabled && (
@@ -228,28 +230,8 @@ function RegisterFormContent({
           }}
         />
       )}
-      <form className="space-y-6" onSubmit={onSubmit} noValidate>
-        {serverError && (
-          <Card
-            variant="bordered"
-            className="animate-fadeInUp border-red-200 bg-red-50 p-4"
-            role="alert"
-            aria-live="assertive"
-          >
-            <div className="flex items-center text-red-700">
-              <HiOutlineExclamationCircle
-                className="mr-2 size-5 flex-shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-sm font-medium">{serverError}</span>
-            </div>
-          </Card>
-        )}
-
-        <fieldset
-          disabled={isSubmitting || navigationPending}
-          className="space-y-6 disabled:opacity-60"
-        >
+      <form onSubmit={onSubmit} noValidate>
+        <fieldset disabled={submitPending} className="disabled:opacity-60">
           <div>
             <Input
               label={t('emailAddress')}
@@ -262,11 +244,16 @@ function RegisterFormContent({
               placeholder={t('enterEmail')}
               icon={<HiOutlineMail className="size-5" />}
               aria-invalid={errors.email ? true : undefined}
+              aria-describedby={errors.email ? 'register-email-error' : undefined}
               {...register('email')}
             />
-            {errors.email && (
-              <p className="mt-1.5 text-xs text-red-600">{t(FIELD_ERROR_KEY.email)}</p>
-            )}
+            <div className="min-h-6 pt-1">
+              {errors.email && (
+                <p id="register-email-error" className="text-xs text-red-600">
+                  {t(FIELD_ERROR_KEY.email)}
+                </p>
+              )}
+            </div>
           </div>
 
           <div>
@@ -276,13 +263,19 @@ function RegisterFormContent({
                 id="register-password"
                 type={showPassword ? 'text' : 'password'}
                 inputSize="lg"
-                className="rounded-full pr-12"
+                className="rounded-full pr-14"
                 autoComplete="new-password"
                 required
                 placeholder={t('enterPassword')}
                 icon={<HiOutlineLockClosed className="size-5" />}
                 aria-invalid={errors.password ? true : undefined}
-                aria-describedby={password ? 'password-strength' : 'password-criteria'}
+                aria-describedby={
+                  errors.password
+                    ? 'register-password-error password-criteria'
+                    : password
+                      ? 'password-strength'
+                      : 'password-criteria'
+                }
                 {...register('password')}
               />
               <button
@@ -290,8 +283,7 @@ function RegisterFormContent({
                 onClick={() => setShowPassword((v) => !v)}
                 aria-pressed={showPassword}
                 aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                className="absolute bottom-2 right-4 flex size-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:text-neutral-600"
-                tabIndex={-1}
+                className="absolute bottom-1 right-3 flex size-11 items-center justify-center rounded-full text-neutral-400 transition-colors hover:text-neutral-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-trust"
               >
                 {showPassword ? (
                   <HiOutlineEyeOff className="size-5" aria-hidden="true" />
@@ -300,10 +292,17 @@ function RegisterFormContent({
                 )}
               </button>
             </div>
-            {password && <PasswordStrengthMeter id="password-strength" score={passwordStrength} />}
-            {errors.password && (
-              <p className="mt-1.5 text-xs text-red-600">{t(FIELD_ERROR_KEY.password)}</p>
-            )}
+            <div className="flow-root min-h-6">
+              {errors.password ? (
+                <p id="register-password-error" className="mt-1 text-xs text-red-600">
+                  {t(FIELD_ERROR_KEY.password)}
+                </p>
+              ) : (
+                password && (
+                  <PasswordStrengthMeter id="password-strength" score={passwordStrength} />
+                )
+              )}
+            </div>
           </div>
 
           <div>
@@ -318,27 +317,36 @@ function RegisterFormContent({
               placeholder={t('confirmYourPassword')}
               icon={<HiCheck className="size-5" />}
               aria-invalid={errors.confirmPassword ? true : undefined}
+              aria-describedby={
+                errors.confirmPassword ? 'register-confirm-password-error' : undefined
+              }
               {...register('confirmPassword')}
             />
-            {errors.confirmPassword && (
-              <p className="mt-1.5 text-xs text-red-600">{t(FIELD_ERROR_KEY.confirmPassword)}</p>
-            )}
+            <div className="min-h-6 pt-1">
+              {errors.confirmPassword && (
+                <p id="register-confirm-password-error" className="text-xs text-red-600">
+                  {t(FIELD_ERROR_KEY.confirmPassword)}
+                </p>
+              )}
+            </div>
           </div>
         </fieldset>
 
         <PasswordCriteriaCard title={t('passwordRequirements')} criteria={passwordCriteria} />
 
-        <label className="flex items-start gap-2 text-sm text-ink-muted">
+        <label className="mt-6 flex min-h-11 items-start gap-2 text-sm text-ink-muted">
           <input
             type="checkbox"
             className="mt-0.5 size-4 rounded border-line text-brand-trust focus:ring-brand-trust"
+            aria-invalid={errors.agreeTerms ? true : undefined}
+            aria-describedby={errors.agreeTerms ? 'register-terms-error' : undefined}
             {...register('agreeTerms')}
           />
           <span>
             {t('agreeTermsCheckbox')}{' '}
             <Link
               href="/terms"
-              className="font-medium text-brand-trust hover:text-brand-trust-hover"
+              className="font-medium text-accent-ink underline underline-offset-2"
               target="_blank"
               rel="noopener"
             >
@@ -347,7 +355,7 @@ function RegisterFormContent({
             ·{' '}
             <Link
               href="/privacy"
-              className="font-medium text-brand-trust hover:text-brand-trust-hover"
+              className="font-medium text-accent-ink underline underline-offset-2"
               target="_blank"
               rel="noopener"
             >
@@ -355,20 +363,42 @@ function RegisterFormContent({
             </Link>
           </span>
         </label>
-        {errors.agreeTerms && <p className="-mt-3 text-xs text-red-600">{t('mustAgreeTerms')}</p>}
-
-        <div className="pt-2">
-          <Button
-            type="submit"
-            loading={isSubmitting || navigationPending}
-            disabled={isSubmitting || navigationPending || !isValid}
-            aria-busy={isSubmitting || navigationPending}
-            size="lg"
-            className="w-full rounded-full border-0 bg-brand-trust text-white shadow-sm hover:bg-brand-trust-hover"
-          >
-            {isSubmitting || navigationPending ? t('creatingAccount') : t('createAccountButton')}
-          </Button>
+        <div className="min-h-9 pt-1">
+          {errors.agreeTerms && (
+            <p id="register-terms-error" className="text-xs text-red-600">
+              {t('mustAgreeTerms')}
+            </p>
+          )}
         </div>
+
+        <Button
+          type="submit"
+          loading={submitPending}
+          disabled={submitPending || !isValid}
+          aria-busy={submitPending}
+          aria-label={submitPending ? t('creatingAccount') : undefined}
+          size="lg"
+          className="w-full rounded-full border-0 bg-brand-action-strong text-white shadow-sm hover:transform-none hover:bg-brand-action-strong-hover disabled:bg-brand-trust disabled:aria-busy:bg-brand-action-strong"
+        >
+          {submitPending ? t('creatingAccount') : t('createAccountButton')}
+        </Button>
+
+        {serverError && (
+          <Card
+            variant="bordered"
+            className="mt-4 animate-fadeInUp border-red-200 bg-red-50 p-4"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div className="flex items-center text-red-700">
+              <HiOutlineExclamationCircle
+                className="mr-2 size-5 flex-shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-sm font-medium">{serverError}</span>
+            </div>
+          </Card>
+        )}
       </form>
 
       <div className="mt-8 border-t border-line pt-6">
@@ -379,14 +409,14 @@ function RegisterFormContent({
               <button
                 type="button"
                 onClick={() => onSwitchMode(forwardedCallback)}
-                className="font-semibold text-brand-trust transition-colors hover:text-brand-trust-hover"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-accent-ink underline underline-offset-2"
               >
                 {t('signIn')}
               </button>
             ) : (
               <Link
                 href={withAuthCallback(ROUTES.LOGIN, forwardedCallback)}
-                className="font-semibold text-brand-trust transition-colors hover:text-brand-trust-hover"
+                className="font-semibold text-accent-ink underline underline-offset-2"
               >
                 {t('signIn')}
               </Link>

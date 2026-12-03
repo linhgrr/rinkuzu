@@ -4,6 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiResponseError } from '@/lib/api/client';
+import { AuthOptionsProvider } from '@/features/auth/context/AuthOptionsContext';
 import { addGuestClaim } from '@/features/quiz/lib/guest-claims';
 import { QuizResultPageClient } from './QuizResultPageClient';
 
@@ -139,6 +140,7 @@ const guestResult = {
   scoreLabel: '80%',
   takenAtLabel: '5 Nov 2026',
   historyStatus: 'available',
+  nextQuiz: null,
   quiz: { title: 'Fake quiz', slug: 'demo', description: '', questions: [] },
 };
 const RESULT_PATH = '/quiz/demo/result?attemptId=attempt-1&score=80';
@@ -207,6 +209,35 @@ describe('QuizResultPageClient signed-out result (RIN-912)', () => {
     } finally {
       routeSlug.value = 'demo';
     }
+  });
+
+  it('keeps saving a completed guest result primary over going home', async () => {
+    addGuestClaim({
+      attemptId: 'attempt-1',
+      token: FAKE_TOKEN,
+      quizSlug: 'demo',
+      takenAt: Date.now(),
+    });
+    fetchPageDataMock.mockResolvedValueOnce({
+      result: guestResult,
+      bookmarks: { bookmarkedQuestions: new Set(), bookmarkIdsByQuestion: {} },
+    });
+
+    render(
+      <AuthOptionsProvider googleEnabled={false}>
+        <QuizResultPageClient />
+      </AuthOptionsProvider>,
+    );
+
+    const save = await screen.findByRole('link', { name: 'guestSaveCreateToSave' });
+    expect(save).toHaveClass('btn-primary');
+    expect(save).toHaveAttribute(
+      'href',
+      `/register?callbackUrl=${encodeURIComponent(RESULT_PATH)}`,
+    );
+    const home = screen.getByRole('link', { name: 'backHome' });
+    expect(home).toHaveClass('btn-secondary');
+    expect(home).toHaveAttribute('href', '/');
   });
 
   it('keeps entry=blog and its post in the save card callbacks (RIN-1242)', async () => {
@@ -296,6 +327,7 @@ describe('QuizResultPageClient signed-out result (RIN-912)', () => {
     expect(screen.getByRole('region', { name: 'guestSaveTitle' })).toHaveTextContent(
       'guestSaveScoreOnlyBody',
     );
+    expect(screen.getByRole('button', { name: 'backHome' })).toHaveClass('btn-secondary');
     expect(screen.getByRole('link', { name: 'redo' })).toHaveAttribute('href', '/quiz/demo');
     expect(screen.queryByRole('heading', { name: /errors\.api/ })).not.toBeInTheDocument();
   });
@@ -338,6 +370,7 @@ describe('QuizResultPageClient signed-out result (RIN-912)', () => {
     render(<QuizResultPageClient />);
 
     expect(await screen.findByRole('link', { name: 'redo' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'backHome' })).toHaveClass('btn-primary');
     expect(fetchPageDataMock).toHaveBeenCalledWith('attempt-1', 'en', undefined);
     expect(screen.queryByRole('region', { name: 'guestSaveTitle' })).not.toBeInTheDocument();
   });
@@ -382,6 +415,7 @@ describe('QuizResultPageClient signed-out result (RIN-912)', () => {
     expect(await screen.findByText('guestReviewUnavailable')).toHaveAttribute('role', 'status');
     expect(screen.getByText('80%')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'guestSaveTitle' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'backHome' })).toHaveClass('btn-primary');
     expect(screen.getByRole('link', { name: 'redo' })).toHaveAttribute('href', '/quiz/demo');
     expect(
       screen.queryByRole('heading', { name: 'errors.api.notFoundTitle' }),

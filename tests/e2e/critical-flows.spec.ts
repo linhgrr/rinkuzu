@@ -490,6 +490,8 @@ const GUEST_UPLOAD_COPY = {
     finish: /finish \(1\/1 answered\)/i,
     submit: 'Submit Quiz',
     saveTitle: 'Sign up to save this quiz and your result',
+    saveAction: 'Create an account to save your result',
+    home: 'Back Home',
     expiredTitle: 'This quiz has expired',
     library: 'Go to my library',
   },
@@ -499,6 +501,8 @@ const GUEST_UPLOAD_COPY = {
     finish: /hoàn thành \(1\/1 đã trả lời\)/i,
     submit: 'Nộp bài',
     saveTitle: 'Đăng ký để lưu quiz này và kết quả',
+    saveAction: 'Tạo tài khoản để lưu kết quả',
+    home: 'Về trang chủ',
     expiredTitle: 'Quiz này đã hết hạn',
     library: 'Tới thư viện của tôi',
   },
@@ -1938,6 +1942,14 @@ test.describe('production critical paths', () => {
           await finishOneQuestionQuiz(page, copy);
           await page.waitForURL(new RegExp(`/${locale}/quiz/guest-draft-play/result\\?attemptId=`));
           await expect(page.getByRole('heading', { name: copy.saveTitle })).toBeVisible();
+          const resultUrl = page.url();
+          const main = page.locator('main');
+          await expect(main.getByRole('link', { name: copy.saveAction })).toHaveClass(
+            /\bbtn-primary\b/,
+          );
+          const home = main.getByRole('link', { name: copy.home });
+          await expect(home).toHaveClass(/\bbtn-secondary\b/);
+          await expect(home).toHaveAttribute('href', `/${locale}`);
 
           // Signing in claims the draft into the account (RIN-1447).
           await login(page, fixture.target);
@@ -1954,6 +1966,10 @@ test.describe('production critical paths', () => {
               { timeout: 15_000 },
             )
             .toEqual([null, null]);
+
+          await page.goto(resultUrl);
+          await expect(main.getByRole('link', { name: copy.home })).toBeVisible();
+          await expect(main.getByRole('link', { name: copy.saveAction })).toHaveCount(0);
 
           // RIN-1485: Retake on the draft result (its href) opens the claimed quiz in the
           // signed-in player, not the expired card.

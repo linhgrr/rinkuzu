@@ -2,7 +2,7 @@
 
 import { useDropzone } from 'react-dropzone';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { HiOutlineDocumentText, HiOutlineUpload, HiOutlineX } from 'react-icons/hi';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -37,7 +37,7 @@ function ChosenFileRow({
             <HiOutlineDocumentText className="size-6 text-red-600" aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-neutral-900" title={file.name}>
+            <p className="break-words text-sm font-semibold text-ink" title={file.name}>
               {file.name}
             </p>
             {checking ? (
@@ -76,11 +76,13 @@ export function GuestPdfDropZone({
   slides = false,
 }: GuestPdfDropZoneProps) {
   const t = useTranslations('guestDraft.upload');
+  const limitHintId = useId();
   // No `accept` filter on the dropzone: any other file reaches `onChoose`, which says which
   // files are accepted. The picker's own `accept` below only narrows what the OS shows.
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     multiple: false,
     disabled,
+    noKeyboard: true,
     onDrop: (accepted, rejected) => onChoose(accepted[0] ?? rejected[0]?.file),
   });
 
@@ -100,12 +102,12 @@ export function GuestPdfDropZone({
 
   return (
     <div
-      {...getRootProps({ 'aria-label': t('dropzoneLabel') })}
+      {...getRootProps()}
       className={cn(
-        'cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center sm:p-8 transition-[background-color,border-color] duration-300',
+        'relative cursor-pointer rounded-2xl border-2 border-dashed p-6 text-center sm:p-8 transition-[background-color,border-color] duration-300',
         isDragActive
-          ? 'border-brand-action/60 bg-orange-50/50'
-          : 'border-neutral-300 hover:border-brand-action/40 hover:bg-orange-50/30',
+          ? 'border-brand-action/60 bg-surface-warm'
+          : 'border-neutral-300 bg-surface-page hover:border-brand-action/40 hover:bg-surface-warm',
       )}
     >
       <input {...getInputProps({ accept: GUEST_FILE_ACCEPT })} />
@@ -122,18 +124,27 @@ export function GuestPdfDropZone({
           />
         </div>
         {isDragActive ? (
-          <p className="text-lg font-semibold text-brand-action">{t('dropHere')}</p>
+          <p className="text-lg font-semibold text-accent-ink">{t('dropHere')}</p>
         ) : (
           <div>
-            <p className="mb-2 text-lg font-semibold text-neutral-700">
-              <span className="text-brand-action">{t('clickToUpload')}</span> {t('dragAndDrop')}
+            <p className="mb-2 text-lg font-semibold text-ink">
+              <span className="text-accent-ink">{t('clickToUpload')}</span> {t('dragAndDrop')}
             </p>
-            <p className="text-sm text-neutral-500">
+            <p id={limitHintId} className="text-sm text-ink-muted">
               {t(slides ? 'slidesLimitHint' : 'limitHint', GUEST_DRAFT_LIMIT_COPY)}
             </p>
           </div>
         )}
       </div>
+      {/* The native button activates the picker's existing root click handler. */}
+      <Button
+        type="button"
+        variant="ghost"
+        aria-label={t('dropzoneLabel')}
+        aria-describedby={isDragActive ? undefined : limitHintId}
+        disabled={disabled}
+        className="absolute inset-0 h-auto rounded-2xl p-0 hover:bg-transparent"
+      />
     </div>
   );
 }

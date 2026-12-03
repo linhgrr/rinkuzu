@@ -158,6 +158,32 @@ describe.each(CASES)('$tool SEO content in $locale ($issue)', (c) => {
     expect(doc.body.innerHTML).not.toMatch(/\{(pages|mb|questions|hours|min|max|count)[,}]/);
   });
 
+  if (c.tool === 'pdf') {
+    it('gives separate PDF and Office limits in the list and file FAQ', async () => {
+      const doc = await serverHtml();
+      const mb = GUEST_DRAFT_MAX_PDF_BYTES / (1024 * 1024);
+      const officeMb = OFFICE_MAX_FILE_BYTES / (1024 * 1024);
+      const limits =
+        c.locale === 'vi'
+          ? `PDF tối đa ${mb} MB; Word và PowerPoint tối đa ${officeMb} MB.`
+          : `PDF up to ${mb} MB; Word and PowerPoint up to ${officeMb} MB.`;
+      const faq =
+        c.locale === 'vi'
+          ? `PDF tối đa ${GUEST_DRAFT_MAX_PAGES} trang và ${mb} MB; Word và PowerPoint tối đa ${officeMb} MB. PDF có chữ chọn được cho kết quả tốt nhất; PDF scan dạng ảnh khó đọc hơn.`
+          : `PDF up to ${GUEST_DRAFT_MAX_PAGES} pages and ${mb} MB; Word and PowerPoint up to ${officeMb} MB. PDFs with selectable text work best; scanned image PDFs are harder to read.`;
+
+      const renderedLimits = Array.from(
+        doc.querySelectorAll(`[data-testid="${id('limits')}"] li`),
+        (li) => li.textContent,
+      );
+      expect(renderedLimits).toContain(limits);
+      const fileFaq = Array.from(doc.querySelectorAll(`${faqSelector} li`)).find(
+        (li) => li.querySelector('h3')?.textContent === c.seo(c.locale).faq.files.q,
+      );
+      expect(fileFaq?.querySelector('p')?.textContent).toBe(faq);
+    });
+  }
+
   it('links to the other guest tool (RIN-1540)', async () => {
     const doc = await serverHtml();
     const link = doc.querySelector(`[data-testid="${id('cross-link')}"] a`);

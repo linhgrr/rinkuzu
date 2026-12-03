@@ -74,7 +74,10 @@ vi.mock('@/lib/office-text', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/office-text')>()),
   extractOfficeText: vi.fn(),
 }));
-vi.mock('swr', () => ({ default: () => ({ data: undefined, error: null, isLoading: false }) }));
+vi.mock('swr', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('swr')>()),
+  default: () => ({ data: undefined, error: null, isLoading: false }),
+}));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/features/quiz/components/PDFViewer', () => ({ default: () => null }));
 vi.mock('@/features/folders/components/FolderSelector', () => ({

@@ -6,7 +6,7 @@
   "upload": {
     "badge": "Không cần tài khoản",
     "title": "Tạo câu hỏi trắc nghiệm từ PDF, làm ngay",
-    "subtitle": "Tối đa {pages} trang và {mb} MB. Rin tạo tối đa 10 câu hỏi, bạn làm luôn, không cần chỉnh sửa.",
+    "subtitle": "PDF tối đa {pages} trang và {mb} MB. Rin tạo tối đa 10 câu hỏi, bạn làm luôn, không cần chỉnh sửa.",
     "dropzoneLabel": "Tệp PDF, Word hoặc PowerPoint",
     "clickToUpload": "Nhấn để tải lên",
     "dragAndDrop": "hoặc kéo và thả",
@@ -160,7 +160,7 @@
     "limitsTitle": "Giới hạn khi dùng thử miễn phí",
     "limits": {
       "pages": "Tối đa {pages} trang mỗi PDF",
-      "size": "Tối đa {mb} MB mỗi tệp",
+      "size": "PDF tối đa {mb} MB; Word và PowerPoint tối đa {officeMb} MB.",
       "questions": "Tối đa {questions} câu hỏi mỗi quiz",
       "kept": "Lưu {hours} giờ nếu bạn chưa đăng ký"
     },
@@ -176,7 +176,7 @@
       },
       "files": {
         "q": "Tôi có thể tải lên loại tệp nào?",
-        "a": "Chỉ tệp PDF, tối đa {pages} trang và {mb} MB. PDF có chữ chọn được cho kết quả tốt nhất; PDF scan dạng ảnh khó đọc hơn."
+        "a": "PDF tối đa {pages} trang và {mb} MB; Word và PowerPoint tối đa {officeMb} MB. PDF có chữ chọn được cho kết quả tốt nhất; PDF scan dạng ảnh khó đọc hơn."
       },
       "expiry": {
         "q": "Quiz của tôi sẽ ra sao sau {hours} giờ?",

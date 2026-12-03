@@ -6,7 +6,7 @@
   "upload": {
     "badge": "No account needed",
     "title": "PDF to quiz generator: turn your PDF into a quiz now",
-    "subtitle": "Up to {pages} pages and {mb} MB. Rin writes up to 10 questions and you play them straight away, no editing.",
+    "subtitle": "PDFs up to {pages} pages and {mb} MB. Rin writes up to 10 questions and you play them straight away, no editing.",
     "dropzoneLabel": "PDF, Word or PowerPoint file",
     "clickToUpload": "Click to upload",
     "dragAndDrop": "or drag and drop",
@@ -160,7 +160,7 @@
     "limitsTitle": "Free trial limits",
     "limits": {
       "pages": "Up to {pages} pages per PDF",
-      "size": "Up to {mb} MB per file",
+      "size": "PDF up to {mb} MB; Word and PowerPoint up to {officeMb} MB.",
       "questions": "Up to {questions} questions per quiz",
       "kept": "Kept for {hours} hours unless you sign up"
     },
@@ -176,7 +176,7 @@
       },
       "files": {
         "q": "Which files can I upload?",
-        "a": "PDF files only, up to {pages} pages and {mb} MB. PDFs with selectable text work best; scanned image PDFs are harder to read."
+        "a": "PDF up to {pages} pages and {mb} MB; Word and PowerPoint up to {officeMb} MB. PDFs with selectable text work best; scanned image PDFs are harder to read."
       },
       "expiry": {
         "q": "What happens to my quiz after {hours} hours?",

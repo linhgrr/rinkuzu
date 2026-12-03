@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import enGuest from '../../../../messages/en/guestDraft.json';
 import viGuest from '../../../../messages/vi/guestDraft.json';
 import { ApiResponseError } from '@/lib/api/client';
+import { GUEST_DRAFT_LIMIT_COPY } from '@/features/guest-draft/lib/guest-limit-copy';
 import { GUEST_DRAFTS_STORAGE_KEY } from '@/features/quiz/lib/guest-draft-claims';
 
 const { push, createGuestDraft, fetchGuestDraftProgress, getPdfPageCount } = vi.hoisted(() => ({
@@ -54,13 +55,13 @@ const messages = { en: { guestDraft: enGuest }, vi: { guestDraft: viGuest } } as
 
 function renderPage(
   locale: 'en' | 'vi' = 'en',
-  { entry }: { entry?: 'create' } = { entry: 'create' },
+  { entry, tool = 'pdf' }: { entry?: 'create'; tool?: 'pdf' | 'slides' } = { entry: 'create' },
 ) {
   // The page is static (RIN-1645): the hook reads `?entry=` from the URL at upload time.
-  window.history.replaceState(null, '', `/${locale}/try/pdf${entry ? `?entry=${entry}` : ''}`);
+  window.history.replaceState(null, '', `/${locale}/try/${tool}${entry ? `?entry=${entry}` : ''}`);
   return render(
     <NextIntlClientProvider locale={locale} messages={messages[locale]}>
-      <GuestPdfUploadPage />
+      <GuestPdfUploadPage surface={tool === 'slides' ? 'try_slides' : 'try_pdf'} />
     </NextIntlClientProvider>,
   );
 }
@@ -106,6 +107,36 @@ describe('GuestPdfUploadPage (RIN-1448)', () => {
       screen.getByText(/PDF tối đa 10 trang và 4 MB, Word và PowerPoint tối đa 20 MB/),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tạo quiz' })).toBeDisabled();
+  });
+
+  it.each([
+    ['en', 'pdf'],
+    ['vi', 'pdf'],
+    ['en', 'slides'],
+    ['vi', 'slides'],
+  ] as const)('shows readable upload guidance in %s on /try/%s', async (locale, tool) => {
+    renderPage(locale, { tool });
+    const copy = messages[locale].guestDraft.upload;
+    const picker = screen.getByRole('button', { name: copy.dropzoneLabel });
+    expect(picker.tabIndex).toBe(0);
+    expect(screen.getByText(copy.clickToUpload)).toHaveClass('text-accent-ink');
+
+    const { mb, officeMb, pages } = GUEST_DRAFT_LIMIT_COPY;
+    const hint =
+      locale === 'vi'
+        ? new RegExp(
+            `PDF tối đa ${pages} trang và ${mb} MB.*${officeMb} MB|${officeMb} MB.*PDF tối đa ${pages} trang và ${mb} MB`,
+          )
+        : new RegExp(
+            `PDF up to ${pages} pages and ${mb} MB.*${officeMb} MB|${officeMb} MB.*PDF up to ${pages} pages and ${mb} MB`,
+          );
+    expect(picker).toHaveAccessibleDescription(hint);
+
+    const file = pdf();
+    await act(async () => {
+      fireEvent.dragEnter(picker, { dataTransfer: { files: [file], types: ['Files'] } });
+    });
+    expect(screen.getByText(copy.dropHere)).toHaveClass('text-accent-ink');
   });
 
   it('renders the server copy after the widget, so the widget stays first (RIN-1498)', () => {
@@ -363,10 +394,13 @@ describe('GuestPdfUploadPage (RIN-1448)', () => {
     createGuestDraft.mockResolvedValue(processing);
     fetchGuestDraftProgress.mockResolvedValue(ready);
     renderPage();
-    await choose(pdf());
+    const filename = `${'lecture-notes-'.repeat(14)}.pdf`;
+    await choose(pdf(filename));
+    expect(screen.getByText(filename)).toHaveClass('break-words');
     fireEvent.click(await screen.findByRole('button', { name: 'Create quiz' }));
 
     expect(await screen.findByText('40% done • 3 questions')).toBeInTheDocument();
+    expect(screen.getByText(filename)).toHaveClass('break-words');
     expect(createGuestDraft).toHaveBeenCalledWith(
       expect.objectContaining({ entry: 'create', locale: 'en' }),
     );
@@ -376,6 +410,7 @@ describe('GuestPdfUploadPage (RIN-1448)', () => {
     await act(() => vi.advanceTimersByTimeAsync(2_000));
     expect(fetchGuestDraftProgress).toHaveBeenCalledWith(token);
     expect(await screen.findByText('Quiz ready • 8 questions')).toBeInTheDocument();
+    expect(screen.getByText(filename)).toHaveClass('break-words');
     expect(screen.getByRole('button', { name: 'Play now' })).toHaveFocus();
     await act(() => vi.advanceTimersByTimeAsync(800));
     expect(push).toHaveBeenCalledWith('/try/pdf/play');

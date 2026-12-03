@@ -228,3 +228,32 @@ describe.each(CASES)('$tool SEO content in $locale ($issue)', (c) => {
     expect(doc.body.textContent).not.toMatch(/adaptive|thích ứng/i);
   });
 });
+
+it.each(LOCALES)(
+  'gives separate PDF and Office limits in the list and file FAQ in %s',
+  async (locale) => {
+    const html = renderToStaticMarkup(await GuestPdfSeoContent({ locale }));
+    const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+    const seo = (locale === 'vi' ? viGuest : enGuest).seo;
+    const mb = GUEST_DRAFT_MAX_PDF_BYTES / (1024 * 1024);
+    const officeMb = OFFICE_MAX_FILE_BYTES / (1024 * 1024);
+    const limits =
+      locale === 'vi'
+        ? `PDF tối đa ${mb} MB; Word và PowerPoint tối đa ${officeMb} MB.`
+        : `PDF up to ${mb} MB; Word and PowerPoint up to ${officeMb} MB.`;
+    const faq =
+      locale === 'vi'
+        ? `PDF tối đa ${GUEST_DRAFT_MAX_PAGES} trang và ${mb} MB; Word và PowerPoint tối đa ${officeMb} MB. PDF có chữ chọn được cho kết quả tốt nhất; PDF scan dạng ảnh khó đọc hơn.`
+        : `PDF up to ${GUEST_DRAFT_MAX_PAGES} pages and ${mb} MB; Word and PowerPoint up to ${officeMb} MB. PDFs with selectable text work best; scanned image PDFs are harder to read.`;
+
+    const renderedLimits = Array.from(
+      doc.querySelectorAll('[data-testid="try-pdf-limits"] li'),
+      (li) => li.textContent,
+    );
+    expect(renderedLimits).toContain(limits);
+    const fileFaq = Array.from(doc.querySelectorAll('[data-testid="try-pdf-faq"] li')).find(
+      (li) => li.querySelector('h3')?.textContent === seo.faq.files.q,
+    );
+    expect(fileFaq?.querySelector('p')?.textContent).toBe(faq);
+  },
+);

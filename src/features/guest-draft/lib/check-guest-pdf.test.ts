@@ -42,6 +42,28 @@ describe('checkGuestPdf (RIN-1448, RIN-1786)', () => {
   });
 
   it.each([
+    { allowTrim: true, bytes: 1024, expected: 'ok' },
+    { allowTrim: false, bytes: 1024, expected: 'ok' },
+    { allowTrim: true, bytes: 4 * MB + 1, expected: 'too_large' },
+  ])(
+    'finishes a stalled PDF check with $expected ($bytes bytes, trim=$allowTrim)',
+    async ({ allowTrim, bytes, expected }) => {
+      vi.useFakeTimers();
+      try {
+        getPdfPageCount.mockImplementation(() => new Promise(() => {}));
+        const finished = vi.fn();
+        void checkGuestPdf(file('lecture.pdf', 'application/pdf', bytes), allowTrim).then(finished);
+
+        await vi.advanceTimersByTimeAsync(8_000);
+
+        expect(finished).toHaveBeenCalledExactlyOnceWith(expected);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each([
     ['notes.docx', ''],
     ['deck.pptx', ''],
     ['Lecture', DOCX_MIME],

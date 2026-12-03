@@ -13,6 +13,37 @@ const TOP_UTM_SOURCES = 10;
 const GUEST_DRAFT_SOURCES = ['pdf', 'text', 'image'] as const;
 const UTM_SOURCE_PATTERN = /^[a-z0-9._~-]{1,40}$/;
 
+const LEGACY_ROUTE_GROUPS = ['auth'] as const;
+const REPORTED_ROUTE_GROUPS = [...ROUTE_GROUPS, ...LEGACY_ROUTE_GROUPS] as const;
+const ROUTE_GROUP_DESCRIPTIONS: Record<(typeof REPORTED_ROUTE_GROUPS)[number], string> = {
+  home: 'localized home',
+  try_hub: '/try',
+  try_pdf: '/try/pdf',
+  try_photo: '/try/photo',
+  try_text: '/try/text',
+  try_slides: '/try/slides',
+  try_play: 'guest quiz player under /try/<tool>/play',
+  quiz_public: 'public quiz landing pages at /quiz/<slug>',
+  quiz_subpage: 'quiz flashcards, results and other pages under /quiz/<slug>/',
+  blog: 'blog, articles and author pages',
+  topic_hub: 'topic pages under /explore',
+  explore: 'explore landing page',
+  premium: 'Premium quiz catalog',
+  login: 'sign-in page at /login',
+  register: 'signup page at /register',
+  auth_flow: 'email verification and password recovery pages',
+  dashboard: 'learner dashboard',
+  start: 'post-sign-in starter page',
+  create: '/create tools, draft review and quiz editing',
+  personalized: 'personalized learning pages under /adaptive',
+  library: 'owned quizzes, history and attempt details, bookmarks, review and /quizzes',
+  account: 'profile, settings, credits, subscriptions, checkout and learner support',
+  static: 'about, privacy, terms, pricing, contact, help, FAQ, cookies, unsubscribe and feedback',
+  admin: 'admin pages',
+  other: 'public learner profiles, unmatched paths and unrecognized stored groups',
+  auth: 'legacy login and register loads combined before RIN-2104',
+};
+
 const COUNTED =
   'Counted by the web server itself, cookie-free: no IP, user agent, cookie id, user id or URL is stored, only daily counts per bucket. Counting started when RIN-1953 deployed (2026-11-30); earlier weeks read 0.';
 
@@ -21,8 +52,9 @@ export const TOP_FUNNEL_DEFINITIONS = {
   topFunnel: `topFunnel.weeks[]: origin page loads and guest drafts started, by the UTC ISO week of the UTC day they were counted, same weeks as weeks[]. ${COUNTED}`,
   pageLoads:
     'topFunnel.weeks[]: origin page loads, a lower bound of visits. A page load is a GET of a localised page (/vi or /en) that asked for HTML. Not counted: our own agents (rinkuzu-agent user agents), known bots and crawlers, prefetches, RSC and data requests, static assets, /api, the internal signed-out twin of a page (its public path is counted instead) and paths without a locale (they redirect to one). Only requests that reach the web server are counted: signed-out pages are cached by the CDN for 5 minutes per URL and location, so repeat views of one URL inside that time (campaign-tagged URLs included) are missing.',
-  byRouteGroup:
-    'topFunnel.weeks[]: pageLoads split by page type: home, try_hub, try_pdf, try_photo, try_text, try_slides, quiz_public, blog, topic_hub, explore, premium, auth, other (everything else). Every group is listed, 0 when none was counted; the groups add up to pageLoads.',
+  byRouteGroup: `topFunnel.weeks[] reports pageLoads by page type. ${REPORTED_ROUTE_GROUPS.map(
+    (group) => `${group} (${ROUTE_GROUP_DESCRIPTIONS[group]})`,
+  ).join(', ')}. Every group is listed, 0 when none was counted. The groups add up to pageLoads.`,
   byUtmSource:
     'topFunnel.weeks[] and guestDraftsStarted: counts by the utm_source of the URL (page loads) or of the first-touch cookie (guest drafts), lower-cased, none when absent, too long or not URL-safe. The top 10 values of the week, most first (ties by name), then one other row summing the rest; the rows add up to the total.',
   byReferrerType:
@@ -63,7 +95,7 @@ function utmKey(value: string): string {
 }
 
 function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnelWeekDto {
-  const byRouteGroup = zeros(ROUTE_GROUPS);
+  const byRouteGroup = zeros(REPORTED_ROUTE_GROUPS);
   const byReferrerType = zeros(REFERRER_CLASSES);
   const bySource = zeros(GUEST_DRAFT_SOURCES);
   const pageUtm = new Map<string, number>();
@@ -78,7 +110,11 @@ function buildWeek(isoWeek: string, rows: readonly FunnelWeekCount[]): TopFunnel
     if (row.kind === 'page_load') {
       pageLoads += row.count;
       // A group this build does not know is still a page load: it goes to `other`.
-      addListed(byRouteGroup, row.routeGroup in byRouteGroup ? row.routeGroup : 'other', row.count);
+      addListed(
+        byRouteGroup,
+        Object.hasOwn(byRouteGroup, row.routeGroup) ? row.routeGroup : 'other',
+        row.count,
+      );
       addListed(byReferrerType, row.referrerType, row.count);
       addTo(pageUtm, utmKey(row.utmSource), row.count);
     } else if (row.kind === 'guest_draft_started') {

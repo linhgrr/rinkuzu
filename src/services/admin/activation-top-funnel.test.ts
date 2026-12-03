@@ -28,12 +28,15 @@ function week(rows: FunnelWeekCount[]) {
 }
 
 describe('buildTopFunnelWeeks (RIN-1954)', () => {
-  it('counts a route group this build does not know as other', () => {
-    const built = week([row({ routeGroup: 'future_group', count: 4 })]);
-    expect(built.pageLoads).toBe(4);
-    expect(built.byRouteGroup['other']).toBe(4);
-    expect(built.byRouteGroup).not.toHaveProperty('future_group');
-  });
+  it.each(['future_group', 'constructor'])(
+    'counts the unlisted route group %s as other',
+    (routeGroup) => {
+      const built = week([row({ routeGroup, count: 4 })]);
+      expect(built.pageLoads).toBe(4);
+      expect(built.byRouteGroup['other']).toBe(4);
+      expect(Object.keys(built.byRouteGroup)).not.toContain(routeGroup);
+    },
+  );
 
   it('keeps only listed referrer types and draft sources', () => {
     const built = week([
@@ -45,6 +48,28 @@ describe('buildTopFunnelWeeks (RIN-1954)', () => {
     expect(Object.values(built.byReferrerType).every((count) => count === 0)).toBe(true);
     expect(built.guestDraftsStarted.total).toBe(3);
     expect(built.guestDraftsStarted.bySource).toEqual({ pdf: 0, text: 0, image: 0 });
+  });
+
+  it('keeps historical auth counts and reports zero login and register loads for that week', () => {
+    const built = week([row({ routeGroup: 'auth', count: 12 })]);
+    expect(built.pageLoads).toBe(12);
+    expect(built.byRouteGroup).toMatchObject({ auth: 12, login: 0, register: 0, other: 0 });
+  });
+
+  it('reports login and register loads separately in a counted week', () => {
+    const built = week([
+      row({ routeGroup: 'login', count: 7 }),
+      row({ routeGroup: 'register', count: 3 }),
+      row({ routeGroup: 'auth_flow', count: 2 }),
+    ]);
+    expect(built.pageLoads).toBe(12);
+    expect(built.byRouteGroup).toMatchObject({
+      auth: 0,
+      login: 7,
+      register: 3,
+      auth_flow: 2,
+      other: 0,
+    });
   });
 
   it('orders utm sources of equal count by name and folds unsafe values into other', () => {

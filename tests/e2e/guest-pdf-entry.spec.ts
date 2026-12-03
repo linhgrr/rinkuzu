@@ -2,6 +2,8 @@ import { writeFile } from 'node:fs/promises';
 
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
+import enGuest from '../../messages/en/guestDraft.json';
+import viGuest from '../../messages/vi/guestDraft.json';
 
 /**
  * RIN-1473: the signed-out entry points to the guest PDF trial. The landing hero pill and
@@ -76,6 +78,82 @@ test.describe('guest PDF entry points (RIN-1473) @critical-quiz', () => {
     await expect(page).toHaveURL(/\/en\/login\?callbackUrl=%2Fcreate%2Fpdf$/);
   });
 });
+
+for (const { locale, copy, unsupported } of [
+  { locale: 'en', copy: enGuest.upload, unsupported: enGuest.alerts.notPdf },
+  { locale: 'vi', copy: viGuest.upload, unsupported: viGuest.alerts.notPdf },
+]) {
+  for (const tool of ['pdf', 'slides']) {
+    test(`guest ${tool} picker opens by keyboard and wraps filenames in ${locale} (RIN-2136)`, async ({
+      page,
+    }) => {
+      const labInit = process.env['PLAYWRIGHT_LAB_INIT_SCRIPT'];
+      if (labInit) await page.addInitScript({ content: labInit });
+      await page.addInitScript(() =>
+        localStorage.setItem('rinkuzu_analytics_consent_v1', 'denied'),
+      );
+      await page.setViewportSize({ width: 320, height: 812 });
+      page.on('filechooser', () => {
+        // Enable browser interception during navigation, before either key can open the picker.
+      });
+      await page.goto(`/${locale}/try/${tool}`);
+
+      const picker = page.getByRole('button', { name: copy.dropzoneLabel });
+      const submit = page.getByRole('button', { name: copy.submit, exact: true });
+      await expect(submit).toBeDisabled();
+      await waitForHydration(page, picker);
+      await page.getByRole('heading', { level: 1 }).evaluate((heading) => {
+        heading.tabIndex = -1;
+        heading.focus();
+      });
+      await page.keyboard.press('Tab');
+      await expect(picker).toBeFocused();
+      await expect(picker).toHaveCSS('outline-style', 'solid');
+
+      const [enterChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.keyboard.press('Enter'),
+      ]);
+      await enterChooser.setFiles({
+        name: 'notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('notes'),
+      });
+      await expect(page.getByText(unsupported, { exact: true })).toBeVisible();
+      await expect(submit).toBeDisabled();
+
+      const source = await PDFDocument.create();
+      source.addPage();
+      const filename = `${'LectureNotes'.repeat(16)}.pdf`;
+      await picker.focus();
+      const [spaceChooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.keyboard.press('Space'),
+      ]);
+      await spaceChooser.setFiles({
+        name: filename,
+        mimeType: 'application/pdf',
+        buffer: Buffer.from(await source.save()),
+      });
+      await expect(submit).toBeEnabled();
+      const selected = page.getByText(filename, { exact: true });
+      await expect(selected).toBeVisible();
+      expect(
+        await selected.evaluate((label) => label.getBoundingClientRect().height),
+      ).toBeGreaterThan(20);
+      for (const width of [320, 375, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 812 });
+        expect(await selected.evaluate((label) => label.scrollWidth)).toBeLessThanOrEqual(
+          await selected.evaluate((label) => label.clientWidth),
+        );
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      }
+      await page.getByRole('button', { name: copy.removeFile }).click();
+      await expect(picker).toBeVisible();
+      await expect(submit).toBeDisabled();
+    });
+  }
+}
 
 test.describe('guest PDF trimming (RIN-2074)', { tag: '@chromium-timing' }, () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });

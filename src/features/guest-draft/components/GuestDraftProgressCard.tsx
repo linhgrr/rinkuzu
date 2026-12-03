@@ -86,7 +86,7 @@ export function GuestDraftProgressCard(props: GuestDraftProgressCardProps) {
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-neutral-900" title={label}>
+          <p className="break-words text-sm font-semibold text-ink" title={label}>
             {label}
           </p>
           {meta ? <p className="text-xs text-neutral-500">{meta}</p> : null}

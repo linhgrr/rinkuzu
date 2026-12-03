@@ -29,6 +29,14 @@ for (const locale of ['en', 'vi'] as const) {
           );
           await textbox.click();
           await page.keyboard.press('Tab');
+          if (text && width === 1280) {
+            // Leave the link itself clear but put its focus outline at the banner edge.
+            const bannerTop = await banner.evaluate((node) => node.getBoundingClientRect().top);
+            await link.evaluate((node, top) => {
+              const bottom = node.getBoundingClientRect().bottom;
+              window.scrollBy({ top: Math.ceil(bottom - top) + 1, behavior: 'instant' });
+            }, bannerTop);
+          }
           if (text) await page.keyboard.press('Tab');
 
           await expect(link).toBeFocused();

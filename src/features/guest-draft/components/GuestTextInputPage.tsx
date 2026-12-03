@@ -30,10 +30,17 @@ function revealAccountLinkOnFocus({ currentTarget: link }: FocusEvent<HTMLAnchor
   if (!link.matches(':focus-visible')) return;
 
   // The consent spacer measures the fixed banner's distance from the bottom edge.
-  // Native focus scrolling considers the link visible even when the banner covers it.
   const consentInset = document.querySelector<HTMLElement>('[data-consent-spacer]')?.offsetHeight;
-  if (consentInset && link.getBoundingClientRect().bottom >= window.innerHeight - consentInset) {
-    link.scrollIntoView({ block: 'center', inline: 'nearest' });
+  if (!consentInset) return;
+
+  const { outlineWidth, outlineOffset } = getComputedStyle(link);
+  const outline = (Number.parseFloat(outlineWidth) || 0) + (Number.parseFloat(outlineOffset) || 0);
+  if (
+    link.getBoundingClientRect().bottom + Math.max(0, outline) >
+    window.innerHeight - consentInset
+  ) {
+    // Clear the banner during keyboard focus even when the page uses smooth scrolling.
+    link.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'nearest' });
   }
 }
 

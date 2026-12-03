@@ -12,8 +12,7 @@ import { quizTextLimitState, quizTextRefusal } from '@/features/guest-draft/lib/
 import { CreateQuizErrorAlert } from '@/features/quiz/components/create/CreateQuizErrorAlert';
 import { getCreateQuizDraftErrorMessage } from '@/features/quiz/components/create/create-quiz-draft-error';
 import { PublicQuizNotice } from '@/features/quiz/components/PublicQuizNotice';
-import { QUIZ_DRAFTS_HUB_KEY } from '@/features/quiz/components/create/quiz-drafts-hub-key';
-import type { QuizDraft } from '@/features/quiz/types/quiz-draft';
+import { cacheDraftInHub } from '@/features/quiz/components/create/quiz-drafts-hub-key';
 import { Link, useRouter } from '@/i18n/navigation';
 import { useApiErrorMessage } from '@/lib/api/use-api-error';
 import { createTextQuizDraft } from '@/lib/quiz/draftApi';
@@ -85,12 +84,7 @@ export function CreateTextQuizPage() {
         createdAt: new Date().toISOString(),
         ...(draft.expiresAt ? { expiresAt: draft.expiresAt } : {}),
       });
-      // The hub may still hold its list from before this page; show the new draft at once.
-      await mutate<QuizDraft[]>(
-        QUIZ_DRAFTS_HUB_KEY,
-        (current) => [draft, ...(current ?? []).filter((item) => item.id !== draft.id)],
-        { revalidate: false },
-      );
+      await cacheDraftInHub(mutate, draft);
       toast.success(t('processingStarted'));
       push(ROUTES.CREATE_QUIZ);
     } catch (error: unknown) {

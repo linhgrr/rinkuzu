@@ -6,8 +6,10 @@ import { useRouter } from '@/i18n/navigation';
 import { useCallback, useEffect, useReducer } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslations } from 'next-intl';
+import { useSWRConfig } from 'swr';
 import { GuestPdfTrimCard } from '@/features/guest-draft/components/GuestPdfTrimCard';
 import { useCreatePdfTrim } from '@/features/quiz/hooks/useCreatePdfTrim';
+import { cacheDraftInHub } from '@/features/quiz/components/create/quiz-drafts-hub-key';
 import { useDraftStore } from '@/store/useDraftStore';
 import {
   HiOutlineUpload,
@@ -109,6 +111,7 @@ export function MobileCreateQuizPage() {
   const apiErrorMessage = useApiErrorMessage();
   const { push } = useRouter();
   const { addDraft } = useDraftStore();
+  const { mutate } = useSWRConfig();
   const consumePendingFile = usePendingQuizUploadStore((s) => s.consumeFile);
   const [state, dispatch] = useReducer(mobileCreateReducer, initialState);
   const isRedirecting = useCreateResponsiveRedirect('mobile');
@@ -236,6 +239,7 @@ export function MobileCreateQuizPage() {
         ...(draft.expiresAt ? { expiresAt: draft.expiresAt } : {}),
       });
 
+      await cacheDraftInHub(mutate, draft);
       toast.success(t('processingStarted'));
 
       // Return to the draft hub where processing progress remains visible.

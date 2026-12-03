@@ -10,9 +10,8 @@ import { Input } from '@/components/ui/Input';
 import { GuestDraftProgressCard } from '@/features/guest-draft/components/GuestDraftProgressCard';
 import { CreateQuizErrorAlert } from '@/features/quiz/components/create/CreateQuizErrorAlert';
 import { getCreateQuizDraftErrorMessage } from '@/features/quiz/components/create/create-quiz-draft-error';
-import { QUIZ_DRAFTS_HUB_KEY } from '@/features/quiz/components/create/quiz-drafts-hub-key';
+import { cacheDraftInHub } from '@/features/quiz/components/create/quiz-drafts-hub-key';
 import { PublicQuizNotice } from '@/features/quiz/components/PublicQuizNotice';
-import type { QuizDraft } from '@/features/quiz/types/quiz-draft';
 import { QuizPhotoPicker } from '@/features/quiz-images/components/QuizPhotoPicker';
 import { useQuizPhotos } from '@/features/quiz-images/hooks/useQuizPhotos';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -159,12 +158,7 @@ export function CreatePhotoQuizPage() {
         createdAt: new Date().toISOString(),
         ...(draft.expiresAt ? { expiresAt: draft.expiresAt } : {}),
       });
-      // The hub may still hold its list from before this page; show the new draft at once.
-      await mutate<QuizDraft[]>(
-        QUIZ_DRAFTS_HUB_KEY,
-        (current) => [draft, ...(current ?? []).filter((item) => item.id !== draft.id)],
-        { revalidate: false },
-      );
+      await cacheDraftInHub(mutate, draft);
       toast.success(t('processingStarted'));
       push(ROUTES.CREATE_QUIZ);
     } catch (error: unknown) {

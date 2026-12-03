@@ -5,11 +5,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PDFDocument } from 'pdf-lib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
+import { SWRConfig } from 'swr';
+import type { QuizDraft } from '@/features/quiz/types/quiz-draft';
 import { getPdfPageCount, uploadPdfViaPresignedUrl } from '@/lib/pdf';
 import { createQuizDraft } from '@/lib/quiz/draftApi';
 import { reportDropzoneRejection, reportUploadRejection } from '@/lib/upload-rejection-client';
 import { CreateQuizPage } from './CreateQuizPage';
 import { MobileCreateQuizPage } from './MobileCreateQuizPage';
+import { QUIZ_DRAFTS_HUB_KEY } from './quiz-drafts-hub-key';
 
 // RIN-991: a .txt pick showed the "corrupted PDF" copy, and a failed submit
 // put its error above a long form, ~1000px away from the button at 375px.
@@ -71,7 +74,10 @@ vi.mock('@/lib/upload-rejection-client', () => ({
   reportDropzoneRejection: vi.fn(),
 }));
 vi.mock('@/lib/quiz/draftApi', () => ({ createQuizDraft: vi.fn() }));
-vi.mock('swr', () => ({ default: () => ({ data: undefined, error: null, isLoading: false }) }));
+vi.mock('swr', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('swr')>()),
+  default: () => ({ data: undefined, error: null, isLoading: false }),
+}));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/features/quiz/components/PDFViewer', () => ({ default: () => null }));
 vi.mock('@/features/folders/components/FolderSelector', () => ({
@@ -332,10 +338,14 @@ describe.each([
     Object.defineProperty(file, 'arrayBuffer', { value: async () => bytes.buffer });
     vi.mocked(getPdfPageCount).mockResolvedValueOnce(31);
     vi.mocked(uploadPdfViaPresignedUrl).mockResolvedValueOnce({ s3Key: 'fixture.pdf' });
-    vi.mocked(createQuizDraft).mockResolvedValueOnce({ id: 'draft-1' } as Awaited<
-      ReturnType<typeof createQuizDraft>
-    >);
-    const { container, unmount } = render(<Page />);
+    const draft = { id: 'draft-1', title: 'lecture (pp. 1–30)', status: 'processing' } as QuizDraft;
+    vi.mocked(createQuizDraft).mockResolvedValueOnce(draft);
+    const cache = new Map([[QUIZ_DRAFTS_HUB_KEY, { data: [] as QuizDraft[] }]]);
+    const { container, unmount } = render(
+      <SWRConfig value={{ provider: () => cache }}>
+        <Page />
+      </SWRConfig>,
+    );
     pick(container, file);
 
     const trim = await screen.findByRole('button', { name: 'submit 1–30' });
@@ -363,6 +373,7 @@ describe.each([
     expect(createQuizDraft).toHaveBeenCalledWith(
       expect.objectContaining({ s3Key: 'fixture.pdf', title: 'lecture (pp. 1–30)' }),
     );
+    await waitFor(() => expect(cache.get(QUIZ_DRAFTS_HUB_KEY)?.data).toEqual([draft]));
     unmount();
     expect(reportUploadRejection).not.toHaveBeenCalled();
   });

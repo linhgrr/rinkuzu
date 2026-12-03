@@ -82,15 +82,43 @@ async function openReadyDropzone(page: Page) {
 
 test.describe('create from PDF error states (RIN-991)', () => {
   for (const width of [375, 1440]) {
-    test(`creates a draft from the first 30 PDF pages at ${width}px (RIN-2075)`, async ({
+    test(`shows the new draft from the first 30 PDF pages at ${width}px (RIN-2075)`, async ({
       page,
     }, testInfo) => {
       await page.setViewportSize({ width, height: 900 });
       await withAccounts(testInfo, async ({ regular }) => {
         await login(page, regular);
-        const input = await openReadyDropzone(page);
         const pdf = await PDFDocument.create();
         for (let pageNumber = 0; pageNumber < 31; pageNumber++) pdf.addPage();
+
+        const title = 'Lecture (pp. 1–30)';
+        const createdDraft = {
+          ...fakeTextDraft('docx'),
+          title,
+          source_type: 'pdf',
+          source_file_type: null,
+          status: 'processing',
+        };
+        let didCreate = false;
+        await page.route('**/api/quiz-drafts', async (route) => {
+          if (route.request().method() === 'POST') {
+            didCreate = true;
+            await route.fulfill({
+              status: 201,
+              json: { success: true, data: { draft: createdDraft } },
+            });
+          } else {
+            await route.fulfill({
+              json: { success: true, data: { drafts: didCreate ? [createdDraft] : [] } },
+            });
+          }
+        });
+
+        await page.goto('/en/create');
+        await expect(page.getByText(enCreate.noDrafts, { exact: true })).toBeVisible();
+        await page.getByRole('button', { name: enCreate.choosePdf }).click();
+        const input = page.locator('input[type="file"]');
+        await expect(input.locator('..')).toHaveAttribute('tabindex', '0');
 
         await page.route('**/api/storage/presigned-url', (route) =>
           route.fulfill({
@@ -106,17 +134,6 @@ test.describe('create from PDF error states (RIN-991)', () => {
         );
         await page.route('**/__e2e-object-storage/trim.pdf', (route) =>
           route.fulfill({ status: 200 }),
-        );
-        await page.route('**/api/quiz-drafts', (route) =>
-          route.request().method() === 'POST'
-            ? route.fulfill({
-                status: 201,
-                json: {
-                  success: true,
-                  data: { draft: { ...fakeTextDraft('docx'), source_type: 'pdf' } },
-                },
-              })
-            : route.fallback(),
         );
 
         await input.setInputFiles({
@@ -140,10 +157,14 @@ test.describe('create from PDF error states (RIN-991)', () => {
         if (!bytes) throw new Error('Expected the trimmed PDF as the upload body');
         expect((await PDFDocument.load(bytes)).getPageCount()).toBe(30);
         expect(draft.postDataJSON()).toMatchObject({
-          title: 'Lecture (pp. 1–30)',
+          title,
           file_name: 'Lecture (pp. 1–30).pdf',
         });
         await expect(page).toHaveURL(/\/en\/create$/);
+        await expect(page.getByText(title, { exact: true })).toBeVisible();
+        await expect(
+          page.getByText(enCreate.draftStatus.processing, { exact: true }),
+        ).toBeVisible();
       });
     });
   }

@@ -7,10 +7,11 @@ import { MEDIA_MAX_MD } from '@/shared/constants/breakpoints';
 import { useCallback, useEffect, useReducer, type ReactNode } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { useTranslations } from 'next-intl';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { useSession } from 'next-auth/react';
 import { GuestPdfTrimCard } from '@/features/guest-draft/components/GuestPdfTrimCard';
 import { useCreatePdfTrim } from '@/features/quiz/hooks/useCreatePdfTrim';
+import { cacheDraftInHub } from '@/features/quiz/components/create/quiz-drafts-hub-key';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/Card';
 import { PdfPanelSkeleton, RedirectPageSkeleton } from '@/components/ui/PageLoadingSkeletons';
@@ -605,6 +606,7 @@ export function CreateQuizPage() {
   const { data: session } = useSession();
   const { push, replace } = useRouter();
   const { addDraft } = useDraftStore();
+  const { mutate } = useSWRConfig();
   const consumePendingFile = usePendingQuizUploadStore((s) => s.consumeFile);
   const [state, dispatch] = useReducer(createQuizReducer, initialCreateQuizState);
   const isRedirecting = useCreateResponsiveRedirect('desktop');
@@ -747,6 +749,7 @@ export function CreateQuizPage() {
         ...(draft.expiresAt ? { expiresAt: draft.expiresAt } : {}),
       });
 
+      await cacheDraftInHub(mutate, draft);
       toast.success(t('processingStarted'));
 
       push(ROUTES.CREATE_QUIZ);

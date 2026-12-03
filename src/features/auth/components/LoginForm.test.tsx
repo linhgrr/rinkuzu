@@ -85,17 +85,24 @@ describe('LoginForm', () => {
 
   it('announces validation errors and does not submit invalid credentials', async () => {
     const user = userEvent.setup();
-    render(<LoginForm locale="en" />);
+    const { container } = render(<LoginForm locale="en" />);
 
     await user.click(screen.getByRole('button', { name: 'signInButton' }));
 
-    expect(await screen.findByText('invalidEmailFormat')).toBeInTheDocument();
-    expect(screen.getByText('passwordRequired')).toBeInTheDocument();
+    expect(await screen.findByText('invalidEmailFormat')).toHaveClass('mt-2');
+    expect(screen.getByText('passwordRequired')).toHaveClass('mt-2');
+    expect(container.querySelector('fieldset')).toHaveClass('space-y-6');
     expect(screen.getByRole('textbox', { name: 'emailAddress' })).toHaveAttribute(
       'aria-invalid',
       'true',
     );
     expect(signInMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves no reserved error slot on the empty form', () => {
+    const { container } = render(<LoginForm locale="en" />);
+
+    expect(container.querySelector('fieldset .min-h-6')).not.toBeInTheDocument();
   });
 
   it('lets the user reveal and hide their password', async () => {

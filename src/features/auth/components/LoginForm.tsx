@@ -209,7 +209,10 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
       <form className="space-y-6" onSubmit={onSubmit} noValidate>
         {!serverError && errorNotice}
 
-        <fieldset disabled={controlsDisabled} className={submitPending ? 'opacity-60' : undefined}>
+        <fieldset
+          disabled={controlsDisabled}
+          className={submitPending ? 'space-y-6 opacity-60' : 'space-y-6'}
+        >
           <div>
             <Input
               label={t('emailAddress')}
@@ -225,13 +228,11 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
               aria-describedby={errors.email ? 'email-error' : undefined}
               {...register('email')}
             />
-            <div className="min-h-6 pt-1">
-              {errors.email && (
-                <p id="email-error" className="text-xs text-red-600">
-                  {t('invalidEmailFormat')}
-                </p>
-              )}
-            </div>
+            {errors.email && (
+              <p id="email-error" className="mt-2 text-xs text-red-600">
+                {t('invalidEmailFormat')}
+              </p>
+            )}
           </div>
 
           <div>
@@ -267,15 +268,16 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
                 )}
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3">
+            <div className="flex flex-wrap items-start gap-x-3">
               {errors.password && (
-                <p id="password-error" className="text-xs text-red-600">
+                <p id="password-error" className="mt-2 text-xs text-red-600">
                   {t('passwordRequired')}
                 </p>
               )}
+              {/* The lower part of the hit area uses the existing gap before submit. */}
               <Link
                 href="/forgot-password"
-                className="ml-auto inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent"
+                className="-mb-5 ml-auto mt-2 inline-flex min-h-11 items-start pt-0.5 text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent"
               >
                 {t('forgotPassword')}
               </Link>

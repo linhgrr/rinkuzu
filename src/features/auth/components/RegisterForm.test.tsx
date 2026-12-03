@@ -243,6 +243,13 @@ describe('RegisterForm appearance', () => {
 });
 
 describe('RegisterForm field feedback', () => {
+  it('leaves no reserved error slot on the empty form', async () => {
+    const { container } = await renderRegisterForm();
+
+    expect(container.querySelector('form .min-h-6, form .min-h-9')).not.toBeInTheDocument();
+    expect(container.querySelector('fieldset')).toHaveClass('space-y-6');
+  });
+
   it('describes invalid fields with their visible validation message', async () => {
     const user = userEvent.setup();
     await renderRegisterForm();
@@ -251,7 +258,7 @@ describe('RegisterForm field feedback', () => {
     await user.type(email, 'invalid');
     await user.tab();
 
-    expect(await screen.findByText('invalidEmailFormat')).toBeVisible();
+    expect(await screen.findByText('invalidEmailFormat')).toHaveClass('mt-2');
     expect(email).toHaveAccessibleDescription('invalidEmailFormat');
   });
 

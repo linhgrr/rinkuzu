@@ -31,6 +31,7 @@
     "range": "Pages {start}–{end} of {pages} will be used.",
     "invalidStart": "Enter a whole page number from 1 to {pages}.",
     "submit": "Make a quiz from pages {start}–{end}",
+    "submitCompact": "Quiz from pages {start}–{end}",
     "signUp": "Sign up to use the whole file",
     "preparing": "Preparing pages {start}–{end}…",
     "error": "Couldn't prepare these pages. Try again or choose another file."

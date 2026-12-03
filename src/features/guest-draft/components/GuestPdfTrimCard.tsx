@@ -34,6 +34,9 @@ export function GuestPdfTrimCard({
   if (!pages) return null;
   const limit = GUEST_DRAFT_LIMIT_COPY.pages;
   const busyLabel = trimRange ? t('preparing', trimRange) : '';
+  const submitLabel = trimRange
+    ? t(trimRange.end >= 1_000 ? 'submitCompact' : 'submit', trimRange)
+    : upload('submit');
 
   return (
     <>
@@ -56,7 +59,11 @@ export function GuestPdfTrimCard({
           >
             {t('choosePages')}
           </Button>
-          <div id={rangeFieldId} hidden={!expanded} className="w-full">
+          <div
+            id={rangeFieldId}
+            hidden={!expanded}
+            className="w-full [&_[role=alert]]:leading-normal [&_[role=alert]]:text-red-700"
+          >
             {expanded && (
               <Input
                 type="number"
@@ -79,7 +86,7 @@ export function GuestPdfTrimCard({
           <Button
             disabled={trimming || !trimRange}
             onClick={() => void submit()}
-            className="min-h-11 w-full whitespace-nowrap px-4 hover:translate-y-0 sm:w-fit"
+            className="min-h-11 w-full px-4 hover:translate-y-0 sm:w-fit"
           >
             {trimming ? (
               <>
@@ -90,10 +97,8 @@ export function GuestPdfTrimCard({
                 />
                 <span aria-hidden="true">{busyLabel}</span>
               </>
-            ) : trimRange ? (
-              t('submit', trimRange)
             ) : (
-              upload('submit')
+              submitLabel
             )}
           </Button>
           <Link href={signUpHref} className={GUEST_SIGN_UP_LINK_CLASS}>

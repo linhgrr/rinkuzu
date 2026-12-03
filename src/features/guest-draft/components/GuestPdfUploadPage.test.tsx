@@ -190,6 +190,23 @@ describe('GuestPdfUploadPage (RIN-1448)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['en', 'Choose other pages', 'Start page', 'Quiz from pages 9998–10000'],
+    ['vi', 'Chọn trang khác', 'Trang bắt đầu', 'Tạo quiz trang 9998–10000'],
+  ] as const)(
+    'uses the compact label for long page ranges (%s)',
+    async (locale, pick, field, label) => {
+      getPdfPageCount.mockResolvedValue(10_000);
+      renderPage(locale);
+      await choose(pdf());
+      fireEvent.click(screen.getByRole('button', { name: pick }));
+      fireEvent.change(screen.getByRole('spinbutton', { name: field }), {
+        target: { value: '9998' },
+      });
+      expect(screen.getByRole('button', { name: label })).toBeEnabled();
+    },
+  );
+
   it('uses a shorter final range and keeps the Vietnamese suffix through retry', async () => {
     getPdfPageCount.mockResolvedValue(60);
     trimPdf

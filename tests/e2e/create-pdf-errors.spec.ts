@@ -128,6 +128,7 @@ test.describe('create from PDF error states (RIN-991)', () => {
           'href',
           '/en/subscription',
         );
+        await expect(input.locator('..')).toBeHidden();
         const [upload, draft] = await Promise.all([
           page.waitForRequest('**/__e2e-object-storage/trim.pdf'),
           page.waitForRequest(

@@ -296,7 +296,7 @@ export function MobileCreateQuizPage() {
         hidden={Boolean(trim.trimPages)}
         className={`
           relative rounded-2xl border-2 border-dashed p-8
-          flex flex-col items-center justify-center
+          ${trim.trimPages ? 'hidden' : 'flex'} flex-col items-center justify-center
             min-h-[200px] cursor-pointer transition-[background-color,border-color] duration-200
             ${isDragActive ? 'border-green-500 bg-green-50' : 'border-neutral-200 bg-white'}
             ${state.file ? 'border-green-500 bg-green-50' : ''}

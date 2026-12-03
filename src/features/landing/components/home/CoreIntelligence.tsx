@@ -16,7 +16,7 @@ export default function CoreIntelligence({ locale }: { locale: string }) {
       <div className="flex w-full shrink-0 flex-col gap-12 2xl:w-[959px] 2xl:gap-[96px]">
         {/* Header */}
         <Reveal className="flex w-full flex-col items-center gap-[20px] text-center text-white 2xl:w-[634px] 2xl:items-start 2xl:text-left">
-          <h2 className="font-unbounded font-extrabold text-4xl max-[375px]:text-[27px] xl:text-[48px] leading-[1.2] xl:leading-[1.4] w-full">
+          <h2 className="font-unbounded font-extrabold text-4xl [@media(width<375px)]:text-[27px] xl:text-[48px] leading-[1.2] xl:leading-[1.4] w-full">
             <span>{isVi ? 'NỀN TẢNG ' : 'CORE '}</span>
             <span className="text-[#fd761a]">{isVi ? 'CỐT LÕI' : 'INTELLIGENCE'}</span>
           </h2>

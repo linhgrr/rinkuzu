@@ -38,7 +38,7 @@ describe('Core Intelligence narrow layout', () => {
     const headingClasses = source.match(/<h2 className="([^"]+)"/)?.[1]?.split(' ');
 
     expect(headingClasses).toEqual(
-      expect.arrayContaining(['text-4xl', 'max-[375px]:text-[27px]', 'xl:text-[48px]']),
+      expect.arrayContaining(['text-4xl', '[@media(width<375px)]:text-[27px]', 'xl:text-[48px]']),
     );
     expect(headingClasses).not.toContain('text-[27px]');
   });

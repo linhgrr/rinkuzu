@@ -189,7 +189,9 @@ describe('RegisterForm callbackUrl', () => {
     const { RegisterForm } = await import('@/features/auth/components/RegisterForm');
     render(<RegisterForm locale="vi" onSwitchMode={onSwitchMode} />);
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'signIn' }));
+    const signInButton = screen.getByRole('button', { name: 'signIn' });
+    expect(signInButton).toHaveClass('text-accent-ink', 'hover:text-accent-ink', 'underline');
+    await userEvent.setup().click(signInButton);
 
     expect(onSwitchMode).toHaveBeenCalledWith('/quiz/nhap-mon-ai');
   });
@@ -226,17 +228,19 @@ describe('RegisterForm callbackUrl', () => {
 });
 
 describe('RegisterForm appearance', () => {
-  it('uses the locked auth colours for the submit button and links', async () => {
+  it('uses high-contrast auth text colours for the submit button and links', async () => {
     await renderRegisterForm();
 
     expect(screen.getByRole('button', { name: 'createAccountButton' })).toHaveClass(
       'bg-brand-trust',
+      'text-neutral-warm-8',
       'hover:bg-brand-trust-hover',
     );
     for (const name of ['Terms', 'Privacy', 'signIn']) {
       expect(screen.getByRole('link', { name })).toHaveClass(
-        'text-brand-trust',
-        'hover:text-brand-trust-hover',
+        'text-accent-ink',
+        'hover:text-accent-ink',
+        'underline',
       );
     }
   });

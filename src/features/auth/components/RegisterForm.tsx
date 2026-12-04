@@ -340,7 +340,7 @@ function RegisterFormContent({
               {t('agreeTermsCheckbox')}{' '}
               <Link
                 href="/terms"
-                className="font-medium text-brand-trust underline underline-offset-2 hover:text-brand-trust-hover"
+                className="font-medium text-accent-ink underline underline-offset-2 hover:text-accent-ink"
                 target="_blank"
                 rel="noopener"
               >
@@ -349,7 +349,7 @@ function RegisterFormContent({
               ·{' '}
               <Link
                 href="/privacy"
-                className="font-medium text-brand-trust underline underline-offset-2 hover:text-brand-trust-hover"
+                className="font-medium text-accent-ink underline underline-offset-2 hover:text-accent-ink"
                 target="_blank"
                 rel="noopener"
               >
@@ -372,7 +372,7 @@ function RegisterFormContent({
             aria-busy={submitPending}
             aria-label={submitPending ? t('creatingAccount') : undefined}
             size="lg"
-            className="w-full rounded-full border-0 bg-brand-trust text-white shadow-sm hover:transform-none hover:bg-brand-trust-hover"
+            className="w-full rounded-full border-0 bg-brand-trust text-neutral-warm-8 shadow-sm hover:transform-none hover:bg-brand-trust-hover"
           >
             {submitPending ? t('creatingAccount') : t('createAccountButton')}
           </Button>
@@ -403,14 +403,14 @@ function RegisterFormContent({
               <button
                 type="button"
                 onClick={() => onSwitchMode(forwardedCallback)}
-                className="-my-3 inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-brand-trust underline underline-offset-2 transition-colors hover:text-brand-trust-hover"
+                className="-my-3 inline-flex min-h-11 min-w-11 items-center justify-center font-semibold text-accent-ink underline underline-offset-2 transition-colors hover:text-accent-ink"
               >
                 {t('signIn')}
               </button>
             ) : (
               <Link
                 href={withAuthCallback(ROUTES.LOGIN, forwardedCallback)}
-                className="font-semibold text-brand-trust underline underline-offset-2 transition-colors hover:text-brand-trust-hover"
+                className="font-semibold text-accent-ink underline underline-offset-2 transition-colors hover:text-accent-ink"
               >
                 {t('signIn')}
               </Link>

@@ -277,7 +277,7 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
               {/* The lower part of the hit area uses the existing gap before submit. */}
               <Link
                 href="/forgot-password"
-                className="-mb-5 ml-auto mt-2 inline-flex min-h-11 items-start pt-0.5 text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent"
+                className="-mb-5 ml-auto mt-2 inline-flex min-h-11 items-start pt-0.5 text-sm font-semibold text-ink underline underline-offset-2 hover:text-accent-ink"
               >
                 {t('forgotPassword')}
               </Link>
@@ -309,14 +309,14 @@ function LoginFormContent({ locale, googleEnabled, onSwitchMode }: LoginFormProp
               <button
                 type="button"
                 onClick={onSwitchMode}
-                className="font-semibold text-ink underline underline-offset-2 transition-colors hover:text-accent"
+                className="font-semibold text-ink underline underline-offset-2 transition-colors hover:text-accent-ink"
               >
                 {t('createAccount')}
               </button>
             ) : (
               <Link
                 href={withAuthCallback(ROUTES.REGISTER, get('callbackUrl'))}
-                className="font-semibold text-ink underline underline-offset-2 transition-colors hover:text-accent"
+                className="font-semibold text-ink underline underline-offset-2 transition-colors hover:text-accent-ink"
               >
                 {t('createAccount')}
               </Link>

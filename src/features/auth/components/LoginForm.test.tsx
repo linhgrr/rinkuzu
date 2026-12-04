@@ -77,10 +77,16 @@ describe('LoginForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('sessionReplaced');
   });
 
-  it('uses the locked auth hover colour for forgot password', () => {
+  it('uses high-contrast hover text for the auth links', () => {
     render(<LoginForm locale="en" />);
 
-    expect(screen.getByRole('link', { name: 'forgotPassword' })).toHaveClass('hover:text-accent');
+    for (const name of ['forgotPassword', 'createAccount']) {
+      expect(screen.getByRole('link', { name })).toHaveClass(
+        'text-ink',
+        'hover:text-accent-ink',
+        'underline',
+      );
+    }
   });
 
   it('announces validation errors and does not submit invalid credentials', async () => {

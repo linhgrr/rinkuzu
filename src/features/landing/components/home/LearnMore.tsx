@@ -5,21 +5,31 @@ interface LearnMoreProps {
   locale: string;
 }
 
-const posts = [
+const vietnamesePosts = [
   {
-    slug: 'ai-powered-quiz-generation-guide',
-    en: 'How AI Transforms PDF Learning into Personalized Quizzes',
-    vi: 'AI biến tài liệu PDF thành quiz cá nhân hóa như thế nào?',
+    slug: 'tao-quiz-tu-pdf',
+    title: 'Tạo quiz từ PDF: 4 bước biến giáo trình thành đề trắc nghiệm',
   },
   {
-    slug: 'knowledge-graphs-adaptive-learning-pdfs',
-    en: "Knowledge Graphs and Bloom's Taxonomy: A Complete Guide",
-    vi: 'Đồ thị kiến thức và phân loại Bloom: Hướng dẫn toàn diện',
+    slug: 'tao-cau-hoi-trac-nghiem-tu-word-powerpoint',
+    title: 'Tạo câu hỏi trắc nghiệm từ file Word, PowerPoint bằng AI',
+  },
+] as const;
+
+const englishPosts = [
+  {
+    slug: 'pdf-to-quiz',
+    title: 'PDF to Quiz: How to Turn Your Lecture Notes Into a Practice Test',
+  },
+  {
+    slug: 'study-for-multiple-choice-exams',
+    title: 'How to Study for Multiple Choice Exams: 7 Proven Steps',
   },
 ] as const;
 
 export default function LearnMore({ locale }: LearnMoreProps) {
   const isVi = locale === 'vi';
+  const posts = isVi ? vietnamesePosts : englishPosts;
   const pages = [
     { href: '/faq', label: isVi ? 'Câu hỏi thường gặp' : 'FAQ' },
     { href: '/blog', label: 'Blog' },
@@ -42,14 +52,13 @@ export default function LearnMore({ locale }: LearnMoreProps) {
           <li key={post.slug}>
             <Link
               href={`/blog/${post.slug}`}
-              locale="en"
               className="block h-full rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors hover:border-[#ff541b] hover:bg-white/10"
             >
               <span className="text-xs font-semibold uppercase tracking-widest text-[#ff541b]">
                 {isVi ? 'Từ blog' : 'From the blog'}
               </span>
               <span className="mt-2 block text-lg font-semibold leading-snug text-white">
-                {isVi ? post.vi : post.en}
+                {post.title}
               </span>
             </Link>
           </li>

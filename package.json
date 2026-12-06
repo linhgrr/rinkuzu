@@ -239,6 +239,9 @@
     "vitest": "^5.1.0"
   },
   "overrides": {
+    "@lhci/cli": {
+      "chrome-launcher@^0.13.4": "0.15.2"
+    },
     "estimo": {
       "nanoid": "5.1.16"
     },

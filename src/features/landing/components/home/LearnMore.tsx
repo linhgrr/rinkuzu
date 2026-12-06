@@ -11,8 +11,8 @@ const vietnamesePosts = [
     title: 'Tạo quiz từ PDF: 4 bước biến giáo trình thành đề trắc nghiệm',
   },
   {
-    slug: 'tao-cau-hoi-trac-nghiem-tu-word-powerpoint',
-    title: 'Tạo câu hỏi trắc nghiệm từ file Word, PowerPoint bằng AI',
+    slug: 'on-thi-cuoi-ky-trong-1-tuan',
+    title: 'Ôn thi cuối kỳ trong 1 tuần: kế hoạch 7 ngày cho sinh viên',
   },
 ] as const;
 

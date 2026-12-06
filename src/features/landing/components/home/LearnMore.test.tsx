@@ -8,7 +8,7 @@ import LearnMore from './LearnMore';
 // premium quizzes and the articles it features in the current locale.
 
 const featuredHrefs = {
-  vi: ['/vi/blog/tao-quiz-tu-pdf', '/vi/blog/tao-cau-hoi-trac-nghiem-tu-word-powerpoint'],
+  vi: ['/vi/blog/tao-quiz-tu-pdf', '/vi/blog/on-thi-cuoi-ky-trong-1-tuan'],
   en: ['/en/blog/pdf-to-quiz', '/en/blog/study-for-multiple-choice-exams'],
 };
 

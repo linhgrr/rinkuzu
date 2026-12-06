@@ -5,7 +5,12 @@ import { locales } from '@/i18n/config';
 import LearnMore from './LearnMore';
 
 // RIN-504 AC2: the static homepage must carry crawlable links to the FAQ, the blog,
-// premium quizzes and the English articles it features.
+// premium quizzes and the articles it features in the current locale.
+
+const featuredHrefs = {
+  vi: ['/vi/blog/tao-quiz-tu-pdf', '/vi/blog/tao-cau-hoi-trac-nghiem-tu-word-powerpoint'],
+  en: ['/en/blog/pdf-to-quiz', '/en/blog/study-for-multiple-choice-exams'],
+};
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -24,20 +29,13 @@ describe.each(locales)('homepage learn-more links on /%s', (locale) => {
     return Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
   }
 
-  it('links to the faq, blog, premium quizzes and the two newest posts', () => {
+  it('links to the localized FAQ, blog index and premium quizzes', () => {
     expect(hrefs()).toEqual(
-      expect.arrayContaining([
-        `/${locale}/faq`,
-        `/${locale}/blog`,
-        `/${locale}/premium-quizzes`,
-        '/en/blog/ai-powered-quiz-generation-guide',
-        '/en/blog/knowledge-graphs-adaptive-learning-pdfs',
-      ]),
+      expect.arrayContaining([`/${locale}/faq`, `/${locale}/blog`, `/${locale}/premium-quizzes`]),
     );
   });
 
-  it('omits the retired Vietnamese article URLs', () => {
-    expect(hrefs()).not.toContain('/vi/blog/ai-powered-quiz-generation-guide');
-    expect(hrefs()).not.toContain('/vi/blog/knowledge-graphs-adaptive-learning-pdfs');
+  it('links only to the two featured articles in the current locale', () => {
+    expect(hrefs().filter((href) => href?.includes('/blog/'))).toEqual(featuredHrefs[locale]);
   });
 });

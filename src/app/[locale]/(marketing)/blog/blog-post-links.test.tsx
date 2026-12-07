@@ -22,19 +22,30 @@ vi.mock('@/lib/dashboard-factory', () => ({
   getLandingStarterHref: async (locale: string) => `/quiz/fake-${locale}-starter?entry=landing`,
 }));
 
-it.each([
-  ['vi', 'tao-quiz-tu-pdf', 'dùng thử'],
-  ['en', 'pdf-to-quiz', 'try it first'],
-])('links the /%s article directly to the localized starter quiz', async (locale, slug, label) => {
+it('links the Vietnamese PDF guide directly to the localized starter quiz', async () => {
   const { container, getByRole } = render(
-    <NextIntlClientProvider locale={locale} messages={{}}>
-      {await BlogPostPage({ params: Promise.resolve({ locale, slug }) })}
+    <NextIntlClientProvider locale="vi" messages={{}}>
+      {await BlogPostPage({ params: Promise.resolve({ locale: 'vi', slug: 'tao-quiz-tu-pdf' }) })}
     </NextIntlClientProvider>,
   );
-  const link = getByRole('link', { name: label });
-  expect(link).toHaveAttribute('href', `/${locale}/quiz/fake-${locale}-starter?entry=landing`);
+  const link = getByRole('link', { name: 'dùng thử' });
+  expect(link).toHaveAttribute('href', '/vi/quiz/fake-vi-starter?entry=landing');
   expect(link.getAttribute('rel')?.split(' ')).toContain('nofollow');
-  expect(container.querySelector(`a[href="/${locale}/try"]`)).toBeNull();
+  expect(container.querySelector('a[href="/vi/try"]')).toBeNull();
+});
+
+it('links both English PDF guide calls to action directly to the PDF tool', async () => {
+  const { getByRole } = render(
+    <NextIntlClientProvider locale="en" messages={{}}>
+      {await BlogPostPage({ params: Promise.resolve({ locale: 'en', slug: 'pdf-to-quiz' }) })}
+    </NextIntlClientProvider>,
+  );
+  for (const label of [
+    'try it free, with no account',
+    'Turn a PDF into a quiz without an account',
+  ]) {
+    expect(getByRole('link', { name: label })).toHaveAttribute('href', '/en/try/pdf?entry=blog');
+  }
 });
 
 describe.each(locales)('blog posts on /%s', (locale) => {

@@ -3,6 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { isAllowedByRule, robotsRuleFor } from '../../tests/helpers/robots-match';
 import robots from './robots';
 
+const TRAINING_CRAWLERS = [
+  'GPTBot',
+  'ClaudeBot',
+  'anthropic-ai',
+  'Claude-Web',
+  'CCBot',
+  'Google-Extended',
+  'Applebot-Extended',
+  'Bytespider',
+  'Diffbot',
+  'meta-externalagent',
+  'Amazonbot',
+  'cohere-ai',
+  'MistralAI-Training',
+];
+
 const SEARCH_CRAWLERS = [
   'OAI-SearchBot',
   'ChatGPT-User',
@@ -63,12 +79,17 @@ describe('robots', () => {
     for (const path of DISALLOWED) expect(isAllowedByRule(rule, path), path).toBe(false);
   });
 
-  it('limits the origin to one wildcard group and the search and retrieval crawlers', () => {
+  it.each(TRAINING_CRAWLERS)('%s is blocked across the site', (userAgent) => {
+    const rule = robotsRuleFor(robots(), userAgent);
+    expect(rule).toEqual({ userAgent: rule.userAgent, disallow: '/' });
+  });
+
+  it('assigns each crawler to exactly one group', () => {
     const { rules } = robots();
     const groups = Array.isArray(rules) ? rules : [rules];
     const agents = groups.flatMap(({ userAgent }) => userAgent ?? '*');
     expect(agents.map((agent) => agent.toLowerCase()).sort()).toEqual(
-      ['*', ...SEARCH_CRAWLERS].map((agent) => agent.toLowerCase()).sort(),
+      ['*', ...SEARCH_CRAWLERS, ...TRAINING_CRAWLERS].map((agent) => agent.toLowerCase()).sort(),
     );
   });
 
@@ -123,6 +144,9 @@ describe('robots', () => {
         'Allow: /',
         ...disallowLines,
         'Disallow: /api/',
+        '',
+        ...TRAINING_CRAWLERS.map((userAgent) => `User-Agent: ${userAgent}`),
+        'Disallow: /',
         '',
         `Sitemap: ${sitemap.href}`,
         '',

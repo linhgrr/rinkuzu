@@ -9,7 +9,7 @@ const QUIZ_NOT_FOUND = { code: 'not_found', status: 404 } as const;
  */
 export default function QuizNotFound() {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4">
+    <div className="flex items-center justify-center px-4 py-16 sm:py-24">
       <ErrorState error={QUIZ_NOT_FOUND} variant="page" />
     </div>
   );

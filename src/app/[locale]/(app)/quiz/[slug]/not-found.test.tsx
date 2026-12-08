@@ -19,6 +19,6 @@ describe('quiz not-found boundary (RIN-2242)', () => {
   });
 
   it('is the same boundary on the cached signed-out twin', () => {
-    expect(SignedOutQuizNotFound).toBe(QuizNotFound);
+    expect(SignedOutQuizNotFound()).toMatchObject({ type: QuizNotFound });
   });
 });

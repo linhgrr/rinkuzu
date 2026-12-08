@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { redirect } from '@/i18n/navigation';
 import { PremiumQuizSignInPrompt } from '@/features/quiz/components/PremiumQuizSignInPrompt';
@@ -75,6 +75,9 @@ export default async function SignedOutQuizPage({ params }: Props) {
     if (canonicalSlug) {
       permanentRedirect(`/${locale}/quiz/${encodeURIComponent(canonicalSlug)}`);
     }
+    // An unknown slug answers 404, not a 200 error state (RIN-2242). A quiz
+    // created later under this slug drops the cached 404 (revalidateQuizPages).
+    notFound();
   }
   if (!result.success) {
     return (

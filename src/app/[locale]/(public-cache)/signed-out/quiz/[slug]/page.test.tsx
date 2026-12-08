@@ -23,6 +23,9 @@ vi.mock('next/navigation', () => ({
   permanentRedirect: (target: string): never => {
     throw new Error(`permanentRedirect:${target}`);
   },
+  notFound: (): never => {
+    throw new Error('notFound');
+  },
 }));
 vi.mock('@/i18n/navigation', () => ({
   redirect: (target: { href: string; locale: string }): never => {
@@ -159,23 +162,33 @@ describe('signed-out quiz twin page (RIN-1647)', () => {
     await expect(render('slug-cu', 'en')).rejects.toThrow('permanentRedirect:/en/quiz/slug-moi');
   });
 
-  it.each([404, 403])(
-    'keeps the same error state for a missing or hidden quiz (%s)',
-    async (status) => {
-      getQuizForPlay.mockResolvedValue({
-        success: false,
-        code: 'not_found',
-        error: 'Quiz not found',
-        statusCode: status,
-      });
-      resolveSlugAlias.mockResolvedValue(null);
+  it('answers 404 for an unknown slug with no former-slug alias (RIN-2242)', async () => {
+    getQuizForPlay.mockResolvedValue({
+      success: false,
+      code: 'not_found',
+      error: 'Quiz not found',
+      statusCode: 404,
+    });
+    resolveSlugAlias.mockResolvedValue(null);
 
-      await expect(render('an-hoac-khong-co')).resolves.toMatchObject({
-        type: QuizPlayerClient,
-        props: { initialErrorStatus: status, initialQuiz: null, slug: 'an-hoac-khong-co' },
-      });
-    },
-  );
+    await expect(render('khong-co-quiz-nay')).rejects.toThrow('notFound');
+    expect(resolveSlugAlias).toHaveBeenCalledWith('khong-co-quiz-nay');
+  });
+
+  it('keeps the error state for a hidden quiz (403)', async () => {
+    getQuizForPlay.mockResolvedValue({
+      success: false,
+      code: 'forbidden',
+      error: 'Forbidden',
+      statusCode: 403,
+    });
+
+    await expect(render('an-di')).resolves.toMatchObject({
+      type: QuizPlayerClient,
+      props: { initialErrorStatus: 403, initialQuiz: null, slug: 'an-di' },
+    });
+    expect(resolveSlugAlias).not.toHaveBeenCalled();
+  });
 
   it('never caches a failed read: a 5xx throws', async () => {
     getQuizForPlay.mockResolvedValue({ success: false, error: 'Internal', statusCode: 500 });

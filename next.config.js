@@ -62,6 +62,27 @@ const nextConfig = {
         destination: 'https://www.rinkuzu.app/:path*',
         permanent: true,
       },
+      // RIN-2242: plain HTTP on www answers one 308 to HTTPS. Cloudflare passes the
+      // visitor's scheme as X-Forwarded-Proto through the tunnel and the access-log
+      // proxy. Only an explicit `http` on the production host redirects: the
+      // container healthcheck, local runs and CI send no such header, so they never
+      // loop. The apex rule above already sends every scheme to https://www.
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'www\\.rinkuzu\\.app',
+          },
+          {
+            type: 'header',
+            key: 'x-forwarded-proto',
+            value: 'http',
+          },
+        ],
+        destination: 'https://www.rinkuzu.app/:path*',
+        permanent: true,
+      },
       {
         source: '/:path*',
         has: [
@@ -73,14 +94,26 @@ const nextConfig = {
         destination: 'https://www.rinkuzu.app/:path*',
         permanent: true,
       },
+      // The old feature name. Unprefixed paths go straight to the default locale,
+      // so the old URL takes one hop, not two (RIN-2242).
       {
         source: '/adaptive-learning',
-        destination: '/adaptive',
+        destination: '/vi/adaptive',
         permanent: true,
       },
       {
         source: '/adaptive-learning/:path*',
-        destination: '/adaptive/:path*',
+        destination: '/vi/adaptive/:path*',
+        permanent: true,
+      },
+      {
+        source: '/:locale(vi|en)/adaptive-learning',
+        destination: '/:locale/adaptive',
+        permanent: true,
+      },
+      {
+        source: '/:locale(vi|en)/adaptive-learning/:path*',
+        destination: '/:locale/adaptive/:path*',
         permanent: true,
       },
       {

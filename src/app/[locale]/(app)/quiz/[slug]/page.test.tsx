@@ -27,7 +27,12 @@ const {
 }));
 
 vi.mock('next/headers', () => ({ headers: () => Promise.resolve(requestHeaders.current) }));
-vi.mock('next/navigation', () => ({ permanentRedirect: permanentRedirectMock }));
+vi.mock('next/navigation', () => ({
+  permanentRedirect: permanentRedirectMock,
+  notFound: (): never => {
+    throw new Error('notFound');
+  },
+}));
 vi.mock('@/i18n/navigation', () => ({
   redirect: (target: { href: string; locale: string }): never => {
     throw new Error(`redirect:${target.locale}:${target.href}`);
@@ -131,20 +136,20 @@ describe('QuizPlayerPage slug aliases', () => {
     expect(permanentRedirectMock).not.toHaveBeenCalled();
   });
 
-  it('keeps the not-found page for an unknown slug', async () => {
+  it('answers 404 for an unknown slug with no former-slug alias (RIN-2242)', async () => {
     getQuizForPlay.mockResolvedValue({ success: false, error: 'Quiz not found', statusCode: 404 });
     resolveSlugAlias.mockResolvedValue(null);
 
-    await expect(renderPage('unknown-slug')).resolves.toMatchObject({
-      props: { initialErrorStatus: 404, initialQuiz: null, slug: 'unknown-slug' },
-    });
+    await expect(renderPage('unknown-slug')).rejects.toThrow('notFound');
     expect(permanentRedirectMock).not.toHaveBeenCalled();
   });
 
   it('does not look up aliases when access is denied (403)', async () => {
     getQuizForPlay.mockResolvedValue({ success: false, error: 'Forbidden', statusCode: 403 });
 
-    await renderPage(NEW_SLUG);
+    await expect(renderPage(NEW_SLUG)).resolves.toMatchObject({
+      props: { initialErrorStatus: 403, initialQuiz: null, slug: NEW_SLUG },
+    });
     expect(resolveSlugAlias).not.toHaveBeenCalled();
   });
 });

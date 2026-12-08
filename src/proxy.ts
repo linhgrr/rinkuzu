@@ -22,6 +22,22 @@ import { ROUTES } from './shared/constants/routes';
 
 const intlMiddleware = createMiddleware(routing);
 
+const LOCALE_PREFIX = new RegExp(`^/(?:${routing.locales.join('|')})(?:/|$)`, 'u');
+
+/**
+ * RIN-2242: next-intl sends a path with no locale to the visitor's
+ * Accept-Language locale with a temporary 307. Only `/` keeps that choice
+ * (publicHomeProxy). Any other unprefixed public path is an old or typed URL:
+ * it moves for good to the default locale, so search engines consolidate it.
+ */
+function publicLocaleResponse(request: NextRequest): Response {
+  const { pathname } = request.nextUrl;
+  if (pathname === '/' || LOCALE_PREFIX.test(pathname)) return intlMiddleware(request);
+  const target = request.nextUrl.clone();
+  target.pathname = `/${routing.defaultLocale}${pathname}`;
+  return NextResponse.redirect(target, 308);
+}
+
 /**
  * Same-origin / CSRF guard.
  *
@@ -229,7 +245,7 @@ async function handleRequest(request: NextRequest, event: NextFetchEvent) {
     return response;
   }
 
-  return applySecurityHeaders(intlMiddleware(request), requestId);
+  return applySecurityHeaders(publicLocaleResponse(request), requestId);
 }
 
 /**

@@ -137,7 +137,7 @@ export class FolderRepository implements IFolderRepository {
       const folder = await FolderModel.findOneAndUpdate(
         { _id: new Types.ObjectId(folderId), owner: new Types.ObjectId(ownerId) },
         { $set: { name } },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       ).lean<FolderPersistenceRecord>();
       return folder ? FolderPersistenceMapper.toEntity(folder) : null;
     } catch (error) {

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { Types, type ClientSession, type FilterQuery } from 'mongoose';
+import { Types, type ClientSession, type QueryFilter } from 'mongoose';
 import {
   BillingOrder,
   ExternalMoneyAdjustment,
@@ -81,7 +81,7 @@ interface AttemptReceivedAggregate {
 const RELEASE_RECONCILE_LEASE = { reconcileLeaseUntil: 1, reconcileLeaseToken: 1 } as const;
 
 /** The filter half of every fenced attempt write. */
-function attemptFence(lease: AttemptLease): FilterQuery<unknown> {
+function attemptFence(lease: AttemptLease): QueryFilter<unknown> {
   return {
     _id: new Types.ObjectId(lease.attemptRef),
     reconcileLeaseToken: lease.token,
@@ -119,7 +119,7 @@ export function settlementWriters(session: ClientSession): SettlementWriters {
             rawPayloadHash: input.rawPayloadHash,
           },
         },
-        { upsert: true, new: true, session },
+        { upsert: true, returnDocument: 'after', session },
       )
         .lean<StoredPaymentTransactionPersistenceRecord>()
         .exec();
@@ -386,7 +386,7 @@ export function inboxWriters(session: ClientSession): InboxWriters {
           },
           $inc: { attemptCount: 1 },
         },
-        { new: true, sort: { nextAttemptAt: 1 }, session },
+        { returnDocument: 'after', sort: { nextAttemptAt: 1 }, session },
       )
         .lean<WebhookInboxClaimPersistenceRecord>()
         .exec();
@@ -468,7 +468,7 @@ export function fulfillmentWriters(
           },
           $inc: { fulfillmentAttemptCount: 1 },
         },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
         .lean<BillingOrderPersistenceRecord>()
         .exec();

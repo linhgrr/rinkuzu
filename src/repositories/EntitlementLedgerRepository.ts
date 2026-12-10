@@ -115,7 +115,7 @@ export class EntitlementLedgerRepository implements IEntitlementAdminRepository 
           const sequenced = await EntitlementAccount.findOneAndUpdate(
             { _id: new Types.ObjectId(accountId), user: account.user },
             { $inc: { version: 1, nextSequence: 1 } },
-            { new: true, session },
+            { returnDocument: 'after', session },
           )
             .lean<{ nextSequence: number }>()
             .exec();
@@ -193,7 +193,7 @@ export class EntitlementLedgerRepository implements IEntitlementAdminRepository 
     const sequenced = await EntitlementAccount.findOneAndUpdate(
       { user: input.user },
       { $inc: { version: 1, nextSequence: 1 } },
-      { new: true, session },
+      { returnDocument: 'after', session },
     )
       .lean<{ nextSequence: number; planId?: string; planName?: string }>()
       .exec();
@@ -294,7 +294,7 @@ export class EntitlementLedgerRepository implements IEntitlementAdminRepository 
       const account = await EntitlementAccount.findOneAndUpdate(
         { user: input.user },
         { $inc: { version: 1, nextSequence: 1 } },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
         .lean<{ nextSequence: number; currentEndAt?: Date; perpetual: boolean }>()
         .exec();

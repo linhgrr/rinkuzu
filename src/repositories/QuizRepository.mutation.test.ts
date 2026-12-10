@@ -320,7 +320,7 @@ describe('QuizRepository mutation coverage', () => {
       expect(quizModelMocks.findByIdAndUpdate).toHaveBeenCalledWith(
         QUIZ_ID,
         { title: 'Updated title' },
-        { new: true, runValidators: true },
+        { returnDocument: 'after', runValidators: true },
       );
       expect(quizModelMocks.updatePopulate).toHaveBeenCalledWith(
         'author',

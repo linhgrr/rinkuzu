@@ -1,4 +1,4 @@
-import { Schema, Types } from 'mongoose';
+import { type HydratedDocument, Schema, Types } from 'mongoose';
 import {
   MAX_OPTION_COUNT,
   MAX_OPTION_TEXT_LENGTH,
@@ -21,6 +21,21 @@ export type QuizQuestionDocument = QuizQuestionDocumentBase &
     | { type: 'single'; correctIndex: number; correctIndexes?: never }
     | { type: 'multiple'; correctIndex?: never; correctIndexes: number[] }
   );
+
+// Path validators can also run with a Query as `this` (update validators), so
+// they read the owning question defensively instead of assuming a document.
+function questionTypeOf(context: unknown): unknown {
+  return typeof context === 'object' && context !== null && 'type' in context
+    ? context.type
+    : undefined;
+}
+
+function optionCountOf(context: unknown): number {
+  if (typeof context !== 'object' || context === null || !('options' in context)) {
+    return Number.NaN;
+  }
+  return Array.isArray(context.options) ? context.options.length : Number.NaN;
+}
 
 export const QuizQuestionSchema = new Schema<QuizQuestionDocument>({
   question: {
@@ -77,13 +92,12 @@ export const QuizQuestionSchema = new Schema<QuizQuestionDocument>({
       return this.type === 'multiple';
     },
     validate: {
-      validator: function (this: QuizQuestionDocument, value: number[]) {
+      validator: function (value: number[]) {
+        const optionCount = optionCountOf(this);
         return (
-          this.type !== 'multiple' ||
+          questionTypeOf(this) !== 'multiple' ||
           (value?.length > 0 &&
-            value.every(
-              (index) => Number.isInteger(index) && index >= 0 && index < this.options.length,
-            ) &&
+            value.every((index) => Number.isInteger(index) && index >= 0 && index < optionCount) &&
             new Set(value).size === value.length)
         );
       },
@@ -104,11 +118,11 @@ export const QuizQuestionSchema = new Schema<QuizQuestionDocument>({
     default: undefined,
     validate: [
       {
-        validator: function (this: QuizQuestionDocument, optionImages: (string | undefined)[]) {
+        validator: function (optionImages: (string | undefined)[]) {
           return (
             !optionImages ||
             optionImages.length === 0 ||
-            optionImages.length === this.options.length
+            optionImages.length === optionCountOf(this)
           );
         },
         message: 'Option images array length must match options array length',
@@ -128,23 +142,26 @@ export const QuizQuestionSchema = new Schema<QuizQuestionDocument>({
   },
 });
 
-QuizQuestionSchema.pre('validate', function validateQuizQuestionOptionContent() {
-  const rawCorrectIndex = (this as { correctIndex?: number }).correctIndex;
-  const rawCorrectIndexes = (this as { correctIndexes?: number[] }).correctIndexes;
-  if (this.type === 'single' && rawCorrectIndexes !== undefined) {
-    this.invalidate('correctIndexes', 'Single-choice question cannot have correctIndexes');
-  }
-  if (this.type === 'multiple' && rawCorrectIndex !== undefined) {
-    this.invalidate('correctIndex', 'Multiple-choice question cannot have correctIndex');
-  }
-
-  this.options.forEach((option, index) => {
-    const image = this.optionImages?.[index];
-    if (
-      (typeof option !== 'string' || option.trim().length === 0) &&
-      !(typeof image === 'string' && image.trim().length > 0)
-    ) {
-      this.invalidate(`options.${index}`, 'Option requires text or an image');
+QuizQuestionSchema.pre<HydratedDocument<QuizQuestionDocument>>(
+  'validate',
+  function validateQuizQuestionOptionContent() {
+    const rawCorrectIndex = (this as { correctIndex?: number }).correctIndex;
+    const rawCorrectIndexes = (this as { correctIndexes?: number[] }).correctIndexes;
+    if (this.type === 'single' && rawCorrectIndexes !== undefined) {
+      this.invalidate('correctIndexes', 'Single-choice question cannot have correctIndexes');
     }
-  });
-});
+    if (this.type === 'multiple' && rawCorrectIndex !== undefined) {
+      this.invalidate('correctIndex', 'Multiple-choice question cannot have correctIndex');
+    }
+
+    this.options.forEach((option, index) => {
+      const image = this.optionImages?.[index];
+      if (
+        (typeof option !== 'string' || option.trim().length === 0) &&
+        !(typeof image === 'string' && image.trim().length > 0)
+      ) {
+        this.invalidate(`options.${index}`, 'Option requires text or an image');
+      }
+    });
+  },
+);

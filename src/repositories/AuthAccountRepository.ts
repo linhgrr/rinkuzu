@@ -113,7 +113,7 @@ export class AuthAccountRepository
         },
       },
       // The pre-image: it still holds the guest claim hashes this update removes (RIN-1310).
-      { new: false },
+      { returnDocument: 'before' },
     )
       .select('email role guestClaimHashes guestDraftHashes')
       .lean<AuthAccountPersistenceRecord>();
@@ -212,7 +212,7 @@ export class AuthAccountRepository
           emailVerificationExpires: 1,
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     )
       .select('email role')
       .lean<AuthAccountPersistenceRecord>();
@@ -296,7 +296,7 @@ export class AuthAccountRepository
           },
         },
       ],
-      { new: true },
+      { returnDocument: 'after', updatePipeline: true },
     )
       .select('failedLoginAttempts lockedUntil')
       .lean<Pick<AuthAccountPersistenceRecord, 'failedLoginAttempts' | 'lockedUntil'>>();
@@ -339,7 +339,7 @@ export class AuthAccountRepository
         },
         $inc: { authVersion: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     )
       .select(AUTHENTICATED_USER_FIELDS)
       .lean<AuthAccountPersistenceRecord>();
@@ -358,7 +358,7 @@ export class AuthAccountRepository
           $set: buildGoogleProfileUpdates(data),
           $inc: { authVersion: 1 },
         },
-        { new: true },
+        { returnDocument: 'after' },
       )
         .select(AUTHENTICATED_USER_FIELDS)
         .lean<AuthAccountPersistenceRecord>();
@@ -373,7 +373,7 @@ export class AuthAccountRepository
       const clearedRecord = await User.findOneAndUpdate(
         { email: data.email, ...ACTIVE_ACCOUNT_FILTER, ...UNVERIFIED_CREDENTIALS_FILTER },
         buildUnverifiedPasswordClearUpdate(data, identity),
-        { new: true },
+        { returnDocument: 'after' },
       )
         .select(AUTHENTICATED_USER_FIELDS)
         .lean<AuthAccountPersistenceRecord>();
@@ -401,7 +401,12 @@ export class AuthAccountRepository
           },
           $inc: { authVersion: 1 },
         },
-        { upsert: true, new: true, setDefaultsOnInsert: true, includeResultMetadata: true },
+        {
+          upsert: true,
+          returnDocument: 'after',
+          setDefaultsOnInsert: true,
+          includeResultMetadata: true,
+        },
       )
         .select(AUTHENTICATED_USER_FIELDS)
         .lean<ModifyResult<AuthAccountPersistenceRecord>>();
@@ -425,7 +430,7 @@ export class AuthAccountRepository
             $set: buildGoogleProfileUpdates(data),
             $inc: { authVersion: 1 },
           },
-          { new: true },
+          { returnDocument: 'after' },
         )
           .select(AUTHENTICATED_USER_FIELDS)
           .lean<AuthAccountPersistenceRecord>();

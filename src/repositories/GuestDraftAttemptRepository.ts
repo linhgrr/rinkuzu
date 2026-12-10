@@ -50,10 +50,10 @@ export class GuestDraftAttemptRepository implements IGuestDraftAttemptRepository
       .select('+guestClaimTokenHash')
       .lean<{ guestClaimTokenHash: string }[]>()
       .exec();
-    const owners = await AttemptModel.distinct<'user', Types.ObjectId>('user', {
+    const owners = (await AttemptModel.distinct('user', {
       quiz: draft,
       user: { $ne: null },
-    }).exec();
+    }).exec()) as Types.ObjectId[];
     // Progress before attempts: a retry after a crash finds no attempt left on the draft,
     // but still re-keys the claimer's progress.
     const userIds = [...new Set([claimerId, ...owners.map((owner) => owner.toHexString())])];

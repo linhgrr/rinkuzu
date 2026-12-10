@@ -712,6 +712,28 @@ describe('AuthAccountRepository', () => {
     ).resolves.toBeNull();
   });
 
+  it('rethrows a non-duplicate Google upsert error without the identity fallback lookup', async () => {
+    const writeError = new Error('write concern failed');
+    mocks.findOneAndUpdate
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce({
+        select: () => ({
+          lean: vi.fn().mockRejectedValueOnce(writeError),
+        }),
+      });
+
+    await expect(
+      new AuthAccountRepository().resolveVerifiedGoogleAccount({
+        subject: 'google-sub',
+        email: 'user@example.com',
+        now,
+        ip: '127.0.0.1',
+      }),
+    ).rejects.toBe(writeError);
+    expect(mocks.findOneAndUpdate).toHaveBeenCalledTimes(3);
+  });
+
   it('fails successful-login CAS when authVersion diverges after disable/restore', async () => {
     mocks.findOneAndUpdate.mockReturnValueOnce(queryChain(null));
 

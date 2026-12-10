@@ -66,16 +66,15 @@ function toStrictObjectId(value: string): Types.ObjectId {
 }
 
 type AttemptOwnerFilter =
-  | { user: Types.ObjectId }
-  | { guestClaimTokenHash: string; user: null }
-  | { guestEmail: string | undefined };
+  { user: Types.ObjectId } | { guestClaimTokenHash: string; user: null } | { guestEmail: string };
 
 function toAttemptOwnerFilter(owner: AttemptOwnerIdentity): AttemptOwnerFilter {
   if (owner.userId) return { user: toStrictObjectId(owner.userId) };
   // Only an unclaimed guest attempt: a claimed one has a user (and no hash).
   if (owner.guestClaimTokenHash)
     return { guestClaimTokenHash: owner.guestClaimTokenHash, user: null };
-  return { guestEmail: owner.guestEmail };
+  // AttemptOwnerIdentity guarantees a guest email once the other two are absent.
+  return { guestEmail: owner.guestEmail as string };
 }
 
 export class AttemptRepository implements IAttemptRepository {

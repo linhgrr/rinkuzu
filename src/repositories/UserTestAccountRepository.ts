@@ -17,12 +17,12 @@ export class UserTestAccountRepository implements IUserTestAccountRepository {
   ): Promise<TestAccountFlagWrite | null> {
     if (!Types.ObjectId.isValid(userId)) return null;
     await connectDB();
-    // `new: false` returns the document as it was, so the previous value comes
+    // `returnDocument: 'before'` returns the document as it was, so the previous value comes
     // from the same atomic write.
     const before = await User.findOneAndUpdate(
       { _id: new Types.ObjectId(userId) },
       { $set: { isTestAccount } },
-      { new: false, projection: { isTestAccount: 1 } },
+      { returnDocument: 'before', projection: { isTestAccount: 1 } },
     )
       .lean<TestAccountFlagRecord>()
       .exec();

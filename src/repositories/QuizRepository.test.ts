@@ -96,7 +96,7 @@ describe('QuizRepository.findUserQuizzes', () => {
     expect(quizModelMocks.findByIdAndUpdate).toHaveBeenCalledWith(
       '507f191e810c19729de860ea',
       { title: 'Updated' },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
   });
 

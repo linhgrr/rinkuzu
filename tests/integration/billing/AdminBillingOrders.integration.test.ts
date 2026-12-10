@@ -4,6 +4,7 @@ import mongoose, { Types } from 'mongoose';
 
 import {
   BillingOrder,
+  type BillingOrderRecord,
   PaymentAttempt,
   PaymentTransaction,
   PaymentWebhookInbox,
@@ -12,9 +13,9 @@ import { AdminBillingOrdersRepository } from '@/repositories/AdminBillingOrdersR
 import { integrationDatabaseUri } from '../../setup/integration-db';
 
 interface SeedOptions {
-  collectionStatus?: string;
-  fulfillmentStatus?: string;
-  settlementStatus?: string;
+  collectionStatus?: BillingOrderRecord['collectionStatus'];
+  fulfillmentStatus?: BillingOrderRecord['fulfillmentStatus'];
+  settlementStatus?: BillingOrderRecord['settlementStatus'];
   excessResolution?: string;
   receivedAmount?: number;
 }
@@ -76,7 +77,8 @@ describe('admin billing orders integration', () => {
       fulfillmentStatus: options.fulfillmentStatus ?? 'unfulfilled',
       settlementStatus: options.settlementStatus ?? 'unsettled',
       excessResolution: options.excessResolution ?? 'none',
-    });
+      // BillingOrderRecord omits excessResolution (mongoose 9 types create()).
+    } as Partial<BillingOrderRecord>);
     await PaymentAttempt.create({
       order: orderId,
       provider: 'payos',

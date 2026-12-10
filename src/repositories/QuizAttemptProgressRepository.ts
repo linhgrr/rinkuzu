@@ -293,7 +293,7 @@ async function claimOneGuestAttempt(
     },
     { $set: { user: userId, claimedAt: now }, $unset: { guestClaimTokenHash: '' } },
     {
-      new: true,
+      returnDocument: 'after',
       projection: {
         _id: 1,
         correctAnswers: 1,

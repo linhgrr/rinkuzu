@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import mongoose, { Types, type ClientSession, type FilterQuery } from 'mongoose';
+import mongoose, { Types, type ClientSession, type QueryFilter } from 'mongoose';
 import connectDB from '@/lib/mongoose';
 import User from '@/models/User';
 import PremiumQuizSubmissionModel from '@/models/PremiumQuizSubmission';
@@ -296,7 +296,7 @@ export class PremiumQuizRepository
       ? new RegExp(escapeRegexLiteral(normalizedSearch), 'i')
       : undefined;
     const filter = {
-      status: 'approved',
+      status: 'approved' as const,
       active: true,
       ...(searchPattern
         ? {
@@ -332,11 +332,11 @@ export class PremiumQuizRepository
   }
 
   private async list(
-    baseFilter: FilterQuery<PremiumQuizSubmissionDocument>,
+    baseFilter: QueryFilter<PremiumQuizSubmissionDocument>,
     options: PremiumSubmissionListOptions,
   ): Promise<PremiumSubmissionListResult> {
     await connectDB();
-    const filter: FilterQuery<PremiumQuizSubmissionDocument> = {
+    const filter: QueryFilter<PremiumQuizSubmissionDocument> = {
       ...baseFilter,
       ...(options.status === undefined ? {} : { status: options.status }),
     };
@@ -367,6 +367,9 @@ export class PremiumQuizRepository
       const result = await session.withTransaction(async () => {
         const record = await loadSubmission(submissionId, session);
         if (!record) throw new PremiumQuizError('not_found', 'Submission not found');
+        // Lean records type ids as MongoIdLike; mongoose 9 filters need the ObjectId type.
+        const sourceQuizId = record.sourceQuiz as Types.ObjectId;
+        const authorId = record.author as Types.ObjectId;
         if (record.status === 'approved') {
           return {
             submission: PremiumQuizPersistenceMapper.toSubmission(record),
@@ -393,7 +396,7 @@ export class PremiumQuizRepository
                 decidedAt: now,
               },
             },
-            { new: true, session },
+            { returnDocument: 'after', session },
           ).lean<PremiumQuizSubmissionPersistenceRecord>();
           if (!updated) throw new PremiumQuizError('conflict', 'Submission changed concurrently');
           const quizMadePublic =
@@ -416,12 +419,12 @@ export class PremiumQuizRepository
         }
         await assertQuizStillPrivate(record, session);
 
-        const priorRewardFilter: FilterQuery<PremiumQuizSubmissionDocument> = {
+        const priorRewardFilter: QueryFilter<PremiumQuizSubmissionDocument> = {
           _id: { $ne: submissionId },
           status: 'approved',
           awardedCredits: { $gt: 0 },
           $or: [
-            { sourceQuiz: record.sourceQuiz },
+            { sourceQuiz: sourceQuizId },
             ...(record.documentFingerprint
               ? [{ documentFingerprint: record.documentFingerprint }]
               : []),
@@ -436,7 +439,7 @@ export class PremiumQuizRepository
         }
 
         await PremiumQuizSubmissionModel.updateMany(
-          { sourceQuiz: record.sourceQuiz, active: true },
+          { sourceQuiz: sourceQuizId, active: true },
           { $set: { active: false } },
           { session },
         );
@@ -453,28 +456,28 @@ export class PremiumQuizRepository
               decidedAt: now,
             },
           },
-          { new: true, session },
+          { returnDocument: 'after', session },
         ).lean<PremiumQuizSubmissionPersistenceRecord>();
         if (!updated) throw new PremiumQuizError('conflict', 'Submission changed concurrently');
 
         if (awardedCredits > 0) {
           const wallet = await CreditWalletModel.findOneAndUpdate(
-            { user: record.author },
-            { $inc: { balance: awardedCredits }, $setOnInsert: { user: record.author } },
-            { upsert: true, new: true, session },
+            { user: authorId },
+            { $inc: { balance: awardedCredits }, $setOnInsert: { user: authorId } },
+            { upsert: true, returnDocument: 'after', session },
           ).lean<CreditWalletPersistenceRecord>();
           if (!wallet) throw new PremiumQuizError('conflict', 'Credit wallet update failed');
           await CreditLedgerModel.create(
             [
               {
-                user: record.author,
+                user: authorId,
                 amount: awardedCredits,
                 balanceAfter: wallet.balance,
                 type: 'submission_reward',
                 referenceType: 'premium_submission',
                 referenceId: data.submissionId,
                 idempotencyKey: `premium-approval:${data.submissionId}`,
-                note: data.note,
+                ...(data.note === undefined ? {} : { note: data.note }),
               },
             ],
             { session },
@@ -540,7 +543,7 @@ export class PremiumQuizRepository
     const updated = await PremiumQuizSubmissionModel.findOneAndUpdate(
       { _id: submissionId, snapshotHash: data.snapshotHash },
       update,
-      { new: true },
+      { returnDocument: 'after' },
     ).lean<PremiumQuizSubmissionPersistenceRecord>();
     if (!updated) throw new PremiumQuizError('conflict', 'Review no longer matches submission');
     return PremiumQuizPersistenceMapper.toSubmission(updated);
@@ -552,7 +555,7 @@ export class PremiumQuizRepository
     const wallet = await CreditWalletModel.findOneAndUpdate(
       { user },
       { $setOnInsert: { user, balance: 0 } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     ).lean<CreditWalletPersistenceRecord>();
     if (!wallet) throw new PremiumQuizError('conflict', 'Credit wallet unavailable');
     const entries = await CreditLedgerModel.find({ user })
@@ -618,7 +621,7 @@ export class PremiumQuizRepository
         const wallet = await CreditWalletModel.findOneAndUpdate(
           { user },
           { $inc: { balance: data.amount }, $setOnInsert: { user } },
-          { upsert: true, new: true, session },
+          { upsert: true, returnDocument: 'after', session },
         ).lean<CreditWalletPersistenceRecord>();
         if (!wallet) throw new PremiumQuizError('conflict', 'Credit wallet update failed');
 
@@ -691,7 +694,7 @@ export class PremiumQuizRepository
         const wallet = await CreditWalletModel.findOneAndUpdate(
           { user, balance: { $gte: 1 } },
           { $inc: { balance: -1 } },
-          { new: true, session },
+          { returnDocument: 'after', session },
         ).lean<CreditWalletPersistenceRecord>();
         if (!wallet) throw new PremiumQuizError('insufficient_credits', 'Not enough credits');
 
@@ -942,7 +945,7 @@ export class PremiumQuizRepository
           },
         },
       ],
-      { new: true },
+      { returnDocument: 'after', updatePipeline: true },
     ).select('_id');
     return Boolean(updated);
   }
@@ -996,7 +999,7 @@ export class PremiumQuizRepository
         submissionIdempotencyKey: { $exists: true },
       },
       { $set: { completedAt: now } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean<PremiumPlaySessionPersistenceRecord>();
     return record ? PremiumQuizPersistenceMapper.toSession(record) : null;
   }

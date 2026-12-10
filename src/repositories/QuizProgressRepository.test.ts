@@ -96,7 +96,7 @@ describe('QuizProgressRepository', () => {
           updatedAt: expect.any(Date),
         }),
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
     );
   });
 

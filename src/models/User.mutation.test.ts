@@ -2,16 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import User from '@/models/User';
 import { PASSWORD_MIN_LENGTH } from '@/lib/validation/auth';
 
+// mongoose 9 (kareem 3) runs pre hooks as a promise; there is no callback form.
 type DocumentPreSaveMiddleware = {
-  execPre: (
-    name: string,
-    context: InstanceType<typeof User>,
-    args: unknown[],
-    callback: (error: unknown) => void,
-  ) => void;
+  execPre: (name: string, context: InstanceType<typeof User>, args: unknown[]) => Promise<unknown>;
 };
 
-function runPreSave(doc: InstanceType<typeof User>): Promise<void> {
+async function runPreSave(doc: InstanceType<typeof User>): Promise<void> {
   const model = doc.constructor as typeof User & {
     _middleware: DocumentPreSaveMiddleware;
   };
@@ -20,15 +16,7 @@ function runPreSave(doc: InstanceType<typeof User>): Promise<void> {
     throw new Error('User model document pre-save middleware is unavailable');
   }
 
-  return new Promise((resolve, reject) => {
-    middleware.execPre('save', doc, [doc], (error: unknown) => {
-      if (error) {
-        reject(error instanceof Error ? error : new Error(String(error)));
-        return;
-      }
-      resolve();
-    });
-  });
+  await middleware.execPre('save', doc, [doc]);
 }
 
 function expectDate(value: Date | null | undefined): Date {

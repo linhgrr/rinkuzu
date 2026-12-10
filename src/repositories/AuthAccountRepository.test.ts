@@ -83,7 +83,7 @@ describe('AuthAccountRepository', () => {
         },
       }),
       // The pre-image still carries the guest claim hashes the update removes (RIN-1310).
-      { new: false },
+      { returnDocument: 'before' },
     );
     expect(mocks.findOneAndUpdate.mock.results[0]?.value.select).toHaveBeenCalledWith(
       'email role guestClaimHashes guestDraftHashes',
@@ -129,7 +129,7 @@ describe('AuthAccountRepository', () => {
           failedLoginAttempts: 0,
         }),
       }),
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -410,7 +410,7 @@ describe('AuthAccountRepository', () => {
           emailVerificationExpires: 1,
         },
       }),
-      { new: true },
+      { returnDocument: 'after' },
     );
     expect(mocks.findOneAndUpdate.mock.results[0]?.value.select).toHaveBeenCalledWith('email role');
   });
@@ -481,7 +481,7 @@ describe('AuthAccountRepository', () => {
         },
         $inc: { authVersion: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     await expect(
@@ -534,7 +534,12 @@ describe('AuthAccountRepository', () => {
         },
         $inc: { authVersion: 1 },
       }),
-      { upsert: true, new: true, setDefaultsOnInsert: true, includeResultMetadata: true },
+      {
+        upsert: true,
+        returnDocument: 'after',
+        setDefaultsOnInsert: true,
+        includeResultMetadata: true,
+      },
     );
 
     await expect(
@@ -628,7 +633,7 @@ describe('AuthAccountRepository', () => {
         $addToSet: { authIdentities: { provider: 'google', subject: 'google-sub' } },
         $inc: { authVersion: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -707,6 +712,28 @@ describe('AuthAccountRepository', () => {
     ).resolves.toBeNull();
   });
 
+  it('rethrows a non-duplicate Google upsert error without the identity fallback lookup', async () => {
+    const writeError = new Error('write concern failed');
+    mocks.findOneAndUpdate
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce(queryChain(null))
+      .mockReturnValueOnce({
+        select: () => ({
+          lean: vi.fn().mockRejectedValueOnce(writeError),
+        }),
+      });
+
+    await expect(
+      new AuthAccountRepository().resolveVerifiedGoogleAccount({
+        subject: 'google-sub',
+        email: 'user@example.com',
+        now,
+        ip: '127.0.0.1',
+      }),
+    ).rejects.toBe(writeError);
+    expect(mocks.findOneAndUpdate).toHaveBeenCalledTimes(3);
+  });
+
   it('fails successful-login CAS when authVersion diverges after disable/restore', async () => {
     mocks.findOneAndUpdate.mockReturnValueOnce(queryChain(null));
 
@@ -726,7 +753,7 @@ describe('AuthAccountRepository', () => {
         disable: 0,
       },
       expect.any(Object),
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -858,7 +885,7 @@ describe('AuthAccountRepository', () => {
           },
         },
       ],
-      { new: true },
+      { returnDocument: 'after', updatePipeline: true },
     );
     expect(mocks.findOneAndUpdate.mock.results[0]?.value.select).toHaveBeenCalledWith(
       'failedLoginAttempts lockedUntil',

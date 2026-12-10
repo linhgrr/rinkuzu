@@ -386,7 +386,7 @@ export class LearningProgressRepository implements ILearningProgressRepository {
         questionId: progress.questionId,
       },
       questionProgressUpdate(progress),
-      { new: true, upsert: true, runValidators: true },
+      { returnDocument: 'after', upsert: true, runValidators: true },
     ).lean<QuestionProgressPersistenceRecord>();
 
     if (!saved) throw new Error('Failed to save question progress');
@@ -422,7 +422,7 @@ export class LearningProgressRepository implements ILearningProgressRepository {
     const saved = await UserProgress.findOneAndUpdate(
       { userId: progress.userId },
       userProgressUpdate(progress),
-      { new: true, upsert: true, runValidators: true },
+      { returnDocument: 'after', upsert: true, runValidators: true },
     ).lean<UserProgressPersistenceRecord>();
 
     if (!saved) throw new Error('Failed to save user progress');
@@ -467,14 +467,14 @@ export class LearningProgressRepository implements ILearningProgressRepository {
             questionId: mutation.questionProgress.questionId,
           },
           questionProgressUpdate(mutation.questionProgress),
-          { new: true, upsert: true, runValidators: true, session },
+          { returnDocument: 'after', upsert: true, runValidators: true, session },
         ).lean<QuestionProgressPersistenceRecord>();
         if (!savedQuestion) throw new Error('Failed to save question progress');
 
         const savedUser = await UserProgress.findOneAndUpdate(
           { userId: mutation.userProgress.userId },
           userProgressUpdate(mutation.userProgress),
-          { new: true, upsert: true, runValidators: true, session },
+          { returnDocument: 'after', upsert: true, runValidators: true, session },
         ).lean<UserProgressPersistenceRecord>();
         if (!savedUser) throw new Error('Failed to save user progress');
 
@@ -505,7 +505,7 @@ export class LearningProgressRepository implements ILearningProgressRepository {
     const update = {
       $inc: { totalXp: -options.cost, streakFreezeCount: 1 },
     };
-    const updateOptions = { new: true, runValidators: true };
+    const updateOptions = { returnDocument: 'after' as const, runValidators: true };
 
     // Atomic eligibility + spend so concurrent purchases cannot overspend XP or exceed max freezes.
     // At most two attempts: on miss, classify; retry once only if still eligible (transient race).

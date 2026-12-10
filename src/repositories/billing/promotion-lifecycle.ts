@@ -146,7 +146,7 @@ export async function reservePromotion(input: ReservePromotionInput): Promise<vo
       ],
     },
     { $inc: { reservedCount: 1 }, $set: { financialRulesLockedAt: input.now } },
-    { new: true, session: input.session },
+    { returnDocument: 'after', session: input.session },
   )
     .lean<PromotionPersistenceRecord>()
     .exec();
@@ -171,7 +171,7 @@ export async function reservePromotion(input: ReservePromotionInput): Promise<vo
       $expr: { $lt: [{ $add: ['$reservedCount', '$redeemedCount'] }, promotion.perUserLimit] },
     },
     { $inc: { reservedCount: 1 } },
-    { new: true, session: input.session },
+    { returnDocument: 'after', session: input.session },
   ).exec();
   if (!userCounter) throw new BillingDomainError('promo_not_applicable', 'Promo is unavailable');
 
@@ -198,7 +198,7 @@ export async function reservePromotion(input: ReservePromotionInput): Promise<vo
       $unset: { releasedAt: 1, consumedAt: 1 },
       $inc: { version: 1 },
     },
-    { new: true, session: input.session },
+    { returnDocument: 'after', session: input.session },
   ).exec();
   if (!eligibility) throw new BillingDomainError('promo_not_applicable', 'Promo is unavailable');
   try {

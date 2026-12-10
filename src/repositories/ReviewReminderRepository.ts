@@ -180,7 +180,7 @@ export class ReviewReminderRepository {
     const previous = await MarketingPreference.findOneAndUpdate(
       { userId },
       { $set: { studyReminders: true, locale } },
-      { upsert: true, new: false },
+      { upsert: true, returnDocument: 'before' },
     ).lean<{ studyReminders?: boolean } | null>();
     const wasOptedIn = previous?.studyReminders === true;
     if (!wasOptedIn) {
@@ -204,7 +204,7 @@ export class ReviewReminderRepository {
     const previous = await MarketingPreference.findOneAndUpdate(
       { userId, studyReminders: true },
       { $set: { studyReminders: false } },
-      { new: false },
+      { returnDocument: 'before' },
     ).lean<{ studyReminders?: boolean } | null>();
     return previous?.studyReminders === true;
   }

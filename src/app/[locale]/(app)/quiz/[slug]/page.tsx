@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getCurrentSession } from '@/lib/auth/session';
 import { randomInt } from 'node:crypto';
 import { headers } from 'next/headers';
-import { permanentRedirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { redirect } from '@/i18n/navigation';
 import { isGuestDraftSlug } from '@/shared/constants/guest-draft';
 import { ROUTES } from '@/shared/constants/routes';
@@ -131,6 +131,8 @@ export default async function QuizPlayerPage({ params, searchParams }: QuizPageP
         `/${locale}/quiz/${encodeURIComponent(canonicalSlug)}${toQueryString(query)}`,
       );
     }
+    // An unknown slug answers 404, not a 200 error state crawlers read as a page (RIN-2242).
+    notFound();
   }
 
   if (!result.success) {

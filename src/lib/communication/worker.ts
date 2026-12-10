@@ -171,7 +171,7 @@ async function processInboundFeedback(
         clientMessageId: `inbound:${event.data.email_id}`,
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
   const references = new Set(conversation.references);
   if (inbound.message_id) references.add(inbound.message_id);
@@ -287,7 +287,7 @@ async function recordMarketingSuppression(
           },
         },
       ],
-      { upsert: true },
+      { upsert: true, updatePipeline: true },
     );
   }
 }
@@ -575,7 +575,7 @@ export async function processResendWebhook(
         },
         $inc: { attempts: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
   }
 
@@ -673,7 +673,7 @@ async function demoteUnsentInvitation(
   if (item.kind !== 'feedback_invitation' || conversation.status !== 'sent') return;
   if (item.externalEmailId) return;
   await FeedbackConversation.updateOne(
-    { _id: conversation._id, status: 'sent' },
+    { _id: conversation._id as Types.ObjectId, status: 'sent' },
     {
       $set: {
         status: 'queued',
@@ -817,7 +817,7 @@ async function processOutbox(
         ...heldBackKinds(),
       },
       leaseClaimUpdate(now, leaseToken),
-      { sort: { availableAt: 1 }, new: true },
+      { sort: { availableAt: 1 }, returnDocument: 'after' },
     );
     if (!item) break;
     try {
@@ -989,7 +989,7 @@ async function processCampaignAudience(limit: number): Promise<{ synced: number;
           ],
         },
         leaseClaimUpdate(now, leaseToken),
-        { sort: { availableAt: 1, createdAt: 1 }, new: true },
+        { sort: { availableAt: 1, createdAt: 1 }, returnDocument: 'after' },
       );
       if (!item) break;
       try {

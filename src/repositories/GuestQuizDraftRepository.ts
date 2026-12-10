@@ -121,7 +121,12 @@ export class GuestQuizDraftRepository
 {
   async create(draft: NewGuestDraft): Promise<GuestDraftRecord> {
     await connectDB();
-    const created = await GuestQuizDraftModel.create({ ...draft, status: 'processing' });
+    const { sourceFileType, ...fields } = draft;
+    const created = await GuestQuizDraftModel.create({
+      ...fields,
+      ...(sourceFileType === undefined ? {} : { sourceFileType }),
+      status: 'processing',
+    });
     return toRecord(created.toObject<StoredGuestDraft>());
   }
 

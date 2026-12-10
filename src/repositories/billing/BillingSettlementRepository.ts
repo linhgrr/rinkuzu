@@ -179,7 +179,7 @@ export class BillingSettlementRepository implements IBillingSettlementRepository
           reconcileLeaseToken: token,
         },
       },
-      { new: true, ...(sort === null ? {} : { sort }) },
+      { returnDocument: 'after', ...(sort === null ? {} : { sort }) },
     )
       .lean<PaymentAttemptPersistenceRecord>()
       .exec();

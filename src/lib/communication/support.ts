@@ -578,7 +578,7 @@ export async function updateSupportTicket(
   const ticket = await SupportTicket.findOneAndUpdate(
     { _id: requiredObjectId(ticketId, 'ticket id'), revision: input.revision },
     { $set: set, $inc: { revision: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!ticket) throw new CommunicationError('conflict', 'Ticket changed; reload and retry', 409);
   await audit(actor, 'support.status_update', 'support_ticket', ticket.id, {

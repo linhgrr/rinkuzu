@@ -82,7 +82,7 @@ export class AdminSubscriptionRepository implements IAdminSubscriptionRepository
   async updatePlan(planId: string, data: UpdateBillingPlanData): Promise<BillingPlan | null> {
     await connectDB();
     const updated = await Plan.findByIdAndUpdate(planId, data, {
-      new: true,
+      returnDocument: 'after',
       upsert: false,
       runValidators: true,
     }).lean<BillingPlanPersistenceRecord>();

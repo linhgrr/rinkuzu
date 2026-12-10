@@ -40,7 +40,7 @@ describe('ReportRepository.update', () => {
         $set: { status: 'pending' },
         $unset: { resolvedAt: 1, resolvedBy: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -63,7 +63,7 @@ describe('ReportRepository.update', () => {
           adminNotes: 'fixed',
         },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 });

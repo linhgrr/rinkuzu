@@ -223,7 +223,7 @@ describe('AdminSubscriptionRepository', () => {
     expect(mocks.planFindByIdAndUpdate).toHaveBeenCalledWith(
       planId,
       { name: 'Pro' },
-      { new: true, upsert: false, runValidators: true },
+      { returnDocument: 'after', upsert: false, runValidators: true },
     );
     await expect(repository.updatePlan('missing', { name: 'Pro' })).resolves.toBeNull();
   });

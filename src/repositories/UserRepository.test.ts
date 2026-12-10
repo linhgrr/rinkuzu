@@ -434,7 +434,7 @@ describe('UserRepository.applyAdminMutation', () => {
     expect(userModelMocks.findOneAndUpdate).toHaveBeenCalledWith(
       { _id: targetUserRecord._id, role: 'user' },
       { $set: { role: 'admin' }, $inc: { authVersion: 1 } },
-      { new: true, session: expect.anything() },
+      { returnDocument: 'after', session: expect.anything() },
     );
   });
 
@@ -488,7 +488,7 @@ describe('UserRepository.applyAdminMutation', () => {
     expect(userModelMocks.findOneAndUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ role: 'admin' }),
       { $set: { role: 'user' }, $inc: { authVersion: 1 } },
-      { new: true, session: expect.anything() },
+      { returnDocument: 'after', session: expect.anything() },
     );
   });
 
@@ -539,7 +539,7 @@ describe('UserRepository.applyAdminMutation', () => {
           emailVerificationExpires: 1,
         },
       },
-      { new: true, session: expect.anything() },
+      { returnDocument: 'after', session: expect.anything() },
     );
   });
 

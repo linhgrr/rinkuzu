@@ -801,7 +801,7 @@ describe('LearningProgressRepository progress CRUD helpers', () => {
           questionId: 'question-1',
         },
       },
-      { new: true, upsert: true, runValidators: true },
+      { returnDocument: 'after', upsert: true, runValidators: true },
     );
 
     await expect(
@@ -851,7 +851,7 @@ describe('LearningProgressRepository progress CRUD helpers', () => {
           totalXp: 100,
         }),
       },
-      { new: true, upsert: true, runValidators: true },
+      { returnDocument: 'after', upsert: true, runValidators: true },
     );
 
     await expect(
@@ -947,7 +947,7 @@ describe('LearningProgressRepository progress CRUD helpers', () => {
       streakFreezeCount: { $lt: 2 },
     },
     { $inc: { totalXp: -50, streakFreezeCount: 1 } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   ] as const;
 
   it('atomically purchases a streak freeze with eligibility predicates', async () => {

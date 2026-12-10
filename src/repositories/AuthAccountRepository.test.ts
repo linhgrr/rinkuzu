@@ -83,7 +83,7 @@ describe('AuthAccountRepository', () => {
         },
       }),
       // The pre-image still carries the guest claim hashes the update removes (RIN-1310).
-      { new: false },
+      { returnDocument: 'before' },
     );
     expect(mocks.findOneAndUpdate.mock.results[0]?.value.select).toHaveBeenCalledWith(
       'email role guestClaimHashes guestDraftHashes',
@@ -129,7 +129,7 @@ describe('AuthAccountRepository', () => {
           failedLoginAttempts: 0,
         }),
       }),
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -410,7 +410,7 @@ describe('AuthAccountRepository', () => {
           emailVerificationExpires: 1,
         },
       }),
-      { new: true },
+      { returnDocument: 'after' },
     );
     expect(mocks.findOneAndUpdate.mock.results[0]?.value.select).toHaveBeenCalledWith('email role');
   });
@@ -481,7 +481,7 @@ describe('AuthAccountRepository', () => {
         },
         $inc: { authVersion: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     await expect(
@@ -534,7 +534,12 @@ describe('AuthAccountRepository', () => {
         },
         $inc: { authVersion: 1 },
       }),
-      { upsert: true, new: true, setDefaultsOnInsert: true, includeResultMetadata: true },
+      {
+        upsert: true,
+        returnDocument: 'after',
+        setDefaultsOnInsert: true,
+        includeResultMetadata: true,
+      },
     );
 
     await expect(
@@ -628,7 +633,7 @@ describe('AuthAccountRepository', () => {
         $addToSet: { authIdentities: { provider: 'google', subject: 'google-sub' } },
         $inc: { authVersion: 1 },
       },
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -726,7 +731,7 @@ describe('AuthAccountRepository', () => {
         disable: 0,
       },
       expect.any(Object),
-      { new: true },
+      { returnDocument: 'after' },
     );
   });
 
@@ -858,7 +863,7 @@ describe('AuthAccountRepository', () => {
           },
         },
       ],
-      { new: true },
+      { returnDocument: 'after', updatePipeline: true },
     );
     expect(mocks.findOneAndUpdate.mock.results[0]?.value.select).toHaveBeenCalledWith(
       'failedLoginAttempts lockedUntil',

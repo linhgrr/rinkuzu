@@ -1,6 +1,7 @@
 import connectDB from '@/lib/mongoose';
 import Report from '@/models/Report';
-import { INDEX_HOLD_REPORT_REASONS } from '@/shared/constants/report-reason';
+import { INDEX_HOLD_REPORT_REASONS, type ReportReason } from '@/shared/constants/report-reason';
+import type { ReportStatus } from '@/shared/constants/report-status';
 import { buildPaginationMeta } from '@/lib/pagination';
 import type {
   CreateQuizPageReportData,
@@ -17,8 +18,8 @@ import { ReportPersistenceMapper } from '@/repositories/mappers/ReportPersistenc
 import type { ReportPersistenceRecord } from '@/repositories/types/ReportPersistence';
 
 interface ReportQuery {
-  status?: string;
-  reason?: string;
+  status?: ReportStatus;
+  reason?: ReportReason;
 }
 
 const INDEX_HOLD_REASONS: string[] = [...INDEX_HOLD_REPORT_REASONS];
@@ -93,7 +94,7 @@ export class ReportRepository
     await connectDB();
     return Report.countDocuments({
       status: 'pending',
-      reason: { $in: INDEX_HOLD_REASONS },
+      reason: { $in: [...INDEX_HOLD_REPORT_REASONS] },
       ...(quizId === undefined ? {} : { quizId }),
     });
   }
@@ -113,7 +114,7 @@ export class ReportRepository
         ? { $set, $unset: { resolvedAt: 1, resolvedBy: 1 } }
         : { $set };
     const record = await Report.findByIdAndUpdate(id, update, {
-      new: true,
+      returnDocument: 'after',
     }).lean<ReportPersistenceRecord>();
     return record ? ReportPersistenceMapper.toEntity(record) : null;
   }

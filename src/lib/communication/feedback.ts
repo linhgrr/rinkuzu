@@ -500,7 +500,7 @@ export async function completeFeedback(
       status: { $nin: CLOSED_FEEDBACK_STATUSES },
     },
     { $set: { status: 'completed', completedAt: new Date() }, $inc: { revision: 1 } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!conversation)
     throw new CommunicationError('conflict', 'Conversation changed or is closed', 409);
@@ -523,7 +523,7 @@ export async function applyFeedbackPreference(
       { $set: { optedOutAt: now, reason: 'user_opt_out' } },
       { upsert: true },
     );
-    const openStatuses = ['draft', ...OPEN_FEEDBACK_STATUSES];
+    const openStatuses: FeedbackStatus[] = ['draft', ...OPEN_FEEDBACK_STATUSES];
     const affected = await FeedbackConversation.find({
       userId: conversation.userId,
       status: { $in: openStatuses },

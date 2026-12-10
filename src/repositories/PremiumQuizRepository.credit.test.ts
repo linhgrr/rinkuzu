@@ -73,7 +73,7 @@ describe('PremiumQuizRepository admin credit grant', () => {
     expect(walletFindOneAndUpdateMock).toHaveBeenCalledWith(
       { user: new Types.ObjectId(USER_ID) },
       { $inc: { balance: 5 }, $setOnInsert: { user: new Types.ObjectId(USER_ID) } },
-      expect.objectContaining({ upsert: true, new: true }),
+      expect.objectContaining({ upsert: true, returnDocument: 'after' }),
     );
     expect(ledgerCreateMock).toHaveBeenCalledWith(
       [

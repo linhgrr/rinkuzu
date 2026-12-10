@@ -4,6 +4,7 @@ import mongoose, { Types } from 'mongoose';
 
 import {
   BillingOrder,
+  type BillingOrderRecord,
   EntitlementAccount,
   EntitlementAdjustment,
   EntitlementGrant,
@@ -122,7 +123,8 @@ describe('entitlement never outlives the money', () => {
       fullyCollectedAt: receivedAmount >= PRICE ? new Date() : undefined,
       fulfillmentNextAttemptAt: new Date(Date.now() - 1_000),
       providerPaidAt: new Date(),
-    });
+      // BillingOrderRecord omits the fields the fulfillment path adds later (mongoose 9 types create()).
+    } as Partial<BillingOrderRecord>);
     await PaymentAttempt.create({
       _id: attemptId,
       order: orderId,

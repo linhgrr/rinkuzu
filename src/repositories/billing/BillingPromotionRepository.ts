@@ -96,7 +96,7 @@ export class BillingPromotionRepository implements IBillingPromotionRepository {
     const promotion = await Promotion.findOneAndUpdate(
       { _id: id, archivedAt: { $exists: false } },
       { $set: { active: false, archivedAt: new Date() }, $inc: { version: 1 } },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     )
       .lean<PromotionPersistenceRecord>()
       .exec();

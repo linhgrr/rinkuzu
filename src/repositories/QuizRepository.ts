@@ -1,6 +1,6 @@
 import connectDB from '@/lib/mongoose';
 import { logger } from '@/lib/logger';
-import QuizModel from '@/models/Quiz';
+import QuizModel, { type QuizDocument } from '@/models/Quiz';
 import FolderQuiz from '@/models/FolderQuiz';
 import UserModel from '@/models/User';
 import type { Quiz, QuizQuestionContent } from '@/entities/Quiz';
@@ -29,7 +29,7 @@ import type {
   RepositoryPaginationOptions,
 } from '@/interfaces/repositories/types';
 import { buildPaginationMeta } from '@/lib/pagination';
-import mongoose, { Types, type FilterQuery, type PipelineStage } from 'mongoose';
+import mongoose, { Types, type QueryFilter, type PipelineStage } from 'mongoose';
 import { QuizPersistenceMapper } from '@/repositories/mappers/QuizPersistenceMapper';
 import type {
   QuizMetadataPersistenceRecord,
@@ -219,7 +219,7 @@ function buildFolderPlacementStages(ownerId: Types.ObjectId): PipelineStage[] {
 }
 
 function buildPaginatedQuizListPipeline(
-  filter: FilterQuery<QuizPersistenceRecord>,
+  filter: QueryFilter<QuizPersistenceRecord>,
   options: PaginatedQuizListPipelineOptions,
 ): PipelineStage[] {
   return [
@@ -240,7 +240,7 @@ function buildPaginatedQuizListPipeline(
 }
 
 async function findPaginatedQuizList(
-  filter: FilterQuery<QuizPersistenceRecord>,
+  filter: QueryFilter<QuizPersistenceRecord>,
   options: PaginatedQuizListQueryOptions,
 ): Promise<PaginatedRepositoryResult<Quiz>> {
   const { page, limit, placementOwnerId, projection } = options;
@@ -311,9 +311,9 @@ async function mapQuizWithOwnerPlacement(record: QuizPersistenceRecord): Promise
   };
 }
 
-function toPersistenceFilter(filter: QuizFindFilter): FilterQuery<QuizPersistenceRecord> {
+function toPersistenceFilter(filter: QuizFindFilter): QueryFilter<QuizPersistenceRecord> {
   const { excludeAuthor, personalDataFlagged, ...rest } = filter;
-  const normalizedFilter: FilterQuery<QuizPersistenceRecord> = { ...rest };
+  const normalizedFilter: QueryFilter<QuizPersistenceRecord> = { ...rest };
   if (personalDataFlagged) normalizedFilter['contentFlags.personalData'] = true;
 
   if (
@@ -536,7 +536,7 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
     const { folder, ...quizFields } = quizData;
     if (!hasFolderCommand) {
       const record = await QuizModel.findByIdAndUpdate(id, quizFields, {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       })
         .populate('author', 'email name displayName avatar')
@@ -549,7 +549,7 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
       // error, and a captured outer variable keeps the losing attempt's value.
       const record = await session.withTransaction(async () => {
         const updated = await QuizModel.findByIdAndUpdate(id, quizFields, {
-          new: true,
+          returnDocument: 'after',
           runValidators: true,
           session,
         })
@@ -705,10 +705,12 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
         pagination: buildPaginationMeta(page, limit, totals[0]?.total ?? 0),
       };
     }
+    // Persistence records type ids as MongoIdLike; mongoose 9 types filters by the model.
+    const modelFilter = normalizedFilter as QueryFilter<QuizDocument>;
     const totalPromise =
       Object.keys(normalizedFilter).length === 0
-        ? QuizModel.countDocuments(normalizedFilter, { hint: '_id_' })
-        : QuizModel.countDocuments(normalizedFilter);
+        ? QuizModel.countDocuments(modelFilter, { hint: '_id_' })
+        : QuizModel.countDocuments(modelFilter);
     const [records, total] = await Promise.all([
       QuizModel.aggregate<QuizPersistenceRecord>(
         buildCompactQuizPipeline(normalizedFilter, {
@@ -756,7 +758,7 @@ export class QuizRepository implements IQuizRepository, IDashboardQuizRepository
   ): Promise<PaginatedRepositoryResult<Quiz>> {
     await connectDB();
 
-    const filter: FilterQuery<QuizPersistenceRecord> = {
+    const filter: QueryFilter<QuizPersistenceRecord> = {
       author: Types.ObjectId.isValid(userId) ? new Types.ObjectId(userId) : userId,
     };
     return findPaginatedQuizList(filter, {

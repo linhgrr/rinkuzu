@@ -35,7 +35,7 @@ const QuizIndexHoldSchema = new Schema<QuizIndexHoldDocument>(
   { _id: false },
 );
 
-interface QuizDocument extends Document {
+export interface QuizDocument extends Document {
   title: string;
   description?: string;
   author: Types.ObjectId;

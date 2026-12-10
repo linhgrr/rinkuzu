@@ -33,7 +33,7 @@ export class QuizProgressRepository implements IQuizProgressRepository {
           updatedAt: new Date(),
         },
       },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
     ).lean<QuizProgressPersistenceRecord>();
 
     if (!progress) {

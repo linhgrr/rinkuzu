@@ -1,7 +1,7 @@
-import mongoose, { Types, type ClientSession, type FilterQuery } from 'mongoose';
+import mongoose, { Types, type ClientSession, type QueryFilter } from 'mongoose';
 import connectDB from '@/lib/mongoose';
 import { logger } from '@/lib/logger';
-import User from '@/models/User';
+import User, { type UserDocument } from '@/models/User';
 import AdminMutationFence from '@/models/AdminMutationFence';
 import type { PublicProfileUser, User as UserEntity } from '@/entities/User';
 import {
@@ -205,12 +205,12 @@ export class UserRepository implements IUserRepository, IRecentUserRepository {
     const { page, limit } = options;
     const skip = (page - 1) * limit;
 
-    const query: FilterQuery<UserPersistenceRecord> = {};
+    const query: QueryFilter<UserDocument> = {};
     if (options.search) {
       query.email = { $regex: escapeRegexLiteral(options.search), $options: 'i' };
     }
     if (options.role) {
-      query.role = options.role;
+      query.role = options.role as UserDocument['role'];
     }
     if (
       options.disable === ACCOUNT_DISABLE_ACTIVE ||
@@ -332,7 +332,7 @@ export class UserRepository implements IUserRepository, IRecentUserRepository {
         $inc: { revision: 1 },
         $set: { updatedAt: new Date() },
       },
-      { new: true, session },
+      { returnDocument: 'after', session },
     ).lean<{ _id: string; revision: number; updatedAt: Date }>();
 
     if (
@@ -392,14 +392,14 @@ export class UserRepository implements IUserRepository, IRecentUserRepository {
 
       const updated = await User.findOneAndUpdate(
         {
-          _id: targetRecord._id,
+          _id: targetRecord._id as Types.ObjectId,
           role: targetRecord.role,
         },
         {
           $set: { role: mutation.role },
           $inc: { authVersion: 1 },
         },
-        { new: true, session },
+        { returnDocument: 'after', session },
       )
         .select(USER_ENTITY_PROJECTION)
         .lean<UserPersistenceRecord>();
@@ -475,9 +475,9 @@ export class UserRepository implements IUserRepository, IRecentUserRepository {
           };
 
     const transitioned = await User.findOneAndUpdate(
-      { _id: targetRecord._id, disable: opposite },
+      { _id: targetRecord._id as Types.ObjectId, disable: opposite },
       updateDoc,
-      { new: true, session },
+      { returnDocument: 'after', session },
     )
       .select(USER_ENTITY_PROJECTION)
       .lean<UserPersistenceRecord>();

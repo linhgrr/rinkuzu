@@ -683,7 +683,7 @@ export class BillingOrderRepository implements IBillingOrderRepository {
     const counter = await BillingCounter.findOneAndUpdate(
       { _id: 'payos-order-code' },
       { $inc: { value: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: false, session },
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: false, session },
     )
       .lean<{ value: number }>()
       .exec();

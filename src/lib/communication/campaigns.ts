@@ -154,7 +154,7 @@ export async function updateMarketingPreferences(
             ...(input.locale ? { locale: input.locale } : {}),
           },
         },
-        { upsert: true, new: true, session: dbSession },
+        { upsert: true, returnDocument: 'after', session: dbSession },
       );
       if (events.length) {
         await MarketingConsentEvent.insertMany(
@@ -324,7 +324,7 @@ export async function updateCampaign(
       },
       $inc: { revision: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!campaign)
     throw new CommunicationError('conflict', 'Only the current draft can be edited', 409);
@@ -508,7 +508,7 @@ export async function scheduleCampaign(
       $set: { status: 'scheduled', scheduledAt, resendBroadcastId: null },
       $inc: { revision: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!claimed) throw new CommunicationError('conflict', 'Campaign changed; reload and retry', 409);
 
@@ -530,7 +530,7 @@ export async function scheduleCampaign(
         resendBroadcastId: null,
       },
       { $set: { resendBroadcastId: broadcastId } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!persisted) {
       await cancelBroadcast(broadcastId);
@@ -581,7 +581,7 @@ export async function cancelCampaign(
       $set: { status: 'cancelled', stoppedAt: new Date(), stopReason: reason },
       $inc: { revision: 1 },
     },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!campaign) throw new CommunicationError('conflict', 'Campaign cannot be cancelled', 409);
   if (campaign.resendBroadcastId) {

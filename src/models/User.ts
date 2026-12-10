@@ -10,7 +10,7 @@ import { canonicalizeEmail } from '@/shared/email/canonical-email';
 import { USER_ROLES, type UserRole } from '@/shared/constants/user-role';
 import { POST_SIGN_IN_PAGES, type PostSignInPage } from '@/shared/constants/post-signin-pages';
 
-interface UserDocument extends Document {
+export interface UserDocument extends Document {
   email: string;
   password?: string;
   name?: string;
@@ -212,11 +212,10 @@ UserSchema.index(
     },
   },
 );
-UserSchema.pre('save', function (next) {
+UserSchema.pre('save', function stampPasswordChange() {
   if (this.isModified('password') && this.password) {
     this.passwordChangedAt = new Date();
   }
-  next();
 });
 
 const User =

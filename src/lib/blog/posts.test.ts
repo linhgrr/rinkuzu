@@ -75,7 +75,7 @@ describe('blog post queries', () => {
       expect.arrayContaining([
         {
           paths: { en: '/blog/ai-powered-quiz-generation-guide' },
-          lastModified: '2026-03-27',
+          lastModified: '2026-12-12',
         },
         {
           paths: { en: '/blog/knowledge-graphs-adaptive-learning-pdfs' },

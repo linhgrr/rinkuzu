@@ -48,6 +48,18 @@ it('links both English PDF guide calls to action directly to the PDF tool', asyn
   }
 });
 
+it('opens the guest text quiz tool from the AI guide’s first paragraph', async () => {
+  const params = Promise.resolve({ locale: 'en', slug: 'ai-powered-quiz-generation-guide' });
+  const { container, getByRole } = render(
+    <NextIntlClientProvider locale="en" messages={{}}>
+      {await BlogPostPage({ params })}
+    </NextIntlClientProvider>,
+  );
+  const link = getByRole('link', { name: "RinKuzu's free text-to-quiz tool" });
+  expect(link).toHaveAttribute('href', '/en/try/text?entry=blog');
+  expect(container.querySelector('[data-rich-text="document"] p')).toContainElement(link);
+});
+
 describe.each(locales)('blog posts on /%s', (locale) => {
   const posts =
     locale === 'vi'

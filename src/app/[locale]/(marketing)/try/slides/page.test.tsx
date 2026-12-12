@@ -35,13 +35,19 @@ describe('/try/slides page (RIN-1788)', () => {
     });
   });
 
-  it.each([
-    ['vi', viGuest, /tạo câu hỏi trắc nghiệm từ slide powerpoint/i],
-    ['en', enGuest, /multiple-choice quiz from powerpoint slides/i],
-  ] as const)('builds the %s title, description and h1 around the keyword', (_l, messages, kw) => {
-    expect(messages.slidesMeta.title).toMatch(kw);
-    expect(messages.slidesMeta.description).toMatch(kw);
-    expect(messages.upload.slidesTitle).toMatch(kw);
+  it('builds the vi title, description and h1 around the keyword', () => {
+    const keyword = /tạo câu hỏi trắc nghiệm từ slide powerpoint/i;
+    expect(viGuest.slidesMeta.title).toMatch(keyword);
+    expect(viGuest.slidesMeta.description).toMatch(keyword);
+    expect(viGuest.upload.slidesTitle).toMatch(keyword);
+  });
+
+  it('targets slides-to-quiz searches in en metadata and keeps the PowerPoint h1', () => {
+    expect(enGuest.slidesMeta.title).toMatch(/slides to quiz maker/i);
+    expect(enGuest.slidesMeta.description).toMatch(/powerpoint to quiz maker/i);
+    expect(enGuest.slidesMeta.title).toMatch(/no account/i);
+    expect(enGuest.slidesMeta.description).toMatch(/no account/i);
+    expect(enGuest.upload.slidesTitle).toMatch(/multiple-choice quiz from powerpoint slides/i);
   });
 
   it('mounts the guest uploader on the try_slides surface with the SEO copy under it', async () => {

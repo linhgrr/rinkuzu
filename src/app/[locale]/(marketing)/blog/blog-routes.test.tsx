@@ -51,6 +51,7 @@ vi.mock('@/lib/blog/content', async (importOriginal) => {
 });
 
 const AI_GUIDE = 'ai-powered-quiz-generation-guide';
+const AI_GUIDE_TITLE = 'AI Quiz Generator from Notes: How It Works, Free to Try';
 const KNOWLEDGE_GRAPHS = 'knowledge-graphs-adaptive-learning-pdfs';
 
 const renderIn = (locale: string, element: ReactElement | null) =>
@@ -76,12 +77,12 @@ describe('blog routes from content/blog', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'How AI Transforms PDF Learning into Personalized Quizzes',
+          name: AI_GUIDE_TITLE,
         }),
       ).toBeInTheDocument();
       expect(screen.getByText('AI in Education')).toBeInTheDocument();
       expect(screen.getByText('March 27, 2026 · 9 min read')).toBeInTheDocument();
-      expect(screen.getByText('AI & PDFs')).toBeInTheDocument();
+      expect(screen.getByText('AI quiz generator')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'RinKuzu Team' })).toHaveAttribute(
         'href',
         `/${locale}/blog/authors/rinkuzu-team`,
@@ -106,7 +107,7 @@ describe('blog routes from content/blog', () => {
     );
 
     expect(screen.getByText('March 20, 2026 · 10 min read')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /← How AI Transforms PDF Learning/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /← AI Quiz Generator from Notes/ })).toHaveAttribute(
       'href',
       `/en/blog/${AI_GUIDE}`,
     );
@@ -122,10 +123,7 @@ describe('blog routes from content/blog', () => {
   it.each([
     {
       locale: 'en',
-      titles: [
-        'How AI Transforms PDF Learning into Personalized Quizzes',
-        "Knowledge Graphs and Bloom's Taxonomy: A Complete Guide",
-      ],
+      titles: [AI_GUIDE_TITLE, "Knowledge Graphs and Bloom's Taxonomy: A Complete Guide"],
       meta: 'March 27, 2026 · 8 min read',
     },
     {

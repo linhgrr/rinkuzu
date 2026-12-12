@@ -108,8 +108,8 @@
     "description": "Free text to quiz generator: paste your notes or a reading, Rin writes up to 10 personalized multiple-choice questions and you play them right away. No account needed."
   },
   "slidesMeta": {
-    "title": "Make a Multiple-Choice Quiz from PowerPoint Slides | RinKuzu",
-    "description": "Make a multiple-choice quiz from PowerPoint slides for free: upload a .pptx or Word file, Rin writes up to 10 personalized questions and you play them right away. No account needed."
+    "title": "Free Slides to Quiz Maker (PowerPoint), No Account | RinKuzu",
+    "description": "Free PowerPoint to quiz maker: upload lecture slides (.pptx) or a Word file. Rin writes up to 10 personalized multiple-choice questions. No account."
   },
   "text": {
     "badge": "No account needed",
@@ -329,8 +329,8 @@
     "dismiss": "Dismiss saved result notice"
   },
   "photoMeta": {
-    "title": "Make a Quiz from Photos of Your Notes or Book | RinKuzu",
-    "description": "Make a quiz from photos: take or choose 1–5 photos of a textbook page, notes or slides. Rin reads the text, writes up to 10 personalized multiple-choice questions and you play them right away. No account needed."
+    "title": "Free Quiz from Photos of Notes, No Account | RinKuzu",
+    "description": "Free photo to quiz maker: snap 1–5 photos of notes, a textbook page or slides. Rin writes up to 10 personalized multiple-choice questions. No account."
   },
   "photo": {
     "badge": "No account needed",

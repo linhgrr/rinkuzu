@@ -35,13 +35,17 @@ describe('/try/photo page (RIN-1793, RIN-1795)', () => {
     expect(languages['x-default']).toMatch(/\/vi\/try\/photo$/);
   });
 
-  // The keyword in each locale's title and description; vi also in the h1 (the query is Vietnamese-first).
-  it.each([
-    ['vi', viGuest, /tạo câu hỏi trắc nghiệm từ ảnh/i],
-    ['en', enGuest, /quiz from photos/i],
-  ] as const)('builds the %s title and description around the keyword', (_l, messages, kw) => {
-    expect(messages.photoMeta.title).toMatch(kw);
-    expect(messages.photoMeta.description).toMatch(kw);
+  it('builds the vi title and description around the keyword', () => {
+    const keyword = /tạo câu hỏi trắc nghiệm từ ảnh/i;
+    expect(viGuest.photoMeta.title).toMatch(keyword);
+    expect(viGuest.photoMeta.description).toMatch(keyword);
+  });
+
+  it('targets photo-to-quiz searches in en metadata and advertises no account', () => {
+    expect(enGuest.photoMeta.title).toMatch(/quiz from photos/i);
+    expect(enGuest.photoMeta.description).toMatch(/photo to quiz maker/i);
+    expect(enGuest.photoMeta.title).toMatch(/no account/i);
+    expect(enGuest.photoMeta.description).toMatch(/no account/i);
   });
 
   it('puts the Vietnamese keyword in the h1', () => {

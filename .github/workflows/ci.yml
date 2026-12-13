@@ -74,7 +74,7 @@ jobs:
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
 
       - name: Lint workflows
-        uses: devops-actions/actionlint@467e2ce19b2310e93c9ffa0b50fe31f86b5a7f23
+        uses: devops-actions/actionlint@1127887bc5b38beddaafc906b5f293430ef6d255
 
   policy:
     name: Fail-closed policy

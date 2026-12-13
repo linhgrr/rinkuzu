@@ -196,7 +196,7 @@
     "@redocly/cli": "2.83.0",
     "@size-limit/preset-app": "^13.1.1",
     "@stryker-mutator/api": "9.6.1",
-    "@stryker-mutator/core": "9.6.1",
+    "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "9.6.1",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/typography": "^0.5.19",

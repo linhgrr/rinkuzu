@@ -30,7 +30,7 @@ test('serves reciprocal hreflang in both PDF guides and in the sitemap', async (
   const expectedPaths = {
     en: englishPdfGuide,
     vi: vietnamesePdfGuide,
-    'x-default': vietnamesePdfGuide,
+    'x-default': englishPdfGuide,
   };
 
   for (const path of [englishPdfGuide, vietnamesePdfGuide]) {

@@ -6,6 +6,7 @@ import NextAuth from 'next-auth';
 import type { NextFetchEvent } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import authConfig from './auth.config';
+import { pickRootLocale } from './i18n/root-locale';
 import { routing } from './i18n/routing';
 import { countPageLoad } from './lib/analytics/funnel-counter';
 import { isRscOrPrefetchRequest, usesSecureAuthCookie } from './lib/auth/session-cookie';
@@ -25,15 +26,25 @@ const intlMiddleware = createMiddleware(routing);
 const LOCALE_PREFIX = new RegExp(`^/(?:${routing.locales.join('|')})(?:/|$)`, 'u');
 
 /**
- * RIN-2242: next-intl sends a path with no locale to the visitor's
- * Accept-Language locale with a temporary 307. Only `/` keeps that choice
- * (publicHomeProxy). Any other unprefixed public path is an old or typed URL:
- * it moves for good to the default locale, so search engines consolidate it.
+ * The bare root negotiates the locale with a temporary redirect (RIN-2384).
+ * Other unprefixed public paths move permanently to the default locale so
+ * search engines consolidate old URLs (RIN-2242).
  */
 function publicLocaleResponse(request: NextRequest): Response {
   const { pathname } = request.nextUrl;
-  if (pathname === '/' || LOCALE_PREFIX.test(pathname)) return intlMiddleware(request);
+  if (LOCALE_PREFIX.test(pathname)) return intlMiddleware(request);
   const target = request.nextUrl.clone();
+  if (pathname === '/') {
+    const locale = pickRootLocale(
+      request.headers.get('accept-language'),
+      request.cookies.get('NEXT_LOCALE')?.value,
+    );
+    target.pathname = `/${locale}`;
+    return NextResponse.redirect(target, {
+      status: 307,
+      headers: { 'Cache-Control': 'private, no-store' },
+    });
+  }
   target.pathname = `/${routing.defaultLocale}${pathname}`;
   return NextResponse.redirect(target, 308);
 }
@@ -157,7 +168,7 @@ async function publicHomeProxy(request: NextRequest): Promise<Response> {
     return applySecurityHeaders(NextResponse.redirect(dashboardUrl), requestId);
   }
 
-  return applySecurityHeaders(intlMiddleware(request), requestId);
+  return applySecurityHeaders(publicLocaleResponse(request), requestId);
 }
 
 /**

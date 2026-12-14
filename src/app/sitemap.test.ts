@@ -107,7 +107,7 @@ describe('sitemap', () => {
     const en = canonicalFor('en', '/blog/pdf-to-quiz');
     const vi = canonicalFor('vi', '/blog/tao-quiz-tu-pdf');
     const entries = await sitemap();
-    const pair = { en, vi, 'x-default': vi };
+    const pair = { en, vi, 'x-default': en };
     for (const url of [en, vi]) {
       expect(entries.find((entry) => entry.url === url)?.alternates?.languages).toEqual(pair);
     }
@@ -418,7 +418,7 @@ describe('sitemap', () => {
         expect(entry.alternates?.languages).toMatchObject({
           vi: expect.stringMatching(new RegExp(`/vi${path}$`)),
           en: expect.stringMatching(new RegExp(`/en${path}$`)),
-          'x-default': expect.stringMatching(new RegExp(`/vi${path}$`)),
+          'x-default': expect.stringMatching(new RegExp(`/en${path}$`)),
         });
       }
       expect(entries.some((entry) => entry.url.includes(`${path}/play`))).toBe(false);
@@ -435,7 +435,7 @@ describe('sitemap', () => {
     expect(entries.find((entry) => entry.url.endsWith('/vi'))?.alternates?.languages).toEqual({
       vi: expect.stringMatching(/\/vi$/),
       en: expect.stringMatching(/\/en$/),
-      'x-default': expect.stringMatching(/\/vi$/),
+      'x-default': expect.stringMatching(/\/en$/),
     });
     expect(loggerError).toHaveBeenCalledWith(
       { error: expect.any(Error) },

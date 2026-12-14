@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { defaultLocale, locales, type Locale } from '@/i18n/config';
+import { locales, type Locale } from '@/i18n/config';
 import { publicEnv } from '@/lib/public-env';
 
 function trimTrailingSlash(url: string): string {
@@ -24,34 +24,28 @@ export function canonicalFor(locale: string, path: string): string {
   return `${siteUrl.origin}${normalized}`;
 }
 
-/**
- * hreflang map for `path` across `pageLocales` (every locale by default), plus
- * `x-default` when the default locale is one of them (RIN-1312).
- */
+/** hreflang map for the same path across the locales where it exists. */
 export function languageAlternates(
   path: string,
   pageLocales: readonly string[] = locales,
 ): Record<string, string> {
-  const map: Record<string, string> = {};
+  const paths: LocalePaths = {};
   for (const locale of locales) {
-    if (pageLocales.includes(locale)) map[locale] = canonicalFor(locale, path);
+    if (pageLocales.includes(locale)) paths[locale] = path || '/';
   }
-  if (pageLocales.includes(defaultLocale)) {
-    map['x-default'] = canonicalFor(defaultLocale, path);
-  }
-  return map;
+  return languageAlternatesForPaths(paths);
 }
 
 export type LocalePaths = Partial<Record<Locale, string>>;
 
-/** hreflang for translated paths, defaulting to the locale that has a page if necessary. */
+/** hreflang for translated paths, with English as x-default when available. */
 export function languageAlternatesForPaths(paths: LocalePaths): Record<string, string> {
   const languages: Record<string, string> = {};
   for (const locale of locales) {
     const path = paths[locale];
     if (path) languages[locale] = canonicalFor(locale, path);
   }
-  const defaultUrl = languages[defaultLocale] ?? Object.values(languages)[0];
+  const defaultUrl = languages['en'] ?? languages['vi'];
   if (defaultUrl) languages['x-default'] = defaultUrl;
   return languages;
 }

@@ -31,7 +31,7 @@ describe('/try/slides page (RIN-1788)', () => {
     expect(metadata.alternates?.languages).toEqual({
       vi: expect.stringMatching(/\/vi\/try\/slides$/),
       en: expect.stringMatching(/\/en\/try\/slides$/),
-      'x-default': expect.stringMatching(/\/vi\/try\/slides$/),
+      'x-default': expect.stringMatching(/\/en\/try\/slides$/),
     });
   });
 

@@ -11,20 +11,25 @@ const { default: proxy } = await import('./proxy');
 
 const ORIGIN = 'https://www.rinkuzu.app';
 
-async function run(path: string, acceptLanguage = 'en-US,en;q=0.9') {
-  const request = new NextRequest(`${ORIGIN}${path}`, {
-    headers: { 'accept-language': acceptLanguage },
-  });
+async function run(
+  path: string,
+  acceptLanguage: string | null = 'en-US,en;q=0.9',
+  cookie?: string,
+) {
+  const headers = new Headers();
+  if (acceptLanguage !== null) headers.set('accept-language', acceptLanguage);
+  if (cookie !== undefined) headers.set('cookie', `NEXT_LOCALE=${cookie}`);
+  const request = new NextRequest(`${ORIGIN}${path}`, { headers });
   const response = await proxy(request, {} as NextFetchEvent);
   if (!response) throw new Error('proxy returned no response');
   return response;
 }
 
-describe('proxy: unprefixed paths move to the default locale for good (RIN-2242)', () => {
-  beforeAll(() => {
-    vi.stubEnv('AUTH_SECRET', 'fake-test-secret-for-proxy-locale-redirect');
-  });
+beforeAll(() => {
+  vi.stubEnv('AUTH_SECRET', 'fake-test-secret-for-proxy-locale-redirect');
+});
 
+describe('proxy: unprefixed paths move to the default locale for good (RIN-2242)', () => {
   it.each([
     '/about',
     '/pricing',
@@ -51,18 +56,11 @@ describe('proxy: unprefixed paths move to the default locale for good (RIN-2242)
     expect(response.headers.get('location')).toBe(`${ORIGIN}/vi/explore?q=sinh&page=2`);
   });
 
-  it('keeps `/` a temporary redirect that follows Accept-Language', async () => {
-    const english = await run('/', 'en-US,en;q=0.9');
-    const vietnamese = await run('/', 'vi-VN,vi;q=0.9');
-
-    expect(english.status).toBe(307);
-    expect(new URL(english.headers.get('location') ?? '', ORIGIN).pathname).toBe('/en');
-    expect(vietnamese.status).toBe(307);
-    expect(new URL(vietnamese.headers.get('location') ?? '', ORIGIN).pathname).toBe('/vi');
-  });
-
-  it('serves a locale-prefixed public page without a redirect', async () => {
-    const response = await run('/en/about');
+  it.each([
+    ['/en/about', 'vi-VN', 'vi'],
+    ['/vi/about', 'en-US', 'en'],
+  ])('serves %s without a language redirect', async (path, language, cookie) => {
+    const response = await run(path, language, cookie);
 
     expect(response.headers.get('location')).toBeNull();
   });
@@ -80,5 +78,28 @@ describe('proxy: unprefixed paths move to the default locale for good (RIN-2242)
     expect(response.headers.get('cloudflare-cdn-cache-control')).toBe(
       (await run('/')).headers.get('cloudflare-cdn-cache-control'),
     );
+  });
+});
+
+describe('proxy: bare root locale choice (RIN-2384)', () => {
+  it.each([
+    ['vi-VN,vi;q=0.9', undefined, 'vi'],
+    ['en-US', undefined, 'en'],
+    ['fr-FR', undefined, 'en'],
+    [null, undefined, 'en'],
+    ['en;q=0.9,vi;q=0.8', undefined, 'en'],
+    ['vi;q=0.9,en;q=0.8', undefined, 'vi'],
+    ['en-US', 'vi', 'vi'],
+    ['vi-VN', 'en', 'en'],
+    ['fr-FR', 'ja', 'en'],
+  ] as const)('redirects language %j with cookie %j to /%s', async (language, cookie, locale) => {
+    for (const search of ['', '?utm_source=x&entry=y']) {
+      const response = await run(`/${search}`, language, cookie);
+
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe(`${ORIGIN}/${locale}${search}`);
+      expect(response.headers.get('set-cookie')).toBeNull();
+      expect(response.headers.get('cloudflare-cdn-cache-control')).toBe('no-store');
+    }
   });
 });

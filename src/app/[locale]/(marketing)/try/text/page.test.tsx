@@ -32,7 +32,7 @@ describe('/try/text page (RIN-1539, RIN-1540)', () => {
     const languages = metadata.alternates?.languages as Record<string, string>;
     expect(languages['vi']).toMatch(/\/vi\/try\/text$/);
     expect(languages['en']).toMatch(/\/en\/try\/text$/);
-    expect(languages['x-default']).toMatch(/\/vi\/try\/text$/);
+    expect(languages['x-default']).toMatch(/\/en\/try\/text$/);
   });
 
   // AC7: the keyword in each locale's title, description and h1 (RIN-1540).

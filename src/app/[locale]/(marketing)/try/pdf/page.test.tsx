@@ -30,7 +30,7 @@ describe('/try/pdf page (RIN-1448, RIN-1497)', () => {
     expect(metadata.alternates?.languages).toEqual({
       vi: expect.stringMatching(/\/vi\/try\/pdf$/),
       en: expect.stringMatching(/\/en\/try\/pdf$/),
-      'x-default': expect.stringMatching(/\/vi\/try\/pdf$/),
+      'x-default': expect.stringMatching(/\/en\/try\/pdf$/),
     });
     expect(metadata.referrer).toBe('no-referrer');
   });

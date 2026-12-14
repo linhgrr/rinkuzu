@@ -1,5 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { buildLocalizedMetadata, siteUrl } from './seo';
+import {
+  buildLocalizedMetadata,
+  languageAlternates,
+  languageAlternatesForPaths,
+  siteUrl,
+} from './seo';
+
+describe('hreflang x-default (RIN-2384)', () => {
+  const en = `${siteUrl.origin}/en/about`;
+  const vi = `${siteUrl.origin}/vi/about`;
+  const viTranslated = `${siteUrl.origin}/vi/gioi-thieu`;
+
+  it.each([
+    [['vi', 'en'], { en, vi, 'x-default': en }],
+    [['vi'], { vi, 'x-default': vi }],
+    [['en'], { en, 'x-default': en }],
+    [[], {}],
+  ] as const)(
+    'uses the best available alternate for same-path locales %j',
+    (pageLocales, expected) => {
+      expect(languageAlternates('/about', pageLocales)).toEqual(expected);
+    },
+  );
+
+  it.each([
+    [
+      { vi: '/gioi-thieu', en: '/about' },
+      { en, vi: viTranslated, 'x-default': en },
+    ],
+    [{ vi: '/gioi-thieu' }, { vi: viTranslated, 'x-default': viTranslated }],
+    [{ en: '/about' }, { en, 'x-default': en }],
+    [{}, {}],
+  ] as const)('uses the best available alternate for translated paths %j', (paths, expected) => {
+    expect(languageAlternatesForPaths(paths)).toEqual(expected);
+  });
+});
 
 function imageUrlOf(metadata: ReturnType<typeof buildLocalizedMetadata>): string {
   const images = metadata.openGraph?.images;

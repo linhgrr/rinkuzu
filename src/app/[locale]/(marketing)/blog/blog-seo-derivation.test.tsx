@@ -73,7 +73,7 @@ const params = (locale: string) =>
 const pair = {
   vi: canonicalFor('vi', `/blog/${VI_TRANSLATION.slug}`),
   en: canonicalFor('en', `/blog/${SAMPLE.slug}`),
-  'x-default': canonicalFor('vi', `/blog/${VI_TRANSLATION.slug}`),
+  'x-default': canonicalFor('en', `/blog/${SAMPLE.slug}`),
 };
 
 describe('blog SEO derived from content frontmatter', () => {

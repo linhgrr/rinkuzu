@@ -32,7 +32,7 @@ describe('/try/photo page (RIN-1793, RIN-1795)', () => {
     const languages = metadata.alternates?.languages as Record<string, string>;
     expect(languages['vi']).toMatch(/\/vi\/try\/photo$/);
     expect(languages['en']).toMatch(/\/en\/try\/photo$/);
-    expect(languages['x-default']).toMatch(/\/vi\/try\/photo$/);
+    expect(languages['x-default']).toMatch(/\/en\/try\/photo$/);
   });
 
   it('builds the vi title and description around the keyword', () => {

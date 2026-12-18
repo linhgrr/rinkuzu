@@ -189,7 +189,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
-    "@lhci/cli": "^0.15.1",
+    "@lhci/cli": "^0.18.0",
     "@next/bundle-analyzer": "16.5.0",
     "@next/env": "16.5.0",
     "@playwright/test": "1.65.2",
@@ -239,11 +239,9 @@
     "vitest": "^5.1.0"
   },
   "overrides": {
-    "@lhci/cli": {
-      "chrome-launcher@^0.13.4": "0.15.2"
-    },
     "estimo": {
-      "nanoid": "5.1.16"
+      "nanoid": "5.1.16",
+      "@puppeteer/browsers": "3.3.3"
     },
     "browserslist": "^4.28.8",
     "js-yaml": "^4.3.2",

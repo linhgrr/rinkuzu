@@ -1,10 +1,10 @@
 'use client';
 
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { toStableContentEntries } from '@/lib/collections/stable-content-entries';
 import { HiArrowRight } from 'react-icons/hi';
 import type { ExerciseAnswerDraft } from '@/features/adaptive/types/exercise-answer';
 import type { SubmitResult, Exercise, TranslateFn } from '@/features/adaptive/types/learning';
+import { AdaptiveMarkdown } from './AdaptiveMarkdown';
 
 function normalizeMathContent(content: string): string {
   if (!content) return content;
@@ -19,13 +19,13 @@ function normalizeMathContent(content: string): string {
 function ResultOptionLine({ exercise, optionKey }: { exercise: Exercise; optionKey: string }) {
   const text = exercise.options[optionKey];
   if (text === undefined) {
-    return <MarkdownRenderer content={normalizeMathContent(optionKey)} />;
+    return <AdaptiveMarkdown content={normalizeMathContent(optionKey)} />;
   }
   return (
     <div className="flex items-start gap-2">
       <span className="shrink-0 font-mono font-bold">{optionKey}.</span>
       <div className="min-w-0 flex-1">
-        <MarkdownRenderer content={normalizeMathContent(text)} />
+        <AdaptiveMarkdown content={normalizeMathContent(text)} />
       </div>
     </div>
   );
@@ -50,11 +50,11 @@ function ResultPairList({ pairs }: { pairs: { left: string; right: string }[] })
           className="flex items-center justify-between rounded-lg border border-line bg-white p-2"
         >
           <div className="min-w-0 flex-1 text-xs text-neutral-600">
-            <MarkdownRenderer content={normalizeMathContent(pair.left)} />
+            <AdaptiveMarkdown content={normalizeMathContent(pair.left)} />
           </div>
           <HiArrowRight className="size-3 text-neutral-400" aria-hidden="true" />
           <div className="min-w-0 flex-1 text-right text-xs font-semibold text-neutral-800">
-            <MarkdownRenderer content={normalizeMathContent(pair.right)} />
+            <AdaptiveMarkdown content={normalizeMathContent(pair.right)} />
           </div>
         </div>
       ))}
@@ -74,7 +74,7 @@ function ResultOrderedList({ items }: { items: string[] }) {
             {idx + 1}
           </span>
           <div className="min-w-0 font-medium text-neutral-700">
-            <MarkdownRenderer content={normalizeMathContent(item)} />
+            <AdaptiveMarkdown content={normalizeMathContent(item)} />
           </div>
         </div>
       ))}
@@ -107,7 +107,7 @@ export function ResultCorrectAnswer({
     return (
       <div className="space-y-1">
         {toStableContentEntries(exercise.correct_answer).map(({ content: answer, key }) => (
-          <MarkdownRenderer key={key} content={normalizeMathContent(answer)} variant="answer" />
+          <AdaptiveMarkdown key={key} content={normalizeMathContent(answer)} variant="answer" />
         ))}
       </div>
     );
@@ -125,7 +125,7 @@ export function ResultCorrectAnswer({
     return <ResultOptionLine exercise={exercise} optionKey={result.correct_option} />;
   }
 
-  return <MarkdownRenderer content={normalizeMathContent(result.correct_option)} />;
+  return <AdaptiveMarkdown content={normalizeMathContent(result.correct_option)} />;
 }
 
 function ResultLearnerAnswerBody({
@@ -147,7 +147,7 @@ function ResultLearnerAnswerBody({
     case 'true_false':
       return answer.value === null ? null : <span>{booleanLabel(answer.value, t)}</span>;
     case 'fill_blank':
-      return <MarkdownRenderer content={normalizeMathContent(answer.values[0])} />;
+      return <AdaptiveMarkdown content={normalizeMathContent(answer.values[0])} />;
     case 'short_answer':
       return <p className="whitespace-pre-wrap">{answer.text}</p>;
     case 'ordering':

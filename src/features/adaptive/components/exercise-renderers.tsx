@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { HiArrowRight, HiBookOpen, HiLightBulb, HiOutlineX } from 'react-icons/hi';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { TextShimmer } from '@/components/ui/text-shimmer';
 import { getExercisePromptSections } from '@/features/adaptive/lib/exercise-prompt';
 import type { ExerciseAnswerDraft } from '@/features/adaptive/types/exercise-answer';
@@ -18,6 +17,7 @@ import type {
 } from '@/features/adaptive/types/learning';
 import exerciseStyles from './ExerciseLayout.module.css';
 import styles from './LearningViewport.module.css';
+import { AdaptiveMarkdown } from './AdaptiveMarkdown';
 
 const ExerciseInteraction = dynamic(
   () => import('./exercise-question-interaction').then((module) => module.ExerciseInteraction),
@@ -150,7 +150,7 @@ export const ExerciseTheoryView = ({
                 {t('exercise.theory.basicTheory')}
               </h3>
               <div className="text-base md:text-lg leading-relaxed text-neutral-700">
-                <MarkdownRenderer content={theory.content} />
+                <AdaptiveMarkdown content={theory.content} />
               </div>
             </div>
 
@@ -170,7 +170,7 @@ export const ExerciseTheoryView = ({
                         {t('exercise.theory.example', { index: idx + 1 })}
                       </div>
                       <div className="text-sm md:text-base text-neutral-700 leading-relaxed">
-                        <MarkdownRenderer content={ex} />
+                        <AdaptiveMarkdown content={ex} />
                       </div>
                     </div>
                   ))}
@@ -330,7 +330,7 @@ export const ExerciseQuestionView = ({
                 const headerContent = getExerciseHeaderContent(exercise);
                 return headerContent ? (
                   <h2 className="mb-8 text-xl font-medium leading-relaxed text-neutral-900 tracking-tight">
-                    <MarkdownRenderer content={headerContent} />
+                    <AdaptiveMarkdown content={headerContent} />
                   </h2>
                 ) : null;
               })()}

@@ -2556,49 +2556,57 @@ test.describe('production critical paths', () => {
     });
   });
 
-  test('offers the 2-day review on the adaptive end screen to a signed-in learner @critical-adaptive', async ({
+  test('submits an exercise and offers the 2-day review on the adaptive end screen @critical-adaptive', async ({
     page,
   }, testInfo) => {
     await withDatabaseFixture(testInfo, async (fixture) => {
       const sessionId = `e2e-review-${fixture.runId}`;
-      const outcome = {
-        version: 1,
-        result: {
-          is_correct: true,
-          correct_option: 'A',
-          explanation: 'Fake explanation.',
-          concept_name: 'Fake concept',
-          bloom_level: 1,
-          mastery_after: 0.6,
-          avg_mastery: 0.5,
-          step: 5,
-          session_completed: true,
-          stats: { total_correct: 4, total_answered: 5, accuracy: 0.8 },
-        },
-        exercise: {
-          id: 'e2e-exercise-5',
-          exercise_id: 'e2e-exercise-5',
-          concept_name: 'Fake concept',
-          concept_idx: 0,
-          bloom_level: 1,
-          bloom_label: 'Remember',
-          exercise_type: 'mcq',
-          question: 'Fake question?',
-          options: { A: 'Fake answer', B: 'Other fake answer' },
-          items: [],
-          pairs: [],
-          right_items: [],
-          step: 5,
-          max_steps: 5,
-        },
-        answer: { type: 'mcq', selection: 'A' },
+      const concept = {
+        concept_name: 'Fake concept',
+        concept_idx: 0,
+        bloom_level: 1,
+        bloom_label: 'Remember',
+        step: 5,
+        max_steps: 5,
+      };
+      const exercise = {
+        ...concept,
+        exercise_id: 'e2e-exercise-5',
+        exercise_type: 'mcq',
+        question: 'Fake question?',
+        options: { A: 'Fake answer', B: 'Other fake answer' },
+      };
+      const result = {
+        is_correct: true,
+        correct_option: 'A',
+        explanation: 'Fake explanation.',
+        concept_name: concept.concept_name,
+        bloom_level: concept.bloom_level,
+        mastery_after: 0.6,
+        avg_mastery: 0.5,
+        step: concept.step,
+        session_completed: true,
+        stats: { total_correct: 4, total_answered: 5, accuracy: 0.8 },
       };
       await login(page, fixture.regular);
-      await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
-        `al_session_outcome:v1:${sessionId}`,
-        JSON.stringify(outcome),
-      ] as const);
-      await page.goto(`/en/adaptive/result/${sessionId}`);
+      await page.route(`**/api/adaptive/session/${sessionId}/step`, (route) =>
+        route.fulfill({
+          json: { success: true, data: { concept, exercise, cache_status: 'hit' } },
+        }),
+      );
+      await page.route(`**/api/adaptive/session/${sessionId}/submit`, async (route) => {
+        expect(route.request().postDataJSON()).toMatchObject({
+          exercise_id: exercise.exercise_id,
+          answer: { choice: 'A' },
+        });
+        await route.fulfill({ json: { success: true, data: result } });
+      });
+      await page.goto(`/en/adaptive/exercise/${sessionId}`);
+      await expect(page.getByText(exercise.question, { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: /^A\s+Fake answer$/ }).click();
+      await page.getByRole('button', { name: 'Check Answer', exact: true }).click();
+      await expect(page).toHaveURL(`/en/adaptive/result/${sessionId}`);
+      await expect(page.getByText(result.explanation, { exact: true })).toBeVisible();
 
       // The fake API reports a completion an hour ago, so the prompt shows (RIN-1364).
       await expect(page.getByText('Session Complete!')).toBeVisible();

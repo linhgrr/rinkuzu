@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Exercise, SubmitResult } from '@/features/adaptive/types/learning';
 import { ResultCorrectAnswer, ResultLearnerAnswer } from '../ResultAnswers';
 
-vi.mock('@/components/ui/MarkdownRenderer', () => ({
-  MarkdownRenderer: ({ content }: { content: string }) => <span>{content}</span>,
+vi.mock('../AdaptiveMarkdown', () => ({
+  AdaptiveMarkdown: ({ content }: { content: string }) => <span>{content}</span>,
 }));
 
 const t = (key: string) => key;

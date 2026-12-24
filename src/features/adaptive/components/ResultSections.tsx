@@ -5,11 +5,11 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/Card';
-import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { HiArrowRight, HiCheck, HiOutlineHome, HiOutlineX } from 'react-icons/hi';
 import type { ExerciseAnswerDraft } from '@/features/adaptive/types/exercise-answer';
 import type { SubmitResult, Exercise, TranslateFn } from '@/features/adaptive/types/learning';
 import styles from './LearningViewport.module.css';
+import { AdaptiveMarkdown } from './AdaptiveMarkdown';
 import { ResultCorrectAnswer, ResultLearnerAnswer } from './ResultAnswers';
 
 // Renders nothing until its own status request answers, so loading it after
@@ -144,7 +144,7 @@ export const ResultContent = ({
           </CardHeader>
           <CardContent className="p-6">
             <div className="mb-4 text-sm leading-relaxed text-neutral-700">
-              <MarkdownRenderer content={result.explanation} />
+              <AdaptiveMarkdown content={result.explanation} />
             </div>
 
             <div className="space-y-4">

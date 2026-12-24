@@ -2,6 +2,7 @@
 
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations } from 'next-intl';
+import { Suspense } from 'react';
 import { ADAPTIVE_ROUTES } from '@/features/adaptive/lib/routes';
 import { hasCompleteExerciseAnswer } from '@/features/adaptive/lib/exercise-answer';
 import type { BloomLevel } from '@/features/adaptive/types/learning';
@@ -81,7 +82,8 @@ export default function AdaptiveLearningExercise({ sessionId }: ExerciseProps) {
   const canSubmit =
     exercise && answerDraft ? hasCompleteExerciseAnswer(exercise, answerDraft) : false;
 
-  if (loadingConcept) return <ExerciseLoadingState t={t} />;
+  const loadingState = <ExerciseLoadingState t={t} />;
+  if (loadingConcept) return loadingState;
 
   if (error || !concept) {
     return (
@@ -96,41 +98,45 @@ export default function AdaptiveLearningExercise({ sessionId }: ExerciseProps) {
 
   if (showTheory) {
     return (
-      <ExerciseTheoryView
-        concept={concept}
-        theory={theory}
-        loadingTheory={loadingTheory}
-        loadingExercise={loadingExercise}
-        onStartExercise={() => setShowTheory(false)}
-        t={t}
-      />
+      <Suspense fallback={loadingState}>
+        <ExerciseTheoryView
+          concept={concept}
+          theory={theory}
+          loadingTheory={loadingTheory}
+          loadingExercise={loadingExercise}
+          onStartExercise={() => setShowTheory(false)}
+          t={t}
+        />
+      </Suspense>
     );
   }
 
   return (
-    <ExerciseQuestionView
-      concept={concept}
-      exercise={exercise}
-      loadingExercise={loadingExercise}
-      answerDraft={answerDraft}
-      optionEntries={optionEntries}
-      progressPercent={progressPercent}
-      bloomColor={bloomColor}
-      localizedBloomLabel={localizedBloomLabel}
-      onQuit={() => push(ADAPTIVE_ROUTES.dashboard)}
-      onSelectChoice={selectChoice}
-      onToggleChoice={toggleChoice}
-      onSetBooleanAnswer={setBooleanAnswer}
-      onSetBlankAnswer={setBlankAnswer}
-      onMoveOrderingItem={moveOrderingItem}
-      onSetTextAnswer={setTextAnswer}
-      onSetMatchingOrder={setMatchingOrder}
-      onSetOrderingAnswer={setOrderingAnswer}
-      onSubmit={() => void handleSubmit()}
-      canSubmit={canSubmit}
-      submitting={submitting}
-      submitError={submitError}
-      t={t}
-    />
+    <Suspense fallback={loadingState}>
+      <ExerciseQuestionView
+        concept={concept}
+        exercise={exercise}
+        loadingExercise={loadingExercise}
+        answerDraft={answerDraft}
+        optionEntries={optionEntries}
+        progressPercent={progressPercent}
+        bloomColor={bloomColor}
+        localizedBloomLabel={localizedBloomLabel}
+        onQuit={() => push(ADAPTIVE_ROUTES.dashboard)}
+        onSelectChoice={selectChoice}
+        onToggleChoice={toggleChoice}
+        onSetBooleanAnswer={setBooleanAnswer}
+        onSetBlankAnswer={setBlankAnswer}
+        onMoveOrderingItem={moveOrderingItem}
+        onSetTextAnswer={setTextAnswer}
+        onSetMatchingOrder={setMatchingOrder}
+        onSetOrderingAnswer={setOrderingAnswer}
+        onSubmit={() => void handleSubmit()}
+        canSubmit={canSubmit}
+        submitting={submitting}
+        submitError={submitError}
+        t={t}
+      />
+    </Suspense>
   );
 }

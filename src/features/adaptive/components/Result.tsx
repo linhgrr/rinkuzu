@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
+import { Suspense } from 'react';
 import { ResultContent, ResultEmptyState, ResultLoadingState } from './ResultSections';
 import { useResultState } from '@/features/adaptive/hooks/use-result-state';
 
@@ -33,7 +34,8 @@ export default function AdaptiveLearningResult({ sessionId }: ResultProps) {
     result,
   } = useResultState(sessionId, t);
 
-  if (hydrating) return <ResultLoadingState t={t} />;
+  const loadingState = <ResultLoadingState t={t} />;
+  if (hydrating) return loadingState;
 
   if (!result || !exercise)
     return (
@@ -45,7 +47,7 @@ export default function AdaptiveLearningResult({ sessionId }: ResultProps) {
     );
 
   return (
-    <>
+    <Suspense fallback={loadingState}>
       <ResultContent
         answer={answer}
         averageMasteryPercent={averageMasteryPercent}
@@ -65,6 +67,6 @@ export default function AdaptiveLearningResult({ sessionId }: ResultProps) {
         onClose={closeChat}
         context={chatContext}
       />
-    </>
+    </Suspense>
   );
 }
